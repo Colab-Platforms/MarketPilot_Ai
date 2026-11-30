@@ -9,6 +9,7 @@ const context = (overrides: Partial<VisualContext> = {}): VisualContext => ({
   recentPostUrls: [],
   logoUrl: 'https://res.cloudinary.com/demo/image/upload/logo.png',
   designStyle: 'designed',
+  guidance: [],
   product: null,
   ...overrides,
 });
@@ -34,5 +35,10 @@ describe('resolveInput', () => {
     const ctx = context();
     expect(toImageBrief(resolveInput(input(), ctx), ctx, []).logoUrl).toBe(ctx.logoUrl);
     expect(toImageBrief(resolveInput(input({ showLogo: false }), ctx), ctx, []).logoUrl).toBeNull();
+  });
+
+  it('passes learned guidance through to the image task', () => {
+    const ctx = context({ guidance: ['Keep the layout simple.'] });
+    expect(toImageBrief(resolveInput(input(), ctx), ctx, []).learnedGuidance).toEqual(['Keep the layout simple.']);
   });
 });

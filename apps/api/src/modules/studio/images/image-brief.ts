@@ -32,5 +32,6 @@ export function toImageBrief(input: ResolvedImageInput, context: VisualContext, 
     brand: { name: context.brandName, facts: context.facts, colours: context.colours },
     product: context.product,
     styleImageUrls,
+    learnedGuidance: context.guidance,
   };
 }

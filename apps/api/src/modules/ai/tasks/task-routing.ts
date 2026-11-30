@@ -19,5 +19,10 @@ export const REEL_TASKS = {
   'reel.scene.rewrite': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
+// The creative director writes a short concept per image; good writing matters, deep reasoning does not.
+export const IMAGE_TASKS = {
+  'image.concept': 'writing',
+} as const satisfies Record<string, ModelTier>;
+
 export type ConverseTask = keyof typeof CONVERSE_TASKS;
 export type StructuredTask = keyof typeof STRUCTURED_TASKS;

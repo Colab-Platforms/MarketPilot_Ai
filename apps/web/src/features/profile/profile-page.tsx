@@ -6,13 +6,14 @@ import { PageHeader } from '@/components/page-header';
 import { useAuthStore } from '@/lib/auth-store';
 import { Catalogue } from './catalogue';
 import { CompetitorList } from './competitors/competitor-list';
+import { LearnedList } from './learned/learned-list';
 import { useProfile } from './profile-api';
 import { ProfileSection } from './profile-section';
 import { ScanPanel } from './scan-panel';
 
 const EDIT_ROLES = new Set(['owner', 'admin', 'manager']);
 // Sections with their own editor stay on the page even when all their fields are hidden.
-const SECTIONS_WITH_EDITOR = new Set(['products', 'competitors']);
+const SECTIONS_WITH_EDITOR = new Set(['products', 'competitors', 'content']);
 
 function ProfileSkeleton() {
   return (
@@ -139,6 +140,8 @@ export function ProfilePage() {
                 <Catalogue canEdit={canEdit} />
               ) : section.id === 'competitors' ? (
                 <CompetitorList canEdit={canEdit} />
+              ) : section.id === 'content' ? (
+                <LearnedList canEdit={canEdit} />
               ) : undefined
             }
           />

@@ -3,6 +3,7 @@ import type { BrandProduct, BrandService } from '@prisma/client';
 import type { ProfileResponse } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
+import { appliedGuidance } from '../../learning/learned-preferences';
 import { Retriever } from '../retrieval/retriever';
 import { assembleContext, type AssembledContext, type ContextFact, type Offering } from './assemble';
 import { confirmedFacts, fieldsOf } from './profile-facts';
@@ -56,6 +57,10 @@ export interface BrandContext extends AssembledContext {
 function coreFacts(profile: ProfileResponse): ContextFact[] {
   return confirmedFacts(fieldsOf(profile), CORE_FACT_KEYS);
 }
+
+// Preferences learned from the owner's edits (ADR 0014), carried like any other core fact.
+const learnedFacts = (guidance: string[]): ContextFact[] =>
+  guidance.map((value, index) => ({ key: `learned.${index}`, label: "Learned from the owner's edits", value }));
 
 export function price(minor: number | null, currency: string): string | null {
   if (minor === null) return null;
@@ -113,12 +118,13 @@ export class ContextBuilder {
     const [records, retrieval] = await Promise.all([
       this.prisma.withTenant(workspaceId, async (tx) => {
         const where = { brandId, status: 'verified' as const };
-        const [profile, products, services] = await Promise.all([
+        const [profile, products, services, guidance] = await Promise.all([
           this.profiles.read(tx, workspaceId),
           tx.brandProduct.findMany({ where, take: MAX_OFFERINGS }),
           tx.brandService.findMany({ where, take: MAX_OFFERINGS }),
+          appliedGuidance(tx, brandId, 'text'),
         ]);
-        return { profile, products, services };
+        return { profile, products, services, guidance };
       }),
       this.retriever.retrieve(workspaceId, brandId, request.objective, { limit: PASSAGES_TO_CONSIDER }),
     ]);
@@ -126,7 +132,7 @@ export class ContextBuilder {
     const assembled = assembleContext(
       {
         brandName: records.profile.brand.name,
-        facts: coreFacts(records.profile),
+        facts: [...coreFacts(records.profile), ...learnedFacts(records.guidance)],
         offerings:
           request.withCatalogue === false
             ? []

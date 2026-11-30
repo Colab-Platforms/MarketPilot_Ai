@@ -21,6 +21,7 @@ const base: ReelIdeasInput = {
   },
   trends: [{ name: 'POV routines', kind: 'format', detail: 'First-person morning routines' }],
   avoidTitles: [],
+  pastChoices: [],
 };
 
 const scene = (action: string): ReelSceneSpec => ({
@@ -47,6 +48,14 @@ describe('composeIdeasPrompt', () => {
     const { user } = composeIdeasPrompt({ ...base, avoidTitles: ['Monday rescue'] });
     expect(user).toContain('Hinglish');
     expect(user).toContain('"Monday rescue"');
+  });
+
+  it('shows past choices as taste, after the trends, and leaves the block out when there are none', () => {
+    const { user } = composeIdeasPrompt({ ...base, pastChoices: ['Oil ritual (POV). Hook: <b>Dry ends?</b>'] });
+    expect(user.indexOf('<trends>')).toBeLessThan(user.indexOf('<past_choices>'));
+    expect(user).toContain('do not repeat or lightly reword these');
+    expect(user).toContain('‹b›Dry ends?‹/b›');
+    expect(composeIdeasPrompt(base).user).not.toContain('<past_choices>');
   });
 
   it('says plainly when there is no trend data', () => {

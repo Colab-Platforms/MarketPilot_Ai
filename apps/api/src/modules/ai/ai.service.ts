@@ -34,6 +34,7 @@ import {
   type ReelPortraitBrief,
 } from './tasks/reel/reel-image-prompt';
 import type { ImageBrief } from './tasks/image-generate/image-prompt';
+import { conceptImages, type ImageConceptInput, type ImageConceptResult } from './tasks/image-concept/image-concept.task';
 import { extractProducts, type ProductExtractResult } from './tasks/products-extract/products-extract.task';
 import { extractProfileFields, type ProfileExtractInput, type ProfileExtractResult } from './tasks/profile-extract/profile-extract.task';
 import { proposeReelIdeas, type ReelIdeasInput, type ReelIdeasResult } from './tasks/reel/reel-ideas.task';
@@ -45,7 +46,7 @@ import {
 } from './tasks/reel/reel-storyboard.task';
 import { findReelTrends, type ReelTrendsInput, type ReelTrendsResult } from './tasks/reel/reel-trends.task';
 import type { ModelTier } from './tasks/task-definition';
-import { CONVERSE_TASKS, REEL_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
+import { CONVERSE_TASKS, IMAGE_TASKS, REEL_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
 
 // ADR 0002: vectors are halfvec(1024).
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -136,6 +137,11 @@ export class AiService {
   // One image for a brief, from the first configured model that succeeds.
   generateImage(brief: ImageBrief): Promise<ImageGenerateResult> {
     return this.logged('image.generate', () => generateImage(this.images, this.imageModels, brief));
+  }
+
+  // The creative director step (ADR 0015): one concept per image, each from a different recipe.
+  conceptImages(input: ImageConceptInput): Promise<ImageConceptResult> {
+    return this.timed('image.concept', () => conceptImages(this.llm, this.modelFor(IMAGE_TASKS['image.concept']), input));
   }
 
   private drawWithFallback(request: ComposedImageRequest): Promise<ImageGenerateResult> {

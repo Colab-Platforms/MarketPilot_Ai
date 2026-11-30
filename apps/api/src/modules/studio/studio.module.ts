@@ -6,6 +6,7 @@ import { MemoryModule } from '@/modules/memory';
 import { StudioAgentTools } from './agent-tools';
 import { ImageGenerationService } from './images/image-generation.service';
 import { ImageJobRunner } from './images/image-job.runner';
+import { RecipeHistoryReader } from './images/recipe-history.reader';
 import { StyleReferenceReader } from './images/style-reference.reader';
 import { ReelJobRunner } from './reels/reel-job.runner';
 import { ReelProjectService } from './reels/reel-project.service';
@@ -28,6 +29,7 @@ import { StudioController } from './studio.controller';
     ImageGenerationService,
     ImageJobRunner,
     StyleReferenceReader,
+    RecipeHistoryReader,
     StudioAgentTools,
     ReelProjectService,
     ReelStoryboardService,

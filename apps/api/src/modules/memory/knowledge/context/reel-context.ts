@@ -3,11 +3,15 @@ import type { ReelLanguage } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { marketOf, type Market } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
+import { exampleEntityType } from '../examples/example-index';
+import { Retriever } from '../retrieval/retriever';
 import { ContextBuilder, price } from './context-builder';
 import { confirmedFacts, confirmedList, confirmedText, fieldsOf } from './profile-facts';
 
 // Enough for core facts and a few relevant passages; the product travels separately.
 const REEL_CONTEXT_TOKENS = 1_200;
+// A few earlier choices show taste; more starts to pull every new idea toward the old ones.
+const PAST_CHOICES = 3;
 
 export interface ReelContextProduct {
   id: string;
@@ -27,6 +31,8 @@ export interface ReelContext {
   market: Market;
   defaultLanguage: ReelLanguage;
   audience: string | null;
+  // Ideas the owner chose for earlier reels, most similar to this one first (ADR 0014).
+  pastChoices: string[];
 }
 
 export interface ReelContextRequest {
@@ -43,6 +49,7 @@ export class ReelContextReader {
     private readonly prisma: PrismaService,
     private readonly profiles: BrandProfileService,
     private readonly contexts: ContextBuilder,
+    private readonly retriever: Retriever,
   ) {}
 
   async read(
@@ -50,7 +57,7 @@ export class ReelContextReader {
     brandId: string,
     request: ReelContextRequest,
   ): Promise<ReelContext> {
-    const [records, context] = await Promise.all([
+    const [records, context, pastChoices] = await Promise.all([
       this.prisma.withTenant(workspaceId, async (tx) => {
         const [profile, product] = await Promise.all([
           this.profiles.read(tx, workspaceId),
@@ -69,6 +76,7 @@ export class ReelContextReader {
             withCatalogue: false,
           })
         : Promise.resolve(null),
+      request.objective ? this.pastChoices(workspaceId, brandId, request.objective) : Promise.resolve([]),
     ]);
 
     const fields = fieldsOf(records.profile);
@@ -100,6 +108,15 @@ export class ReelContextReader {
       }),
       defaultLanguage: confirmedText(fields, 'brand.language') === 'hi' ? 'hindi' : 'english',
       audience: confirmedText(fields, 'audienceSummary'),
+      pastChoices,
     };
+  }
+
+  private async pastChoices(workspaceId: string, brandId: string, objective: string): Promise<string[]> {
+    const { passages } = await this.retriever.retrieve(workspaceId, brandId, objective, {
+      entityTypes: [exampleEntityType('reel_idea')],
+      limit: PAST_CHOICES,
+    });
+    return passages.map((p) => p.text);
   }
 }

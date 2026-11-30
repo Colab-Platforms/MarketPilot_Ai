@@ -11,6 +11,7 @@ import {
   serviceDocument,
   type EntityDocument,
 } from './entity-documents';
+import { EXAMPLE_ENTITY_PREFIX } from '../examples/example-index';
 import { planEntitySync, type ExistingEntityChunk } from './sync-plan';
 
 // Approved records and profile facts have no web page behind them, so they hang off one
@@ -54,8 +55,14 @@ export class EntityIndexer {
         ...competitors.map(competitorDocument),
       ];
 
+      // Approved examples are kept by ExampleIndex; seen from here they would look like removed records.
       const rows = await tx.knowledgeChunk.findMany({
-        where: { brandId, entityType: { not: null }, entityId: { not: null } },
+        where: {
+          brandId,
+          entityType: { not: null },
+          entityId: { not: null },
+          NOT: { entityType: { startsWith: EXAMPLE_ENTITY_PREFIX } },
+        },
         select: { id: true, entityType: true, entityId: true, state: true, version: true, metadata: true },
       });
       const existing: ExistingEntityChunk[] = rows.map((row) => ({

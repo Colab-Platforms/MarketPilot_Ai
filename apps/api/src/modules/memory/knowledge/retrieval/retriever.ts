@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
+import { EXAMPLE_ENTITY_PREFIX } from '../examples/example-index';
 import { keywordTerms, rankCandidates } from './fuse';
 
 const DEFAULT_LIMIT = 6;
@@ -65,9 +66,11 @@ export class Retriever {
     const terms = keywordTerms(text);
 
     return this.prisma.withTenant(workspaceId, async (tx) => {
+      // Approved examples are the owner's past work, not facts about the business: they are
+      // only returned when asked for by type.
       const entityFilter = options.entityTypes?.length
         ? Prisma.sql`AND c.entity_type = ANY(${options.entityTypes}::text[])`
-        : Prisma.empty;
+        : Prisma.sql`AND (c.entity_type IS NULL OR c.entity_type NOT LIKE ${`${EXAMPLE_ENTITY_PREFIX}%`})`;
       const [semantic, keyword] = await Promise.all([
         vector ? this.vectorSearch(tx, brandId, vector, entityFilter) : Promise.resolve([] as Row[]),
         terms.length > 0 ? this.keywordSearch(tx, brandId, terms, entityFilter) : Promise.resolve([] as Row[]),

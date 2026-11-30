@@ -16,6 +16,8 @@ enum SourceType {
   crawled
   integration
   ai_inferred
+  // Learned from what the owner did with AI output (ADR 0014).
+  feedback
 }
 
 enum RecordStatus {

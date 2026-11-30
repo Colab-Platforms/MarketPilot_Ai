@@ -6,6 +6,7 @@ import { CompetitorService } from './competitors/competitor.service';
 import { CrawlerPort } from './crawler/crawler.port';
 import { HttpFetcher } from './crawler/http-fetcher';
 import { EmbeddingService } from './embedding.service';
+import { ExampleIndex } from './examples/example-index';
 import { EntityIndexer } from './entities/entity-indexer';
 import { ContextBuilder } from './context/context-builder';
 import { ReelContextReader } from './context/reel-context';
@@ -24,6 +25,7 @@ import { WebsiteScanner } from './website-scanner';
     ProfileSuggester,
     EmbeddingService,
     EntityIndexer,
+    ExampleIndex,
     Retriever,
     ContextBuilder,
     VisualContextReader,
@@ -40,6 +42,7 @@ import { WebsiteScanner } from './website-scanner';
     CompetitorDiscoveryService,
     EmbeddingService,
     EntityIndexer,
+    ExampleIndex,
     Retriever,
     ContextBuilder,
     VisualContextReader,

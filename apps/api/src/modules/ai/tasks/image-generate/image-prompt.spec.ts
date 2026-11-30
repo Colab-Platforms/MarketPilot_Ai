@@ -12,6 +12,7 @@ const base: ImageBrief = {
   brand: { name: 'Kanha Sweets', facts: [{ label: 'Business category', value: 'Sweet shop' }], colours: ['#c0392b'] },
   product: null,
   styleImageUrls: [],
+  learnedGuidance: [],
 };
 
 const product = (count: number) => ({
@@ -32,6 +33,30 @@ describe('composeImagePrompt', () => {
     expect(references).toEqual([]);
   });
 
+  it('follows a creative concept instead of the fixed layouts and option directions', () => {
+    const concept = {
+      recipeId: 'sticky-note',
+      name: 'Sticky note',
+      direction: 'A real sticky note on the product.',
+      scene: 'Box on a desk by a window',
+      textTreatment: 'Marker handwriting on the note',
+    };
+    const { prompt } = composeImagePrompt({ ...base, design: 'designed', layoutSeed: 0, option: { index: 1, of: 2 }, concept });
+    expect(prompt).toContain('Creative concept, "Sticky note": A real sticky note on the product.');
+    expect(prompt).toContain('This image: Box on a desk by a window');
+    expect(prompt).not.toContain('Layout:');
+    expect(prompt).not.toContain('This is option 2 of 2');
+    expect(prompt).toContain('Do not put any text');
+    expect(prompt).toContain('made by a person, not generated');
+  });
+
+  it('adds learned guidance as its own section, and nothing when there is none', () => {
+    const { prompt } = composeImagePrompt({ ...base, learnedGuidance: ['Keep the layout simple.', 'Take care with the logo.'] });
+    expect(prompt).toContain("Learned from this owner's feedback on earlier images");
+    expect(prompt).toContain('- Keep the layout simple.\n- Take care with the logo.');
+    expect(composeImagePrompt(base).prompt).not.toContain('Learned from');
+  });
+
   it('asks for the headline verbatim, in any script', () => {
     const { prompt } = composeImagePrompt({ ...base, text: { ...noText, headline: 'दिवाली धमाका 20% छूट' } });
     expect(prompt).toContain('Headline: "दिवाली धमाका 20% छूट"');
@@ -44,7 +69,8 @@ describe('composeImagePrompt', () => {
       design: 'designed',
       text: { headline: 'The Timeless Classic', subheading: 'Rich, Aromatic & Refreshing', buttonText: 'Shop now' },
     });
-    expect(prompt).toContain('professionally designed promotional post');
+    expect(prompt).toContain('as a talented designer would make it by hand');
+    expect(prompt).toContain('No stock badges, starbursts or template frames');
     expect(prompt).toContain('Subheading: "Rich, Aromatic & Refreshing"');
     expect(prompt).toContain('Button: "Shop now"');
   });

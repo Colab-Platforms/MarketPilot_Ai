@@ -14,7 +14,7 @@ export type ImageFormat = z.infer<typeof imageFormatSchema>;
 // How much design goes on top of the picture. The brand profile holds the default
 // ("Post design style"); each image can override it.
 export const IMAGE_DESIGNS = [
-  { value: 'designed', label: 'Designed ad', hint: 'Headline, subheading, button, logo and themed details' },
+  { value: 'designed', label: 'Designed post', hint: 'A designed creative idea with a headline and your logo' },
   { value: 'minimal', label: 'Minimal text', hint: 'A clean picture with a headline and a small logo' },
   { value: 'photo', label: 'Photo first', hint: 'A clean picture with at most one line of text' },
 ] as const;

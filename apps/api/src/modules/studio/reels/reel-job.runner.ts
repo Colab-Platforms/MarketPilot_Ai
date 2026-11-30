@@ -82,7 +82,12 @@ export class ReelJobRunner {
     const inputs = await this.inputsFor(job.workspaceId, project);
     const trends = await this.trends.trendsFor(inputs.context);
     const avoidTitles = project.ideas.flatMap((i) => ideaDraftOf(i)?.title ?? []);
-    const result = await this.ai.proposeReelIdeas({ ...inputs, trends, avoidTitles });
+    const result = await this.ai.proposeReelIdeas({
+      ...inputs,
+      trends,
+      avoidTitles,
+      pastChoices: inputs.context.pastChoices,
+    });
     const batch = Math.max(0, ...project.ideas.map((i) => i.batch)) + 1;
 
     await this.prisma.withTenant(job.workspaceId, async (tx) => {
@@ -134,6 +139,14 @@ export class ReelJobRunner {
           },
         });
       });
+      // Only a new choice teaches anything; rewriting the storyboard for the same idea does not.
+      if (project.chosenIdeaId !== ideaId) {
+        await this.memory.recordReelIdeaChosen(job.workspaceId, project.brandId, project.createdByUserId, {
+          ideaId,
+          title: idea.title,
+          text: `${idea.title} (${idea.format}). Hook: ${idea.hook} Story: ${idea.story}`,
+        });
+      }
     };
   }
 

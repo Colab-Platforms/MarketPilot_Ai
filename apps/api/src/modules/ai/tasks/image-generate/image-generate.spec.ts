@@ -12,6 +12,7 @@ const brief: ImageBrief = {
   brand: { name: 'Chai Point', facts: [], colours: [] },
   product: null,
   styleImageUrls: [],
+  learnedGuidance: [],
 };
 
 class ScriptedImagePort extends ImagePort {
@@ -41,7 +42,7 @@ describe('generateImage', () => {
     const result = await generateImage(port, models, brief);
     expect(port.calls).toEqual(['primary']);
     expect(result.usage.model).toBe('primary');
-    expect(result.promptVersion).toBe('image.generate@5');
+    expect(result.promptVersion).toBe('image.generate@7');
   });
 
   it('falls back on provider failures and records every attempt', async () => {

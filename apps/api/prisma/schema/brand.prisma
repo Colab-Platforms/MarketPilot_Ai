@@ -46,6 +46,7 @@ model Brand {
   competitorRuns     CompetitorDiscovery[]
   facts              MemoryFact[]
   preferences        MemoryPreference[]
+  memoryEvents       MemoryEvent[]
   outboxEvents       OutboxEvent[]
   conversations      Conversation[]
   pendingActions     PendingAction[]

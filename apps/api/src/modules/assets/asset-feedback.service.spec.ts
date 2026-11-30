@@ -1,4 +1,5 @@
 import type { PrismaService, TenantTx } from '@/infra/prisma';
+import type { MemoryService } from '@/modules/memory';
 import { AssetFeedbackService } from './asset-feedback.service';
 import type { AssetActor } from './assets.service';
 
@@ -40,7 +41,8 @@ function setup(asset = assetRow()) {
     assetFeedback: { upsert: jest.fn(), deleteMany: jest.fn() },
   };
   const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx as unknown as TenantTx) } as unknown as PrismaService;
-  return { service: new AssetFeedbackService(prisma), tx };
+  const memory = { recordImageRating: jest.fn(), recordStyleReference: jest.fn() };
+  return { service: new AssetFeedbackService(prisma, memory as unknown as MemoryService), tx, memory };
 }
 
 describe('AssetFeedbackService', () => {
@@ -54,6 +56,18 @@ describe('AssetFeedbackService', () => {
     expect(tx.assetFeedback.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({ update: { rating: 'dislike', reasons: ['too_busy', 'text_wrong'] } }),
     );
+  });
+
+  it('tells the Business Brain about each rating and star, for its brand', async () => {
+    const { service, memory } = setup();
+    await service.setFeedback(owner, 'a1', { rating: 'dislike', reasons: ['too_busy'] });
+    expect(memory.recordImageRating).toHaveBeenCalledWith('w1', 'b1', 'u1', {
+      assetId: 'a1',
+      rating: 'dislike',
+      reasons: ['too_busy'],
+    });
+    await service.setStyleReference(owner, 'a1', true);
+    expect(memory.recordStyleReference).toHaveBeenCalledWith('w1', 'b1', 'u1', 'a1', true);
   });
 
   it('clears the viewer\'s feedback on a null rating', async () => {

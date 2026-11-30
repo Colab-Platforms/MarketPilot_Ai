@@ -125,9 +125,9 @@ export const VIDEO_FORMAT_OPTIONS = options(
   ['landscape', 'Landscape (16:9)'],
 );
 export const IMAGE_FORMAT_OPTIONS = options(
-  ['square', 'Square (1:1)'],
-  ['portrait', 'Portrait (4:5)'],
-  ['landscape', 'Landscape (1.91:1)'],
+  ['square', 'Square (1:1) for posts and feed'],
+  ['vertical', 'Vertical (9:16) for stories'],
+  ['landscape', 'Horizontal (16:9)'],
 );
 export const REEL_DURATION_OPTIONS = options(
   ['15', 'About 15 seconds'],

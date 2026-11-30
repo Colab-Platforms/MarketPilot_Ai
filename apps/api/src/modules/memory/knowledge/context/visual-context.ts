@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DEFAULT_IMAGE_DESIGN, imageDesignSchema, type ImageDesign } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
+import { appliedGuidance } from '../../learning/learned-preferences';
 import type { ContextFact } from './assemble';
 import { confirmedFacts, confirmedList, confirmedText, fieldsOf } from './profile-facts';
 
@@ -43,6 +44,8 @@ export interface VisualContext {
   logoUrl: string | null;
   // "Post design style" from content preferences, or the product default when unset.
   designStyle: ImageDesign;
+  // Lines learned from the owner's image feedback (ADR 0014), applied until the owner removes them.
+  guidance: string[];
   product: VisualProduct | null;
 }
 
@@ -57,11 +60,12 @@ export class VisualContextReader {
 
   read(workspaceId: string, brandId: string, productId: string | null): Promise<VisualContext> {
     return this.prisma.withTenant(workspaceId, async (tx) => {
-      const [profile, product] = await Promise.all([
+      const [profile, product, guidance] = await Promise.all([
         this.profiles.read(tx, workspaceId),
         productId
           ? tx.brandProduct.findFirst({ where: { id: productId, brandId, status: { not: 'rejected' } } })
           : Promise.resolve(null),
+        appliedGuidance(tx, brandId, 'image'),
       ]);
       const fields = fieldsOf(profile);
       return {
@@ -71,6 +75,7 @@ export class VisualContextReader {
         recentPostUrls: confirmedList(fields, 'recentPostImages').filter(isHttps),
         logoUrl: httpsOrNull(confirmedText(fields, 'logoUrl')),
         designStyle: designOf(confirmedText(fields, 'postDesignStyle')),
+        guidance,
         product: product
           ? {
               id: product.id,

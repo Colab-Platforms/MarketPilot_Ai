@@ -65,7 +65,7 @@ const generateArgs = z
       .max(BUTTON_TEXT_MAX_CHARS)
       .nullable()
       .default(null)
-      .describe('Call to action shown as a button, such as "Shop now". Only for designed ads.'),
+      .describe('Call to action shown as a button, such as "Shop now". Leave null unless the owner asks for a button or an ad: real posts rarely have one, and the call to action belongs in the caption.'),
     design: imageDesignSchema
       .nullable()
       .default(null)

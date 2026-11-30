@@ -1,7 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/infra/prisma';
 import { MediaStoragePort, type StoredImage } from '@/infra/storage';
-import { AiService, LlmError, type ImageBrief, type LlmFailure, type LlmUsage } from '@/modules/ai';
+import {
+  AiService,
+  IMAGE_CONCEPT_PROMPT_VERSION,
+  LlmError,
+  type DesignRecipe,
+  type ImageBrief,
+  type ImageConcept,
+  type LlmFailure,
+  type LlmUsage,
+} from '@/modules/ai';
 import { AssetsService } from '@/modules/assets';
 
 export interface ImageJob {
@@ -9,12 +18,15 @@ export interface ImageJob {
   workspaceId: string;
   brief: ImageBrief;
   variants: number;
+  // Recipes the creative director may choose from (ADR 0015). Empty skips that step.
+  candidates: DesignRecipe[];
 }
 
 interface Produced extends StoredImage {
   mediaType: string;
   model: string;
   costUsd: number | null;
+  recipeId: string | null;
 }
 
 const FAILURE_MESSAGES: Partial<Record<LlmFailure, string>> = {
@@ -49,15 +61,17 @@ export class ImageJobRunner {
     // Usage is recorded as soon as a model answers, so a failed upload still shows what it cost.
     const spent: LlmUsage[] = [];
     const prompt: { text?: string; version?: string } = {};
+    const concepts = await this.conceptsFor(job, spent);
     const results = await Promise.allSettled(
       Array.from({ length: job.variants }, async (_, index) => {
-        const result = await this.ai.generateImage({ ...job.brief, option: { index, of: job.variants } });
+        const concept = concepts[index] ?? null;
+        const result = await this.ai.generateImage(withConcept({ ...job.brief, option: { index, of: job.variants } }, concept, job.candidates));
         spent.push(result.usage);
         // Option 1's prompt is kept (others differ only by their fixed direction line); any
         // option's will do if the first one failed.
         if (index === 0 || !prompt.text) prompt.text = result.prompt;
         prompt.version = result.promptVersion;
-        return this.store(job.workspaceId, result.image.bytes, result.image.mediaType, result.usage);
+        return this.store(job.workspaceId, result.image.bytes, result.image.mediaType, result.usage, concept?.recipeId ?? null);
       }),
     );
 
@@ -72,6 +86,7 @@ export class ImageJobRunner {
           status: produced.length > 0 ? 'succeeded' : 'failed',
           prompt: prompt.text ?? null,
           promptVersion: prompt.version ?? null,
+          concepts: concepts.map((c) => ({ ...c, promptVersion: IMAGE_CONCEPT_PROMPT_VERSION })),
           promptTokens: spent.reduce((sum, u) => sum + u.promptTokens, 0),
           completionTokens: spent.reduce((sum, u) => sum + u.completionTokens, 0),
           costUsd: totalCost(spent),
@@ -91,6 +106,7 @@ export class ImageJobRunner {
           height: p.height,
           model: p.model,
           costUsd: p.costUsd,
+          recipeId: p.recipeId,
         })),
       });
       await this.assets.recordGenerated(tx, {
@@ -113,15 +129,46 @@ export class ImageJobRunner {
     );
   }
 
-  private async store(workspaceId: string, bytes: Buffer, mediaType: string, usage: LlmUsage): Promise<Produced> {
+  // The creative director's concepts, one per option. It is an improvement, not a requirement:
+  // if it fails, the images are still made with the fixed layouts.
+  private async conceptsFor(job: ImageJob, spent: LlmUsage[]): Promise<ImageConcept[]> {
+    if (job.candidates.length === 0 || !this.ai.available) return [];
+    try {
+      const result = await this.ai.conceptImages({ brief: job.brief, candidates: job.candidates, count: job.variants });
+      spent.push(result.usage);
+      return result.concepts;
+    } catch (error) {
+      this.logger.warn(`Image concepts for ${job.generationId} failed (${error instanceof LlmError ? error.reason : 'unknown'}); using layouts`);
+      return [];
+    }
+  }
+
+  private async store(workspaceId: string, bytes: Buffer, mediaType: string, usage: LlmUsage, recipeId: string | null): Promise<Produced> {
     const stored = await this.storage.uploadImage(bytes, mediaType, generatedFolder(workspaceId));
-    return { ...stored, mediaType, model: usage.model, costUsd: usage.costUsd };
+    return { ...stored, mediaType, model: usage.model, costUsd: usage.costUsd, recipeId };
   }
 
   private logFailure(generationId: string, error: unknown): void {
     const detail = error instanceof LlmError ? `${error.reason}: ${error.message}` : error instanceof Error ? error.message : 'unknown';
     this.logger.warn(`Image generation ${generationId} variant failed (${detail})`);
   }
+}
+
+// The owner's own headline always wins; the concept's is used only when they gave none.
+export function withConcept(brief: ImageBrief, concept: ImageConcept | null, recipes: DesignRecipe[]): ImageBrief {
+  const recipe = concept ? recipes.find((r) => r.id === concept.recipeId) : undefined;
+  if (!concept || !recipe) return { ...brief, concept: null };
+  return {
+    ...brief,
+    concept: {
+      recipeId: recipe.id,
+      name: recipe.name,
+      direction: recipe.direction,
+      scene: concept.scene,
+      textTreatment: concept.textTreatment,
+    },
+    text: { ...brief.text, headline: brief.text.headline ?? concept.headline },
+  };
 }
 
 function totalCost(usages: LlmUsage[]): number | null {

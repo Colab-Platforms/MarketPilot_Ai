@@ -23,7 +23,14 @@ export type {
 export type { AiCompetitor } from './tasks/competitors-discover/verify-competitors';
 export { domainOf } from './tasks/competitors-discover/verify-competitors';
 export { marketOf, type Market, type MarketSignals } from './tasks/competitors-discover/market';
-export type { ImageBrief } from './tasks/image-generate/image-prompt';
+export type { ImageBrief, ImageBriefConcept } from './tasks/image-generate/image-prompt';
+export { DESIGN_RECIPES, recipeById, type DesignRecipe } from './tasks/image-concept/recipes';
+export {
+  IMAGE_CONCEPT_PROMPT_VERSION,
+  type ImageConcept,
+  type ImageConceptInput,
+  type ImageConceptResult,
+} from './tasks/image-concept/image-concept.task';
 export { ImageGenerationFailed, type ImageGenerateResult } from './tasks/image-generate/image-generate.task';
 export type { ImageAspectRatio } from '@/infra/llm-providers';
 export type { ReelIdeasInput, ReelIdeasResult } from './tasks/reel/reel-ideas.task';

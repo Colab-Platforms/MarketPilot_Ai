@@ -1,10 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { LearnedPreference } from '@marketpilot/contracts';
 import { EmbeddingService } from './knowledge/embedding.service';
 import { ContextBuilder, type BrandContext, type ContextRequest } from './knowledge/context/context-builder';
 import { ReelContextReader, type ReelContext, type ReelContextRequest } from './knowledge/context/reel-context';
 import { VisualContextReader, type VisualContext } from './knowledge/context/visual-context';
 import { EntityIndexer } from './knowledge/entities/entity-indexer';
 import { Retriever, type RetrievalResult, type RetrieveOptions } from './knowledge/retrieval/retriever';
+import {
+  LearningService,
+  type ContentReviewInput,
+  type ImageRatingInput,
+  type ReelIdeaChoice,
+} from './learning/learning.service';
 
 // The one door to the Business Brain (CLAUDE.md rule 2). Features call this, never the tables.
 @Injectable()
@@ -18,6 +25,7 @@ export class MemoryService {
     private readonly contexts: ContextBuilder,
     private readonly visuals: VisualContextReader,
     private readonly reels: ReelContextReader,
+    private readonly learning: LearningService,
   ) {}
 
   // Everything an AI task needs to know about the business, in one block within a token
@@ -55,6 +63,49 @@ export class MemoryService {
       });
     } catch (error) {
       this.logger.warn(`Syncing brand memory failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    }
+  }
+
+  // The learning loop (ADR 0014). Each `record*` call comes after the owner's action has been
+  // saved, so it never throws: a lost signal costs a little learning, never the owner's action.
+
+  recordImageRating(workspaceId: string, brandId: string, actorUserId: string, input: ImageRatingInput): Promise<void> {
+    return this.quietly('image rating', () => this.learning.recordImageRating(workspaceId, brandId, actorUserId, input));
+  }
+
+  recordStyleReference(workspaceId: string, brandId: string, actorUserId: string, assetId: string, on: boolean): Promise<void> {
+    return this.quietly('style reference', () =>
+      this.learning.recordStyleReference(workspaceId, brandId, actorUserId, assetId, on),
+    );
+  }
+
+  // For any AI text the owner approves (possibly edited) or rejects. Approved text becomes an
+  // example for similar requests; edits teach preferences such as shorter or fewer emoji.
+  recordContentReview(workspaceId: string, brandId: string, actorUserId: string, input: ContentReviewInput): Promise<void> {
+    return this.quietly('content review', () => this.learning.recordContentReview(workspaceId, brandId, actorUserId, input));
+  }
+
+  recordReelIdeaChosen(workspaceId: string, brandId: string, actorUserId: string | null, choice: ReelIdeaChoice): Promise<void> {
+    return this.quietly('reel idea choice', () => this.learning.recordReelIdeaChosen(workspaceId, brandId, actorUserId, choice));
+  }
+
+  learnedPreferences(workspaceId: string, brandId: string): Promise<LearnedPreference[]> {
+    return this.learning.list(workspaceId, brandId);
+  }
+
+  keepLearnedPreference(workspaceId: string, brandId: string, actorUserId: string, id: string): Promise<void> {
+    return this.learning.keep(workspaceId, brandId, actorUserId, id);
+  }
+
+  removeLearnedPreference(workspaceId: string, brandId: string, actorUserId: string, id: string): Promise<void> {
+    return this.learning.remove(workspaceId, brandId, actorUserId, id);
+  }
+
+  private async quietly(what: string, run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+    } catch (error) {
+      this.logger.warn(`Recording ${what} failed: ${error instanceof Error ? error.message : 'unknown'}`);
     }
   }
 }

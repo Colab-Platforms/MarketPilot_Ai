@@ -8,6 +8,7 @@ import {
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
+import { MemoryService } from '@/modules/memory';
 import { toAsset, toFeedback } from './asset.mapper';
 import type { AssetActor } from './assets.service';
 
@@ -38,7 +39,10 @@ export interface OutputAssetState {
 // Likes, dislikes and style-reference stars on library images (ADR 0010).
 @Injectable()
 export class AssetFeedbackService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly memory: MemoryService,
+  ) {}
 
   // Anyone in the workspace may rate a generated image; a null rating clears their feedback.
   async setFeedback(actor: AssetActor, assetId: string, input: UpdateAssetFeedback): Promise<Asset> {
@@ -61,6 +65,11 @@ export class AssetFeedbackService {
       }
       return tx.asset.findUniqueOrThrow({ where: { id: assetId }, include: { feedback: { where: { userId } } } });
     });
+    await this.memory.recordImageRating(workspaceId, row.brandId, userId, {
+      assetId,
+      rating: input.rating,
+      reasons: input.reasons,
+    });
     return toAsset(row);
   }
 
@@ -82,6 +91,7 @@ export class AssetFeedbackService {
         include: { feedback: { where: { userId } } },
       });
     });
+    await this.memory.recordStyleReference(workspaceId, row.brandId, userId, assetId, on);
     return toAsset(row);
   }
 
@@ -109,6 +119,22 @@ export class AssetFeedbackService {
       }),
     ]);
     return { starred, liked };
+  }
+
+  // Everyone's likes and dislikes per studio output, for learning which recipes a brand likes.
+  async ratingsForStudioOutputs(tx: TenantTx, outputIds: string[]): Promise<Map<string, { likes: number; dislikes: number }>> {
+    if (outputIds.length === 0) return new Map();
+    const rows = await tx.asset.findMany({
+      where: { studioOutputId: { in: outputIds }, deletedAt: null },
+      select: { studioOutputId: true, feedback: { select: { rating: true } } },
+    });
+    return new Map(
+      rows.flatMap((row) => {
+        if (!row.studioOutputId) return [];
+        const likes = row.feedback.filter((f) => f.rating === 'like').length;
+        return [[row.studioOutputId, { likes, dislikes: row.feedback.length - likes }] as const];
+      }),
+    );
   }
 
   // The library side of each studio output: its asset, star and the viewer's rating.

@@ -13,7 +13,7 @@ import { DomainError } from '@/common';
 import type { Env } from '@/config';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
-import { AiService } from '@/modules/ai';
+import { AiService, DESIGN_RECIPES, type DesignRecipe } from '@/modules/ai';
 import { AssetFeedbackService, type OutputAssetState } from '@/modules/assets';
 import { BrandProfileService } from '@/modules/brand';
 import type { AuthPrincipal } from '@/modules/identity';
@@ -21,6 +21,8 @@ import { MemoryService } from '@/modules/memory';
 import { resolveInput, toImageBrief } from './image-brief';
 import { toImageGeneration, type GenerationRow } from './image-generation.mapper';
 import { ImageJobRunner } from './image-job.runner';
+import { RecipeHistoryReader } from './recipe-history.reader';
+import { pickRecipes } from './recipe-picker';
 import { StyleReferenceReader } from './style-reference.reader';
 
 export const GENERATE_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'manager', 'creator'];
@@ -55,6 +57,7 @@ export class ImageGenerationService {
     private readonly runner: ImageJobRunner,
     private readonly references: StyleReferenceReader,
     private readonly feedback: AssetFeedbackService,
+    private readonly recipes: RecipeHistoryReader,
     config: ConfigService<Env, true>,
   ) {
     this.dailyLimit = config.get('STUDIO_DAILY_IMAGE_LIMIT', { infer: true });
@@ -86,12 +89,24 @@ export class ImageGenerationService {
     const resolved = resolveInput(input, context);
 
     let created: GenerationRow;
+    let candidates: DesignRecipe[] = [];
     try {
       created = await this.prisma.withTenant(workspaceId, async (tx) => {
         await this.assertWithinLimits(tx, workspaceId, input.variants);
         const styleReferenceUrls = await this.references.pick(tx, brandId, context.recentPostUrls, {
           design: resolved.design,
           productId: context.product?.id ?? null,
+        });
+        const history = await this.recipes.read(tx, brandId);
+        candidates = pickRecipes({
+          recipes: DESIGN_RECIPES,
+          design: resolved.design,
+          category: context.facts.filter((f) => f.key === 'category' || f.key === 'subcategory').map((f) => f.value).join(', '),
+          request: input.brief,
+          recentRecipeIds: history.recentRecipeIds,
+          stats: history.stats,
+          variants: input.variants,
+          random: Math.random,
         });
         return tx.studioGeneration.create({
           data: {
@@ -118,7 +133,7 @@ export class ImageGenerationService {
     }
 
     const brief = { ...toImageBrief(resolved, context, created.styleReferenceUrls), layoutSeed: randomInt(LAYOUT_SEEDS) };
-    const job = { generationId: created.id, workspaceId, brief, variants: input.variants };
+    const job = { generationId: created.id, workspaceId, brief, variants: input.variants, candidates };
     void this.runner.run(job).catch((error: unknown) => this.runner.fail(workspaceId, created.id, error));
     return toImageGeneration(created);
   }

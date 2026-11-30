@@ -29,6 +29,8 @@ model StudioGeneration {
   promptVersion      String?          @map("prompt_version")
   // The style reference images sent with this request, so outcomes can be traced back to them.
   styleReferenceUrls String[]         @default([]) @map("style_reference_urls")
+  // The creative director's concepts, one per option (ADR 0015); empty when it was skipped or failed.
+  concepts           Json             @default("[]")
   promptTokens       Int              @default(0) @map("prompt_tokens")
   completionTokens   Int              @default(0) @map("completion_tokens")
   costUsd            Float?           @map("cost_usd")
@@ -60,6 +62,8 @@ model StudioOutput {
   height       Int?
   // The model that actually produced it, after any fallback.
   model        String
+  // The design recipe this image followed (ADR 0015), so feedback can tell which recipes a brand likes.
+  recipeId     String?  @map("recipe_id")
   costUsd      Float?   @map("cost_usd")
   createdAt    DateTime @default(now()) @map("created_at")
 
