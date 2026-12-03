@@ -1,0 +1,85 @@
+// Daily ideas (docs/DAILY_IDEAS.md): 4 post and 4 reel ideas per brand per day.
+
+enum IdeaKind {
+  post
+  reel
+}
+
+enum IdeaBatchStatus {
+  queued
+  running
+  ready
+  failed
+}
+
+enum DailyIdeaStatus {
+  new
+  used
+  dismissed
+}
+
+model IdeaBatch {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  workspaceId      String          @map("workspace_id") @db.Uuid
+  brandId          String          @map("brand_id") @db.Uuid
+  // The brand's local calendar day (IST for now), so "today" never shifts at UTC midnight.
+  day              DateTime        @db.Date
+  kind             IdeaKind
+  status           IdeaBatchStatus @default(queued)
+  // Held while a server builds the batch; a lapsed lease means its holder died.
+  leaseUntil       DateTime?       @map("lease_until")
+  attempts         Int             @default(0)
+  // What the ideas were built from: trend digest id, occasions, competitor ids, chosen products.
+  inputs           Json            @default("{}")
+  model            String?
+  promptVersion    String?         @map("prompt_version")
+  promptTokens     Int             @default(0) @map("prompt_tokens")
+  completionTokens Int             @default(0) @map("completion_tokens")
+  costUsd          Float?          @map("cost_usd")
+  message          String?
+  startedAt        DateTime?       @map("started_at")
+  finishedAt       DateTime?       @map("finished_at")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  brand Brand       @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  ideas DailyIdea[]
+
+  @@unique([id, workspaceId])
+  @@unique([brandId, day, kind])
+  @@index([status, leaseUntil])
+  @@index([workspaceId])
+  @@map("idea_batch")
+}
+
+model DailyIdea {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  workspaceId   String          @map("workspace_id") @db.Uuid
+  batchId       String          @map("batch_id") @db.Uuid
+  position      Int
+  // Null for a brand idea (an offer, behind the scenes, an occasion greeting).
+  productId     String?         @map("product_id") @db.Uuid
+  // The name at the time, so history reads well after a product is renamed or removed.
+  productName   String?         @map("product_name")
+  title         String
+  hook          String
+  // { type: trend | occasion | competitor | season | evergreen, label, sourceId }
+  whyNow        Json            @map("why_now")
+  format        String
+  // The Create settings this idea fills: image or reel brief fields.
+  prefill       Json
+  status        DailyIdeaStatus @default(new)
+  usedAt        DateTime?       @map("used_at")
+  // What the idea became, for learning which ideas owners act on.
+  generationId  String?         @map("generation_id") @db.Uuid
+  reelProjectId String?         @map("reel_project_id") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  batch IdeaBatch @relation(fields: [batchId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([batchId, position])
+  @@index([workspaceId])
+  @@index([productId])
+  @@map("daily_idea")
+}

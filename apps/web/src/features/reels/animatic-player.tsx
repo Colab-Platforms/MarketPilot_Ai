@@ -80,7 +80,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
       description="Each scene with its timing and text: the clip where one is rendered, otherwise its keyframe."
     >
       <div className="flex flex-col items-center gap-4">
-        <div className="relative aspect-[9/16] h-preview overflow-hidden rounded-md bg-subtle">
+        <div className="relative aspect-story h-preview overflow-hidden rounded-md bg-subtle">
           {clipUrl ? (
             // Cut to the scene's length by the timer, as assembly will cut it.
             <video

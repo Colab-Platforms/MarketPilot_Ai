@@ -87,6 +87,7 @@ export class ImageGenerationService {
       });
     }
     const resolved = resolveInput(input, context);
+    const editImageUrl = input.sourceImageId ? (await this.source(workspaceId, input.sourceImageId)).url : null;
 
     let created: GenerationRow;
     let candidates: DesignRecipe[] = [];
@@ -98,7 +99,8 @@ export class ImageGenerationService {
           productId: context.product?.id ?? null,
         });
         const history = await this.recipes.read(tx, brandId);
-        candidates = pickRecipes({
+        // An edit keeps the source's design, so there is no new concept to choose.
+        candidates = editImageUrl ? [] : pickRecipes({
           recipes: DESIGN_RECIPES,
           design: resolved.design,
           category: context.facts.filter((f) => f.key === 'category' || f.key === 'subcategory').map((f) => f.value).join(', '),
@@ -132,10 +134,22 @@ export class ImageGenerationService {
       return toImageGeneration(winner);
     }
 
-    const brief = { ...toImageBrief(resolved, context, created.styleReferenceUrls), layoutSeed: randomInt(LAYOUT_SEEDS) };
+    const brief = { ...toImageBrief(resolved, context, created.styleReferenceUrls, editImageUrl), layoutSeed: randomInt(LAYOUT_SEEDS) };
     const job = { generationId: created.id, workspaceId, brief, variants: input.variants, candidates };
     void this.runner.run(job).catch((error: unknown) => this.runner.fail(workspaceId, created.id, error));
     return toImageGeneration(created);
+  }
+
+  // One generated image with the settings it was made with. RLS keeps it to this workspace.
+  async source(workspaceId: string, imageId: string): Promise<{ url: string; generation: ImageGeneration }> {
+    const found = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.studioOutput.findFirst({
+        where: { id: imageId, workspaceId },
+        include: { generation: { include: { outputs: true } } },
+      }),
+    );
+    if (!found) throw new DomainError(ErrorCode.NotFound, 'That image was not found', 404);
+    return { url: found.url, generation: toImageGeneration(found.generation) };
   }
 
   async get(principal: AuthPrincipal, id: string): Promise<ImageGeneration> {

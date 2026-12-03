@@ -24,6 +24,11 @@ Owners rarely fill in competitor details, but the strategist, planner and copilo
 - **Suggestions, not facts** (CLAUDE.md rule 3). Found competitors are `candidate` rows in `brand_competitor`. Only competitors the owner keeps, edits or adds become `verified`, and only verified ones are indexed into the Brand Brain.
 - **The run happens in the API process**, like the website scan, until queues ship. The model comes from the reasoning tier (`OPENROUTER_MODEL_REASONING`). Tokens and cost are stored on the run.
 
+## Addendum (2026-12-03): per-competitor website research
+- When an owner, admin or manager first opens a competitor, we read their homepage and up to four pages (robots.txt respected) and store the result in `brand_competitor.profile`. This covers their own website only; social posts, follower counts and marketplace ratings are still not collected.
+- Colours, social links, marketplace links and Shopify or WooCommerce catalogues are read by code. The model (`competitors.profile`, writing tier, plus `products.extract` without a catalogue) only describes tagline, summary, tone and audience; a tagline not found on the site is dropped.
+- Runs once per competitor; only a failed run may be retried, and changing the website clears it. Not charged as credits yet. Not indexed into the Brand Brain.
+
 ## Alternatives tested (2026-11-18)
 - **Native search (Claude's own, or OpenAI's through `openai/gpt-5.2`)** was refused: our OpenRouter account enforces zero data retention ("ZDR violation (account settings)"), and no native-search endpoint offers it. Adopting it would mean relaxing the account setting and ADR 0004. The search engine stays configurable (`OPENROUTER_SEARCH_ENGINE=exa|native`) in case that decision changes.
 - On the Aayush Wellness profile, the revised Exa pipeline returned Kapiva, Himalaya Wellness, Dabur, HealthKart, Organic India and Fast&Up. A single search had returned Raskam Healthcare, RediClinic and Livestamin.

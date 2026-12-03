@@ -1,0 +1,93 @@
+/* Home hero: a sky that follows the time of day, over two hills. Colours come from the scene tokens. */
+.db-hero {
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+}
+.db-hero[data-scene='morning'] {
+  --sky-top: var(--scene-morning-top);
+  --sky-bottom: var(--scene-morning-bottom);
+  --sky-hill-1: var(--scene-morning-hill-1);
+  --sky-hill-2: var(--scene-morning-hill-2);
+  --sky-sun: var(--scene-morning-sun);
+}
+.db-hero[data-scene='day'] {
+  --sky-top: var(--scene-day-top);
+  --sky-bottom: var(--scene-day-bottom);
+  --sky-hill-1: var(--scene-day-hill-1);
+  --sky-hill-2: var(--scene-day-hill-2);
+  --sky-sun: var(--scene-day-sun);
+}
+.db-hero[data-scene='evening'] {
+  --sky-top: var(--scene-evening-top);
+  --sky-bottom: var(--scene-evening-bottom);
+  --sky-hill-1: var(--scene-evening-hill-1);
+  --sky-hill-2: var(--scene-evening-hill-2);
+  --sky-sun: var(--scene-evening-sun);
+}
+.db-hero[data-scene='night'] {
+  --sky-top: var(--scene-night-top);
+  --sky-bottom: var(--scene-night-bottom);
+  --sky-hill-1: var(--scene-night-hill-1);
+  --sky-hill-2: var(--scene-night-hill-2);
+}
+
+.db-hill-1 { fill: var(--sky-hill-1); }
+.db-hill-2 { fill: var(--sky-hill-2); }
+
+.db-sun {
+  position: absolute;
+  right: -40px;
+  top: -56px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    var(--sky-sun) 0%,
+    var(--sky-sun) 19%,
+    color-mix(in srgb, var(--sky-sun) 24%, transparent) 20.5%,
+    color-mix(in srgb, var(--sky-sun) 8%, transparent) 40%,
+    transparent 62%
+  );
+}
+
+@media (max-width: 767px) {
+  .db-sun {
+    right: -56px;
+    top: -72px;
+    width: 160px;
+    height: 160px;
+  }
+}
+
+.db-moon {
+  position: absolute;
+  right: 40px;
+  top: 32px;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  box-shadow: inset -12px 7px 0 0 var(--scene-ink);
+  transform: rotate(-20deg);
+}
+
+.db-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--scene-ink);
+}
+
+/* Day cells in "Your next 7 days" sit on the sky, so they are tinted from it. */
+.db-day {
+  background: color-mix(in srgb, var(--scene-night-hill-2) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--scene-ink) 14%, transparent);
+}
+.db-day[data-today='true'] {
+  background: color-mix(in srgb, var(--scene-ink) 16%, transparent);
+  border-color: color-mix(in srgb, var(--scene-ink) 50%, transparent);
+}
+.db-draft-mark {
+  border: 2px dashed var(--scene-ink);
+}
+.db-no-mark {
+  background: color-mix(in srgb, var(--scene-ink) 50%, transparent);
+}

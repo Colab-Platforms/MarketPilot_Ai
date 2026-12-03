@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   createCompetitorSchema,
   ErrorCode,
@@ -11,7 +11,12 @@ import { DomainError, ZodValidationPipe } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
 import { CurrentAuth, type AuthPrincipal } from '@/modules/identity';
-import { CompetitorDiscoveryService, CompetitorService, MemoryService } from '@/modules/memory';
+import {
+  CompetitorDiscoveryService,
+  CompetitorResearchService,
+  CompetitorService,
+  MemoryService,
+} from '@/modules/memory';
 
 const EDIT_ROLES = new Set(['owner', 'admin', 'manager']);
 
@@ -24,6 +29,7 @@ export class CompetitorController {
     private readonly competitors: CompetitorService,
     private readonly discovery: CompetitorDiscoveryService,
     private readonly memory: MemoryService,
+    private readonly research: CompetitorResearchService,
   ) {}
 
   @Get()
@@ -40,6 +46,19 @@ export class CompetitorController {
     return this.read(principal);
   }
 
+  // Reads their website once; a finished read is repeated only with `?again=true`.
+  @HttpCode(200)
+  @Post(':id/research')
+  async researchOne(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query('again') again?: string,
+  ): Promise<CompetitorList> {
+    this.assertCanEdit(principal);
+    await this.research.start(principal.workspaceId, await this.brandId(principal), id, again === 'true');
+    return this.read(principal);
+  }
+
   @Post()
   async add(
     @CurrentAuth() principal: AuthPrincipal,
@@ -49,7 +68,7 @@ export class CompetitorController {
     return this.change(principal, (tx, brandId) => this.competitors.add(tx, this.actor(principal), brandId, body));
   }
 
-  // Editing a suggestion, or sending `{ keep: true }`, keeps it.
+  // Editing a suggestion, or sending `{ keep: true }`, keeps it; `{ keep: false }` undoes that.
   @Patch(':id')
   async update(
     @CurrentAuth() principal: AuthPrincipal,

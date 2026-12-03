@@ -1,0 +1,119 @@
+import { Injectable } from '@nestjs/common';
+import type { DailyIdea as IdeaRow, IdeaBatch as BatchRow } from '@prisma/client';
+import {
+  ErrorCode,
+  ideaPrefillSchema,
+  ideaReasonTypeSchema,
+  type DailyIdea,
+  type IdeaKind,
+  type IdeasResponse,
+} from '@marketpilot/contracts';
+import { DomainError } from '@/common';
+import { PrismaService } from '@/infra/prisma';
+import { AiService } from '@/modules/ai';
+import { BrandProfileService } from '@/modules/brand';
+import type { AuthPrincipal } from '@/modules/identity';
+import { GENERATE_ROLES } from '../images/image-generation.service';
+import { dateAsDay, dayAsDate, localDay } from './idea-day';
+import { IdeaScanner } from './idea.scanner';
+
+const CAN_USE = new Set<string>(GENERATE_ROLES);
+const LOST = 'We could not write today’s ideas. They will be back tomorrow.';
+// Matches the scanner: after this many claims a batch whose holder died is given up on.
+const MAX_ATTEMPTS = 3;
+
+type BatchWithIdeas = BatchRow & { ideas: IdeaRow[] };
+
+@Injectable()
+export class IdeasService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ai: AiService,
+    private readonly profiles: BrandProfileService,
+    private readonly scanner: IdeaScanner,
+  ) {}
+
+  // Today's ideas of one kind. A missing batch is queued now (build on visit); the client polls.
+  async today(principal: AuthPrincipal, kind: IdeaKind): Promise<IdeasResponse> {
+    if (!this.ai.available) return { available: false, batch: null };
+    const { workspaceId } = principal;
+    const day = localDay();
+    const read = () =>
+      this.prisma.withTenant(workspaceId, async (tx) => {
+        const brandId = await this.profiles.brandIdOf(tx, workspaceId);
+        const batch = await tx.ideaBatch.findUnique({
+          where: { brandId_day_kind: { brandId, day: dayAsDate(day), kind } },
+          include: { ideas: { orderBy: { position: 'asc' } } },
+        });
+        return { brandId, batch };
+      });
+
+    const first = await read();
+    let { batch } = first;
+    if (!batch) {
+      await this.scanner.queueFor(workspaceId, first.brandId, day);
+      this.scanner.wake();
+      ({ batch } = await read());
+    }
+    return { available: true, batch: batch ? present(batch) : null };
+  }
+
+  async use(principal: AuthPrincipal, id: string): Promise<DailyIdea> {
+    return this.mark(principal, id, 'used');
+  }
+
+  async dismiss(principal: AuthPrincipal, id: string): Promise<DailyIdea> {
+    return this.mark(principal, id, 'dismissed');
+  }
+
+  private async mark(principal: AuthPrincipal, id: string, status: 'used' | 'dismissed'): Promise<DailyIdea> {
+    if (!CAN_USE.has(principal.role)) throw new DomainError(ErrorCode.Forbidden, 'Your role cannot use ideas', 403);
+    const row = await this.prisma.withTenant(principal.workspaceId, async (tx) => {
+      const found = await tx.dailyIdea.findUnique({ where: { id } });
+      if (!found) throw new DomainError(ErrorCode.NotFound, 'This idea no longer exists', 404);
+      // Using an idea twice is fine (the owner may make it again); it keeps its first time.
+      return tx.dailyIdea.update({
+        where: { id },
+        data: { status, ...(status === 'used' && !found.usedAt && { usedAt: new Date() }) },
+      });
+    });
+    const idea = presentIdea(row);
+    if (!idea) throw new DomainError(ErrorCode.Conflict, 'This idea cannot be used', 409);
+    return idea;
+  }
+}
+
+function present(batch: BatchWithIdeas): NonNullable<IdeasResponse['batch']> {
+  // A batch whose server died on its last attempt would otherwise look busy forever.
+  const lost = batch.status === 'running' && batch.attempts >= MAX_ATTEMPTS && (batch.leaseUntil ?? new Date(0)) < new Date();
+  return {
+    kind: batch.kind,
+    day: dateAsDay(batch.day),
+    status: lost ? 'failed' : batch.status,
+    message: lost ? LOST : batch.message,
+    ideas: batch.ideas
+      .filter((idea) => idea.status !== 'dismissed')
+      .map(presentIdea)
+      .filter((idea): idea is DailyIdea => idea !== null),
+  };
+}
+
+// Stored JSON is re-checked on the way out; a row that no longer fits the contract is skipped.
+function presentIdea(row: IdeaRow): DailyIdea | null {
+  const prefill = ideaPrefillSchema.safeParse(row.prefill);
+  const why = row.whyNow as { type?: unknown; label?: unknown } | null;
+  const type = ideaReasonTypeSchema.safeParse(why?.type);
+  if (!prefill.success || !type.success) return null;
+  return {
+    id: row.id,
+    position: row.position,
+    productId: row.productId,
+    productName: row.productName,
+    title: row.title,
+    hook: row.hook,
+    whyNow: { type: type.data, label: typeof why?.label === 'string' ? why.label : '' },
+    format: row.format,
+    prefill: prefill.data,
+    status: row.status,
+  };
+}

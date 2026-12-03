@@ -3,17 +3,17 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@marketpilot/ui';
-import { isNavActive, primaryNav } from './nav-items';
+import { isNavActive, mobileNav } from './nav-items';
 
-// The sidebar is hidden below the tablet width, so the same destinations live here.
+// The sidebar is hidden below the tablet width, so the main destinations live here.
 export function MobileNav() {
   const pathname = usePathname();
   return (
     <nav
-      aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-surface md:hidden"
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface px-1 pb-3 pt-1 md:hidden"
     >
-      {primaryNav.map((item) => {
+      {mobileNav.map((item) => {
         const active = isNavActive(pathname, item.href);
         const Icon = item.icon;
         return (
@@ -22,11 +22,11 @@ export function MobileNav() {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-caption',
-              active ? 'text-accent' : 'text-ink-secondary',
+              'flex min-h-touch min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              active ? 'font-semibold text-accent' : 'font-medium text-ink-tertiary',
             )}
           >
-            <Icon size={20} strokeWidth={1.5} aria-hidden />
+            <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
             <span className="truncate">{item.shortLabel ?? item.label}</span>
           </Link>
         );

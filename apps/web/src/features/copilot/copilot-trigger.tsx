@@ -23,17 +23,17 @@ export function CopilotTrigger() {
 
   return (
     <Button
-      variant="secondary"
-      size="sm"
+      variant="ghost"
       onClick={toggle}
       aria-expanded={open}
       aria-controls="copilot-panel"
       aria-keyshortcuts="Control+J Meta+J"
       title="Ask copilot (Ctrl+J)"
+      className="min-h-touch px-3 font-semibold text-accent"
     >
-      <Sparkles className="size-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
-      <span className="hidden md:inline">Ask copilot</span>
-      <span className="sr-only md:hidden">Ask copilot</span>
+      <Sparkles className="size-5" strokeWidth={2} aria-hidden="true" />
+      <span className="hidden lg:inline">Ask copilot</span>
+      <span className="sr-only lg:hidden">Ask copilot</span>
     </Button>
   );
 }

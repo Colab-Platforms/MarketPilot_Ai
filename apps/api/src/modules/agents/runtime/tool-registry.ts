@@ -1,6 +1,6 @@
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import { z } from 'zod';
-import type { WorkspaceRole } from '@marketpilot/contracts';
+import type { PageContext, SelectedImageBlock, WorkspaceRole } from '@marketpilot/contracts';
 import { ALL_ROLES, type AgentToolSource, type AnyTool, type ReadToolDefinition } from '@/common';
 import type { ToolSpec } from '@/modules/ai';
 import { toModelToolName } from './tool-names';
@@ -21,7 +21,7 @@ export class ToolRegistry {
   private readonly byName = new Map<string, AnyTool>();
   private readonly specs = new Map<string, ToolSpec>();
 
-  constructor(sources: AgentToolSource[]) {
+  constructor(private readonly sources: AgentToolSource[]) {
     for (const tool of sources.flatMap((source) => source.tools())) this.register(tool);
     this.register(this.searchTool());
   }
@@ -33,6 +33,14 @@ export class ToolRegistry {
   // Only tools the role may use are ever shown to the model.
   forRole(role: WorkspaceRole): AnyTool[] {
     return [...this.byName.values()].filter((tool) => tool.roles.includes(role));
+  }
+
+  async describeSelection(workspaceId: string, selection: NonNullable<PageContext['selection']>): Promise<SelectedImageBlock | null> {
+    for (const source of this.sources) {
+      const described = await source.describeSelection?.(workspaceId, selection);
+      if (described) return described;
+    }
+    return null;
   }
 
   specsFor(names: readonly string[]): ToolSpec[] {

@@ -25,7 +25,8 @@ export class ReelTrendService {
     private readonly ai: AiService,
   ) {}
 
-  async trendsFor(context: ReelContext): Promise<ReelTrend[]> {
+  // Only the category and market matter, so daily ideas can share the same digest.
+  async trendsFor(context: Pick<ReelContext, 'category' | 'market'>): Promise<ReelTrend[]> {
     if (!context.category) return [];
     const topicKey = `${normalise(context.category)}|${normalise(context.market.area)}`;
     // trend_digest holds no tenant data, so it is read outside a tenant transaction.

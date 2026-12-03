@@ -51,7 +51,7 @@ export function FinalReelCard({ reel }: { reel: ReelProject }) {
             controls
             playsInline
             preload="metadata"
-            className="aspect-[9/16] h-preview rounded-md bg-subtle"
+            className="aspect-story h-preview rounded-md bg-subtle"
           />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" asChild>

@@ -40,6 +40,8 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
     direction:
       'Close view of real hands making, packing, pouring or applying the product, caught mid-movement. Shallow depth of field, warm natural light, flour, petals, thread or tools around as fits the trade. Feels candid, as if a friend snapped it during work.',
   },
+
+  
   {
     id: 'behind-the-counter',
     name: 'Behind the counter',

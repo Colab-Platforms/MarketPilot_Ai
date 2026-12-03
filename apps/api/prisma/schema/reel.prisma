@@ -8,34 +8,34 @@ enum ReelStatus {
 // One product reel from brief to storyboard (docs/REEL_STUDIO.md). The brief is stored as given;
 // the cast is small JSON because it is always read and written whole.
 model ReelProject {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  workspaceId     String     @map("workspace_id") @db.Uuid
-  brandId         String     @map("brand_id") @db.Uuid
-  createdByUserId String     @map("created_by_user_id") @db.Uuid
+  id               String     @id @default(uuid(7)) @db.Uuid
+  workspaceId      String     @map("workspace_id") @db.Uuid
+  brandId          String     @map("brand_id") @db.Uuid
+  createdByUserId  String     @map("created_by_user_id") @db.Uuid
   // Unique per workspace: a retried create returns the first reel instead of paying twice.
-  idempotencyKey  String     @map("idempotency_key")
+  idempotencyKey   String     @map("idempotency_key")
   // The key of the last paid step (more ideas, choose, rewrite), so a retried request is a no-op.
-  lastActionKey   String?    @map("last_action_key")
-  status          ReelStatus @default(ideating)
-  brief           Json
-  productId       String?    @map("product_id") @db.Uuid
+  lastActionKey    String?    @map("last_action_key")
+  status           ReelStatus @default(ideating)
+  brief            Json
+  productId        String?    @map("product_id") @db.Uuid
   // The name at the time of the request, so history reads well after a rename or removal.
-  productName     String     @map("product_name")
-  chosenIdeaId    String?    @map("chosen_idea_id") @db.Uuid
-  cast            Json       @default("[]")
+  productName      String     @map("product_name")
+  chosenIdeaId     String?    @map("chosen_idea_id") @db.Uuid
+  cast             Json       @default("[]")
   // The product's photos when pictures were last drawn. Keyframes are compared against these,
   // so a page refresh never has to read the Brain to tell whether a picture is outdated.
-  productImageUrls String[]  @default([]) @map("product_image_urls")
-  message         String?
+  productImageUrls String[]   @default([]) @map("product_image_urls")
+  message          String?
   // When the running step began; a step still open long after this was lost to a restart.
-  stepStartedAt   DateTime   @default(now()) @map("step_started_at")
-  promptTokens    Int        @default(0) @map("prompt_tokens")
-  completionTokens Int       @default(0) @map("completion_tokens")
-  costUsd         Float      @default(0) @map("cost_usd")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
+  stepStartedAt    DateTime   @default(now()) @map("step_started_at")
+  promptTokens     Int        @default(0) @map("prompt_tokens")
+  completionTokens Int        @default(0) @map("completion_tokens")
+  costUsd          Float      @default(0) @map("cost_usd")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
 
-  brand  Brand       @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  brand   Brand        @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   ideas   ReelIdea[]
   scenes  ReelScene[]
   takes   ReelTake[]

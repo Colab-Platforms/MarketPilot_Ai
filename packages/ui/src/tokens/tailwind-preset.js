@@ -38,6 +38,15 @@ module.exports = {
         mute: 'var(--tile-mute)',
       },
       band: 'var(--band)',
+      // Text and buttons on the Home hero sky.
+      scene: { ink: 'var(--scene-ink)', muted: 'var(--scene-ink-muted)', on: 'var(--scene-on-light)' },
+      spot: {
+        DEFAULT: 'var(--spot-bg)',
+        ink: 'var(--spot-ink)',
+        muted: 'var(--spot-muted)',
+        bar: 'var(--spot-bar)',
+        best: 'var(--spot-best)',
+      },
       glass: 'var(--glass)',
       success: { DEFAULT: 'var(--success-solid)', subtle: 'var(--success-subtle)' },
       warning: { DEFAULT: 'var(--warning-solid)', subtle: 'var(--warning-subtle)' },
@@ -130,12 +139,13 @@ module.exports = {
         preview: '60dvh',
       },
       // tour: the product tour panel beside sign-in and setup.
-      maxWidth: { page: '1200px', content: '720px', form: '400px', prose: '68ch', tour: '760px' },
+      // wide: the Home bento grid, which uses the full width of large screens.
+      maxWidth: { page: '1200px', wide: '1560px', content: '720px', form: '400px', prose: '68ch', tour: '760px' },
       // A full-size image or video in a dialog, leaving room for its details below.
       maxHeight: { preview: '60dvh' },
       width: {
         tile: '168px',
-        sidebar: '232px',
+        sidebar: '248px',
         rail: '64px',
         menu: '320px',
         // Copilot right panel on desktop.
@@ -148,6 +158,8 @@ module.exports = {
         // The phone frame in the landing hero.
         phone: '208px',
       },
+      // Social post shapes: Instagram portrait and the Facebook link-image ratio.
+      aspectRatio: { portrait: '4 / 5', landscape: '1.91 / 1', story: '9 / 16' },
       // Square sizes: the page-level completeness ring.
       size: { ring: '80px' },
       minWidth: { menu: '240px', table: '560px' },

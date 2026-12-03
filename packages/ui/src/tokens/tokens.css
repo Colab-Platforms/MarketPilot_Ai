@@ -36,6 +36,35 @@
   --tour-hill-1: #33607a;
   --tour-hill-2: #234559;
   --tour-hill-3: #172f3e;
+  /* Home hero sky, one set per time of day. Painted scenes: the same in both themes. */
+  --scene-morning-top: #2e3b5c;
+  --scene-morning-bottom: #6e4a5e;
+  --scene-morning-hill-1: #544765;
+  --scene-morning-hill-2: #3c3550;
+  --scene-morning-sun: #f4c2a8;
+  --scene-day-top: #1b3f6b;
+  --scene-day-bottom: #225c6b;
+  --scene-day-hill-1: #2a605b;
+  --scene-day-hill-2: #1c4542;
+  --scene-day-sun: #f3eedc;
+  --scene-evening-top: #2a3f5a;
+  --scene-evening-bottom: #7a4630;
+  --scene-evening-hill-1: #5a3a35;
+  --scene-evening-hill-2: #3b2a2c;
+  --scene-evening-sun: #f0ae52;
+  --scene-night-top: #0f1724;
+  --scene-night-bottom: #1c2833;
+  --scene-night-hill-1: #2a3b4a;
+  --scene-night-hill-2: #0f161d;
+  --scene-ink: #eff1ef;
+  --scene-ink-muted: #d3d8d6;
+  --scene-on-light: #16222b;
+  /* Spotlight tile: one stand-out card on a page, such as "Best time to post". */
+  --spot-bg: #2f5873;
+  --spot-ink: #ffffff;
+  --spot-muted: #d5e2ea;
+  --spot-bar: rgba(255, 255, 255, 0.28);
+  --spot-best: #ffffff;
   /* Frosted fill for labels and buttons on dark tiles and the band. */
   --glass: rgba(255, 255, 255, 0.14);
 
@@ -101,6 +130,12 @@
   --tour-hill-1: #28495e;
   --tour-hill-2: #1a3445;
   --tour-hill-3: #10222c;
+
+  --spot-bg: #1e2a31;
+  --spot-ink: #eff1ef;
+  --spot-muted: #a8c3ce;
+  --spot-bar: rgba(168, 195, 206, 0.28);
+  --spot-best: #a8c3ce;
 
   --success-solid: #5fbf86;
   --success-subtle: #16291e;

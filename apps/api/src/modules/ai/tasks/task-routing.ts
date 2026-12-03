@@ -9,6 +9,7 @@ export const STRUCTURED_TASKS = {
   'copilot.screen': 'classification',
   'copilot.suggest': 'classification',
   'copilot.summarize': 'writing',
+  'competitors.profile': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
 // Ideas and storyboards are the creative core of a reel and cost cents, so they get the
@@ -22,6 +23,12 @@ export const REEL_TASKS = {
 // The creative director writes a short concept per image; good writing matters, deep reasoning does not.
 export const IMAGE_TASKS = {
   'image.concept': 'writing',
+} as const satisfies Record<string, ModelTier>;
+
+// Daily ideas run for every active brand each morning, so they use the writing tier: good copy
+// matters, and the hard choices (which products, which signals) are made in code first.
+export const IDEA_TASKS = {
+  'ideas.daily': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
 export type ConverseTask = keyof typeof CONVERSE_TASKS;

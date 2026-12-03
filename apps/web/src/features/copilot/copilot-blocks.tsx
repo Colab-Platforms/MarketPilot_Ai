@@ -1,6 +1,7 @@
 import { Check, Clock, ExternalLink, X } from 'lucide-react';
 import { Badge, Button } from '@marketpilot/ui';
 import type { ApprovalBlock, ApprovalStatus, SourcesBlock, UiBlock } from '@marketpilot/contracts';
+import { AttachedImage } from './copilot-selected-image';
 import { ImageGenerationBlockView } from '@/features/studio/image-generation-block';
 
 export function SourcesList({ block }: { block: SourcesBlock }) {
@@ -97,6 +98,8 @@ export function ApprovalCard({ block, busy, onDecide }: ApprovalCardProps) {
 
 export function BlockView({ block, busy, onDecide }: { block: UiBlock } & Omit<ApprovalCardProps, 'block'>) {
   switch (block.type) {
+    case 'selected_image':
+      return <AttachedImage url={block.url} label={block.label} />;
     case 'sources':
       return <SourcesList block={block} />;
     case 'approval':

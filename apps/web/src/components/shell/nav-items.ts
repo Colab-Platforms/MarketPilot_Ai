@@ -41,7 +41,8 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-export const primaryNav: NavItem[] = navGroups.flatMap((group) => group.items);
+// The phone tab bar fits five. Brand profile stays reachable from the account menu and Home.
+export const mobileNav: NavItem[] = navGroups.flatMap((group) => group.items).filter((item) => item.href !== '/brand');
 
 export const secondaryNav: NavItem[] = [{ label: 'Settings', href: '/settings', icon: Settings }];
 

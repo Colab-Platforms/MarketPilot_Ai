@@ -100,7 +100,7 @@ Platform brand colours appear only in small channel marks (16-20 px icon), never
 
 ## 5. Layout
 
-- App shell: left rail 232 px (collapses to 64 px icon rail below 1280 px, to a bottom tab bar below 768 px), top bar 56 px with brand switcher, credits meter, notifications, profile.
+- App shell: left rail 248 px (collapses to 64 px icon rail below 1280 px, to a bottom tab bar below 768 px), top bar 56 px with brand switcher, credits meter, notifications, profile.
 - Content max width 1200 px for dashboards, full width for calendar and library. Settings pages 720 px.
 - Grid: 12 columns desktop, 8 tablet, 4 mobile.
 - Breakpoints: 360, 768, 1024, 1280, 1536.

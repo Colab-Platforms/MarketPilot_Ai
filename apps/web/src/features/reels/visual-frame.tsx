@@ -5,7 +5,7 @@ import { Film, ImageIcon, RefreshCw } from 'lucide-react';
 import type { ReelVisual } from '@marketpilot/contracts';
 import { Badge, Button, Spinner, cn } from '@marketpilot/ui';
 
-const ASPECT = { portrait: 'aspect-[4/5]', story: 'aspect-[9/16]' } as const;
+const ASPECT = { portrait: 'aspect-portrait', story: 'aspect-story' } as const;
 
 interface VisualFrameProps {
   visual: ReelVisual | undefined;

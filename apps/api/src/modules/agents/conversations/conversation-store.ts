@@ -10,6 +10,7 @@ import {
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
+import { toModelTexts } from './message-text';
 
 const LIST_LIMIT = 30;
 const TITLE_CHARS = 80;
@@ -90,7 +91,7 @@ export class ConversationStore {
   async startRun(
     owner: Owner,
     conversation: Conversation,
-    input: { text: string; page: PageContext | undefined; idempotencyKey: string | undefined },
+    input: { text: string; page: PageContext | undefined; idempotencyKey: string | undefined; blocks: UiBlock[] },
   ): Promise<{ run: AgentRun; userMessage: CopilotMessage; replay: boolean }> {
     return this.prisma.withTenant(owner.workspaceId, async (tx) => {
       if (input.idempotencyKey) {
@@ -114,7 +115,7 @@ export class ConversationStore {
         },
       });
       const userMessage = await tx.copilotMessage.create({
-        data: { workspaceId: owner.workspaceId, conversationId: conversation.id, runId: run.id, role: 'user', content: input.text },
+        data: { workspaceId: owner.workspaceId, conversationId: conversation.id, runId: run.id, role: 'user', content: input.text, blocks: input.blocks as Prisma.InputJsonValue },
       });
       await tx.conversation.update({
         where: { id: conversation.id },
@@ -166,9 +167,11 @@ export class ConversationStore {
         orderBy: { createdAt: 'desc' },
         take: limit,
       });
+      const messages = rows.reverse();
+      const texts = toModelTexts(messages.map((row) => ({ content: row.content, blocks: readBlocks(row.blocks) })));
       return {
         summary: conversation.summary,
-        recent: rows.reverse().map((row) => ({ role: row.role, content: row.content })),
+        recent: messages.map((row, i) => ({ role: row.role, content: texts[i] ?? row.content })),
       };
     });
   }

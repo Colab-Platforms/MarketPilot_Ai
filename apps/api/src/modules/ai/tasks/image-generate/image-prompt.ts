@@ -1,7 +1,7 @@
-import type { ImageDesign } from '@marketpilot/contracts';
+import type { ImageDesign, ImageFontStyle } from '@marketpilot/contracts';
 import type { ImageAspectRatio } from '@/infra/llm-providers';
 
-export const IMAGE_PROMPT_VERSION = 'image.generate@7';
+export const IMAGE_PROMPT_VERSION = 'image.generate@9';
 
 // Image models handle a few references well; more mostly adds cost and confusion.
 export const MAX_PRODUCT_REFERENCES = 3;
@@ -26,6 +26,15 @@ export interface ImageBrief {
   design: ImageDesign;
   // Exact text to print. All null means no text (a designed post then writes its own headline).
   text: { headline: string | null; subheading: string | null; buttonText: string | null };
+  // Lettering the owner chose. It wins over the concept's and the style references' type.
+  fonts?: {
+    headline: ImageFontStyle | null;
+    subheading: ImageFontStyle | null;
+    headlineName?: string | null;
+    subheadingName?: string | null;
+  };
+  // An earlier image to change. Everything the request does not mention stays as it is.
+  editImageUrl?: string | null;
   // Set only when the logo should appear on the image.
   logoUrl: string | null;
   brand: {
@@ -69,6 +78,14 @@ const OPTION_DIRECTIONS = [
   'Take a lifestyle direction: show the product in a real everyday moment, in use or in someone\'s hands, while the text stays clear.',
 ] as const;
 
+const FONT_DIRECTIONS: Record<ImageFontStyle, string> = {
+  serif: 'an elegant serif typeface',
+  sans: 'a clean, modern sans-serif typeface',
+  bold: 'a heavy, condensed sans-serif typeface',
+  rounded: 'a friendly typeface with rounded letter ends',
+  handwritten: 'natural, readable handwritten lettering',
+};
+
 export interface ComposedImagePrompt {
   prompt: string;
   references: string[];
@@ -105,6 +122,7 @@ const DESIGN_DIRECTION: Record<ImageDesign, string> = {
 // One prompt for every image model. Reference images are described by position because the
 // models receive them as an ordered list: product photos, then the logo, then past posts.
 export function composeImagePrompt(brief: ImageBrief): ComposedImagePrompt {
+  if (brief.editImageUrl) return composeEditPrompt(brief, brief.editImageUrl);
   const productRefs = brief.product?.imageUrls.slice(0, MAX_PRODUCT_REFERENCES) ?? [];
   const logoRefs = brief.logoUrl ? [brief.logoUrl] : [];
   const styleRefs = brief.styleImageUrls.slice(0, MAX_STYLE_REFERENCES);
@@ -125,6 +143,7 @@ export function composeImagePrompt(brief: ImageBrief): ComposedImagePrompt {
     logoSection(slots),
     styleSection(slots),
     textSection(brief),
+    fontSection(brief),
     learnedSection(brief),
     [
       'Rules:',
@@ -136,6 +155,49 @@ export function composeImagePrompt(brief: ImageBrief): ComposedImagePrompt {
     ].join('\n'),
   ];
   return { prompt: sections.filter((s): s is string => !!s).join('\n\n'), references };
+}
+
+// The source image goes first; the real product photos follow so the pack stays accurate.
+function composeEditPrompt(brief: ImageBrief, source: string): ComposedImagePrompt {
+  const productRefs = brief.product?.imageUrls.slice(0, MAX_PRODUCT_REFERENCES) ?? [];
+  const { headline, subheading, buttonText } = brief.text;
+  const text = [
+    headline ? `Headline: "${headline}"` : null,
+    brief.design !== 'photo' && subheading ? `Subheading: "${subheading}"` : null,
+    brief.design === 'designed' && buttonText ? `Button: "${buttonText}"` : null,
+  ].filter((l): l is string => !!l);
+  const sections = [
+    `Edit reference image 1, a finished social media image for ${brief.brand.name} (aspect ratio ${brief.aspectRatio}).`,
+    `Make this change:\n${brief.request}`,
+    'Keep everything the change does not mention exactly as it is: composition, product, packaging, logo, colours, lighting and text.',
+    productRefs.length > 0
+      ? `${imagesLabel(2, productRefs.length)} photos of the real product, for accuracy only. Do not redesign its packaging or label.`
+      : '',
+    text.length > 0
+      ? `After the edit the printed text reads as follows, spelled exactly, unless the change above says to remove it:\n${text.join('\n')}`
+      : '',
+    fontSection(brief),
+    'Do not add prices, offers, health claims, other logos or watermarks that the change does not ask for.',
+  ];
+  return { prompt: sections.filter(Boolean).join('\n\n'), references: [source, ...productRefs] };
+}
+
+// A named font cannot be loaded by an image model, so it is asked to match its letter shapes.
+function lettering(style: ImageFontStyle | null, name: string | null | undefined): string | null {
+  if (name) return `lettering that matches the typeface "${name.replace(/["\n\r]/g, ' ')}" as closely as possible (do not print the typeface's name)`;
+  return style ? FONT_DIRECTIONS[style] : null;
+}
+
+function fontSection(brief: ImageBrief): string {
+  const { fonts } = brief;
+  const headline = lettering(fonts?.headline ?? null, fonts?.headlineName);
+  const subheading = brief.design === 'photo' ? null : lettering(fonts?.subheading ?? null, fonts?.subheadingName);
+  const lines = [
+    headline ? `- Headline: ${headline}.` : null,
+    subheading ? `- Subheading: ${subheading}.` : null,
+  ].filter((l): l is string => !!l);
+  if (lines.length === 0) return '';
+  return `Lettering the owner chose (this overrides any other direction about type):\n${lines.join('\n')}`;
 }
 
 function optionSection(option: ImageBrief['option']): string {

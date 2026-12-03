@@ -9,16 +9,16 @@ export function BrandLabel() {
 
   const name = query.data?.brand.name ?? 'Your workspace';
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3 px-1">
       <span
         aria-hidden="true"
-        className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-subtle text-label text-ink"
+        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent-subtle text-label font-bold text-accent"
       >
         {initialsOf(name)}
       </span>
-      <div className="min-w-0">
-        <p className="truncate text-label text-ink">{name}</p>
-        <p className="hidden text-caption text-ink-tertiary sm:block">Brand workspace</p>
+      <div className="flex min-w-0 flex-col">
+        <p className="truncate text-body font-semibold text-ink">{name}</p>
+        <p className="hidden text-caption font-medium text-ink-tertiary md:block">Brand workspace</p>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AiModule } from '@/modules/ai';
 import { BrandModule } from '@/modules/brand';
 import { CompetitorDiscoveryService } from './competitors/competitor-discovery.service';
+import { CompetitorResearchService } from './competitors/competitor-research.service';
 import { CompetitorService } from './competitors/competitor.service';
 import { CrawlerPort } from './crawler/crawler.port';
 import { HttpFetcher } from './crawler/http-fetcher';
@@ -9,6 +10,7 @@ import { EmbeddingService } from './embedding.service';
 import { ExampleIndex } from './examples/example-index';
 import { EntityIndexer } from './entities/entity-indexer';
 import { ContextBuilder } from './context/context-builder';
+import { IdeaContextReader } from './context/idea-context';
 import { ReelContextReader } from './context/reel-context';
 import { VisualContextReader } from './context/visual-context';
 import { Retriever } from './retrieval/retriever';
@@ -30,16 +32,19 @@ import { WebsiteScanner } from './website-scanner';
     ContextBuilder,
     VisualContextReader,
     ReelContextReader,
+    IdeaContextReader,
     ScanService,
     ScanReviewService,
     CompetitorService,
     CompetitorDiscoveryService,
+    CompetitorResearchService,
   ],
   exports: [
     ScanService,
     ScanReviewService,
     CompetitorService,
     CompetitorDiscoveryService,
+    CompetitorResearchService,
     EmbeddingService,
     EntityIndexer,
     ExampleIndex,
@@ -47,6 +52,7 @@ import { WebsiteScanner } from './website-scanner';
     ContextBuilder,
     VisualContextReader,
     ReelContextReader,
+    IdeaContextReader,
   ],
 })
 export class KnowledgeModule {}

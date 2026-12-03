@@ -53,6 +53,7 @@ model Brand {
   studioGenerations  StudioGeneration[]
   assets             Asset[]
   reelProjects       ReelProject[]
+  ideaBatches        IdeaBatch[]
 
   @@unique([id, workspaceId])
   @@index([workspaceId])

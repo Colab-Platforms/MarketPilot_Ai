@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { Spinner, cn } from '@marketpilot/ui';
 import { SentImages } from './copilot-attachments';
+import { AttachedImage } from './copilot-selected-image';
 import { BlockView } from './copilot-blocks';
 import { RichText } from './rich-text';
 import type { ChatTurn, ToolStep } from './use-copilot-chat';
@@ -34,6 +35,9 @@ export function CopilotMessage({ turn, busy, onDecide }: MessageProps) {
     return (
       <div className="flex flex-col items-end gap-2">
         {turn.images && turn.images.length > 0 && <SentImages urls={turn.images} />}
+        {turn.blocks.map((block) =>
+          block.type === 'selected_image' ? <AttachedImage key={block.imageId} url={block.url} label={block.label} /> : null,
+        )}
         <p className="max-w-prose whitespace-pre-wrap rounded-md bg-accent-subtle px-3 py-2 text-body text-ink">{turn.content}</p>
       </div>
     );

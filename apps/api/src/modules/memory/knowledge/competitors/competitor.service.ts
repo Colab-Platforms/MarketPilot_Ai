@@ -43,6 +43,9 @@ function columns(input: CompetitorInput): Prisma.BrandCompetitorUpdateInput {
   return out;
 }
 
+// What was read from a website no longer applies once the website changes.
+const NO_RESEARCH = { profile: Prisma.DbNull, researchStatus: null, researchStartedAt: null, researchedAt: null };
+
 // Owner edits to the competitor list. Whatever the owner writes or keeps is theirs and
 // becomes verified, so it joins the Brand Brain.
 @Injectable()
@@ -53,7 +56,8 @@ export class CompetitorService {
     return Promise.all([
       tx.brandCompetitor.findMany({
         where: { brandId, status: { in: ['candidate', 'verified'] } },
-        orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
+        // Keeping or undoing must not move a card.
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       tx.competitorDiscovery.findUnique({ where: { workspaceId } }),
     ]).then(([rows, discovery]) => ({ competitors: rows.map(toCompetitor), discovery: toDiscovery(discovery) }));
@@ -82,7 +86,6 @@ export class CompetitorService {
   }
 
   async update(tx: TenantTx, actor: CompetitorActor, brandId: string, id: string, input: UpdateCompetitorInput): Promise<void> {
-    // `keep` only marks the suggestion as kept, which every update does anyway.
     const fields: CompetitorInput = {
       name: input.name,
       websiteUrl: input.websiteUrl,
@@ -93,12 +96,26 @@ export class CompetitorService {
     };
     const existing = await tx.brandCompetitor.findFirst({ where: { id, brandId, status: { in: ['candidate', 'verified'] } } });
     if (!existing) throw notFound();
+    if (input.keep === false) return this.unkeep(tx, existing);
+    const changed = columns(fields);
+    const moved = changed.domain !== undefined && changed.domain !== existing.domain;
     await this.write(() =>
       tx.brandCompetitor.update({
         where: { id: existing.id },
-        data: { ...columns(fields), status: 'verified', verifiedAt: new Date(), verifiedByUserId: actor.userId },
+        data: { ...changed, ...(moved ? NO_RESEARCH : {}), status: 'verified', verifiedAt: new Date(), verifiedByUserId: actor.userId },
       }),
     );
+  }
+
+  // Undo of keep. One the owner added was never a suggestion, so it cannot go back to being one.
+  private async unkeep(tx: TenantTx, existing: { id: string; sourceType: string }): Promise<void> {
+    if (existing.sourceType === 'user_stated') {
+      throw new DomainError(ErrorCode.Conflict, 'You added this competitor. Remove it instead.', 409);
+    }
+    await tx.brandCompetitor.update({
+      where: { id: existing.id },
+      data: { status: 'candidate', verifiedAt: null, verifiedByUserId: null },
+    });
   }
 
   async remove(tx: TenantTx, brandId: string, id: string): Promise<void> {

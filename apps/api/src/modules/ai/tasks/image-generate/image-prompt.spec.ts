@@ -152,3 +152,37 @@ describe('composeImagePrompt', () => {
     expect(prompt).not.toContain('Reference image');
   });
 });
+
+describe('fonts and edits', () => {
+  const base = {
+    request: 'Make the background darker',
+    aspectRatio: '1:1' as const,
+    placement: 'a feed post',
+    design: 'designed' as const,
+    text: { headline: 'Fresh today', subheading: null, buttonText: null },
+    logoUrl: null,
+    brand: { name: 'Chai Point', facts: [], colours: [] },
+    product: null,
+    styleImageUrls: ['https://x.test/style.png'],
+    learnedGuidance: [],
+  };
+
+  it('asks for the lettering the owner chose', () => {
+    const { prompt } = composeImagePrompt({ ...base, fonts: { headline: 'handwritten', subheading: 'serif' } });
+    expect(prompt).toContain('Headline: natural, readable handwritten lettering.');
+    expect(prompt).toContain('Subheading: an elegant serif typeface.');
+  });
+
+  it('asks for a font the owner named, over the listed style', () => {
+    const { prompt } = composeImagePrompt({ ...base, fonts: { headline: 'serif', subheading: null, headlineName: 'ABC Diatype' } });
+    expect(prompt).toContain('matches the typeface "ABC Diatype"');
+    expect(prompt).not.toContain('Headline: an elegant serif');
+  });
+
+  it('edits the source image and leaves style references out', () => {
+    const { prompt, references } = composeImagePrompt({ ...base, editImageUrl: 'https://x.test/source.png' });
+    expect(references).toEqual(['https://x.test/source.png']);
+    expect(prompt).toContain('Make the background darker');
+    expect(prompt).toContain('Keep everything the change does not mention');
+  });
+});

@@ -22,12 +22,19 @@ export function resolveInput(input: CreateImageGeneration, context: VisualContex
 
 // The owner's request plus what the Business Brain knows, in the shape the image task takes.
 // `styleImageUrls` are the images picked for this request to follow (pickStyleReferences).
-export function toImageBrief(input: ResolvedImageInput, context: VisualContext, styleImageUrls: string[]): ImageBrief {
+export function toImageBrief(input: ResolvedImageInput, context: VisualContext, styleImageUrls: string[], editImageUrl: string | null = null): ImageBrief {
   return {
     request: input.brief,
     ...formatOf(input.format),
     design: input.design,
     text: { headline: input.headline, subheading: input.subheading, buttonText: input.buttonText },
+    fonts: {
+      headline: input.headlineFont,
+      subheading: input.subheadingFont,
+      headlineName: input.headlineFontName,
+      subheadingName: input.subheadingFontName,
+    },
+    editImageUrl,
     logoUrl: input.showLogo ? context.logoUrl : null,
     brand: { name: context.brandName, facts: context.facts, colours: context.colours },
     product: context.product,

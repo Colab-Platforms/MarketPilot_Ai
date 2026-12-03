@@ -16,7 +16,12 @@ export function useCompetitors() {
   return useQuery({
     queryKey: competitorsKey,
     queryFn: () => parse(apiRequest('/brand/competitors')),
-    refetchInterval: (query) => (query.state.data?.discovery.status === 'running' ? POLL_MS : false),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      const busy =
+        data?.discovery.status === 'running' || data?.competitors.some((c) => c.research.status === 'running');
+      return busy ? POLL_MS : false;
+    },
   });
 }
 
@@ -31,6 +36,11 @@ function useListMutation<TInput>(send: (input: TInput) => Promise<unknown>) {
 
 export const useDiscoverCompetitors = () =>
   useListMutation<void>(() => apiRequest('/brand/competitors/discover', { method: 'POST', body: {} }));
+
+export const useResearchCompetitor = () =>
+  useListMutation<{ id: string; again?: boolean }>(({ id, again }) =>
+    apiRequest(`/brand/competitors/${id}/research${again ? '?again=true' : ''}`, { method: 'POST', body: {} }),
+  );
 
 export const useAddCompetitor = () =>
   useListMutation<CreateCompetitorInput>((body) => apiRequest('/brand/competitors', { method: 'POST', body }));

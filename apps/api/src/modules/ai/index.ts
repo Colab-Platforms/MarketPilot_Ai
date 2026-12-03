@@ -22,6 +22,7 @@ export type {
 } from './tasks/competitors-discover/competitors-discover.task';
 export type { AiCompetitor } from './tasks/competitors-discover/verify-competitors';
 export { domainOf } from './tasks/competitors-discover/verify-competitors';
+export * from './tasks/competitor-profile/competitor-profile';
 export { marketOf, type Market, type MarketSignals } from './tasks/competitors-discover/market';
 export type { ImageBrief, ImageBriefConcept } from './tasks/image-generate/image-prompt';
 export { DESIGN_RECIPES, recipeById, type DesignRecipe } from './tasks/image-concept/recipes';
@@ -55,3 +56,5 @@ export {
   type ToolCallRequest,
   type ToolSpec,
 } from '@/infra/llm-providers';
+export type { DailyIdeasInput, IdeaSignal, IdeaSlot } from './tasks/ideas/daily-ideas-prompt';
+export type { DailyIdeaDraft, DailyIdeasResult } from './tasks/ideas/daily-ideas.task';

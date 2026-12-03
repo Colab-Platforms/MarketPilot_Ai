@@ -62,6 +62,19 @@ describe('CompetitorService', () => {
     expect(competitor.update.mock.calls[0][0].data).not.toHaveProperty('keep');
   });
 
+  it('puts a found competitor back to review on undo, but not one the owner added', async () => {
+    const found = fakeTx({ id: 'c1', sourceType: 'ai_inferred' });
+    await service.update(found.tx, actor, 'b1', 'c1', { keep: false });
+    expect(found.competitor.update.mock.calls[0][0].data).toEqual({
+      status: 'candidate',
+      verifiedAt: null,
+      verifiedByUserId: null,
+    });
+
+    const own = fakeTx({ id: 'c2', sourceType: 'user_stated' });
+    await expect(service.update(own.tx, actor, 'b1', 'c2', { keep: false })).rejects.toMatchObject({ status: 409 });
+  });
+
   it('refuses to change a competitor of another brand', async () => {
     const { tx } = fakeTx(null);
     await expect(service.update(tx, actor, 'b1', 'x', { name: 'Y' })).rejects.toMatchObject({ status: 404 });

@@ -1,5 +1,5 @@
 import type { ZodType, ZodTypeDef } from 'zod';
-import type { ApprovalBlock, UiBlock, WorkspaceRole } from '@marketpilot/contracts';
+import type { ApprovalBlock, PageContext, SelectedImageBlock, UiBlock, WorkspaceRole } from '@marketpilot/contracts';
 
 // The copilot's reach (docs/COPILOT_AGENT.md section 5). Every module that ships a feature
 // contributes the tools for it; each tool calls the module's own services, never tables.
@@ -71,6 +71,8 @@ export type AnyTool = AnyReadTool | AnyProposeTool;
 // A module's contribution, exported from its index.ts and collected by modules/agents at boot.
 export interface AgentToolSource {
   tools(): AnyTool[];
+  // Details of something the owner picked on screen, if it is this module's. Null otherwise.
+  describeSelection?(workspaceId: string, selection: NonNullable<PageContext['selection']>): Promise<SelectedImageBlock | null>;
 }
 
 export const ALL_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'manager', 'creator', 'approver', 'analyst', 'client'];

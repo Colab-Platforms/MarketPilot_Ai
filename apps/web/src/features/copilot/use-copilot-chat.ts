@@ -8,6 +8,7 @@ import {
   createConversation,
   streamDecision,
   streamMessage,
+  messagesKey,
   useConversationMessages,
 } from './copilot-api';
 import { useCopilotStore } from './copilot-store';
@@ -137,7 +138,12 @@ export function useCopilotChat() {
     async (text: string, images: string[] = []) => {
       const trimmed = text.trim();
       if (!trimmed || streaming) return;
-      setTurns((current) => [...current, { ...newTurn('user', trimmed, 'done'), images }]);
+      const selected = useCopilotStore.getState().image;
+      // Shown at once; the server saves its own copy with the message.
+      const attached: UiBlock[] = selected
+        ? [{ type: 'selected_image', imageId: selected.id, url: selected.url, label: selected.label.slice(0, 200), details: '' }]
+        : [];
+      setTurns((current) => [...current, { ...newTurn('user', trimmed, 'done'), images, blocks: attached }]);
       let id = conversationId;
       if (!id) {
         try {
@@ -151,7 +157,17 @@ export function useCopilotChat() {
       }
       const target = id;
       await run((signal, onEvent) =>
-        streamMessage(target, { text: trimmed, page: { route: pathname } }, { signal, onEvent, idempotencyKey: crypto.randomUUID() }),
+        streamMessage(
+          target,
+          {
+            text: trimmed,
+            page: {
+              route: pathname,
+              ...(selected && {
+                selection: { kind: 'generated_image', id: selected.id, label: selected.label.slice(0, 200) },
+              }),
+            },
+          }, { signal, onEvent, idempotencyKey: crypto.randomUUID() }),
       );
     },
     [conversationId, pathname, run, setConversation, streaming],
@@ -178,11 +194,28 @@ export function useCopilotChat() {
   const startNew = useCallback(() => {
     abortRef.current?.abort();
     setConversation(null);
+    useCopilotStore.getState().clearImage();
     setTurns([]);
     setSuggestions([]);
   }, [setConversation]);
 
+  const openConversation = useCallback(
+    (id: string) => {
+      if (id === conversationId) return;
+      abortRef.current?.abort();
+      // Messages are cached for good once loaded, so drop the old copy to include later replies.
+      queryClient.removeQueries({ queryKey: messagesKey(id) });
+      syncedFor.current = null;
+      setTurns([]);
+      setSuggestions([]);
+      useCopilotStore.getState().clearImage();
+      setConversation(id);
+    },
+    [conversationId, queryClient, setConversation],
+  );
+
   return {
+    openConversation,
     turns,
     suggestions,
     streaming,

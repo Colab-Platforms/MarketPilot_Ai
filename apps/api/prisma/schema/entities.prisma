@@ -221,6 +221,11 @@ model BrandCompetitor {
   positioning String?
   // Search result URLs that back an AI suggestion.
   evidence    Json     @default("[]")
+  // Read from their website when the owner first opens the competitor.
+  profile           Json?
+  researchStatus    CompetitorDiscoveryStatus? @map("research_status")
+  researchStartedAt DateTime?                  @map("research_started_at")
+  researchedAt      DateTime?                  @map("researched_at")
 
   sourceType       SourceType   @map("source_type")
   status           RecordStatus @default(candidate)

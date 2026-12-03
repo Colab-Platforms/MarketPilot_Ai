@@ -11,6 +11,8 @@ export { ScanService } from './knowledge/scan.service';
 export { ScanReviewService } from './knowledge/scan-review.service';
 export { CompetitorService } from './knowledge/competitors/competitor.service';
 export { CompetitorDiscoveryService } from './knowledge/competitors/competitor-discovery.service';
+export { CompetitorResearchService } from './knowledge/competitors/competitor-research.service';
 export * from './ports/memory-store.port';
 export { CONTENT_KINDS } from './learning/learning.service';
 export type { ContentKind, ContentReviewInput, ImageRatingInput, ReelIdeaChoice } from './learning/learning.service';
+export type { IdeaCompetitor, IdeaContext, IdeaProduct } from './knowledge/context/idea-context';

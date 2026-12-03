@@ -1,27 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, ProgressRing, Select, Skeleton, cn } from '@marketpilot/ui';
-import { PageHeader } from '@/components/page-header';
+import { Alert, Button, ProgressRing, Skeleton } from '@marketpilot/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { Catalogue } from './catalogue';
 import { CompetitorList } from './competitors/competitor-list';
 import { LearnedList } from './learned/learned-list';
+import { NextStep, suggestionsFrom, type Suggestion } from './next-step';
 import { useProfile } from './profile-api';
 import { ProfileSection } from './profile-section';
 import { ScanPanel } from './scan-panel';
+import { SECTION_GROUPS } from './section-groups';
+import { SectionNav } from './section-nav';
 
 const EDIT_ROLES = new Set(['owner', 'admin', 'manager']);
 // Sections with their own editor stay on the page even when all their fields are hidden.
 const SECTIONS_WITH_EDITOR = new Set(['products', 'competitors', 'content']);
+const GROUP_ORDER: string[] = SECTION_GROUPS.flatMap((g) => [...g.sections]);
 
 function ProfileSkeleton() {
   return (
     <div className="flex flex-col gap-6" role="status" aria-live="polite">
       <span className="sr-only">Loading your brand profile</span>
-      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-chart-sm w-full" />
       <Skeleton className="h-control w-full" />
-      <Skeleton className="h-64 w-full" />
+      <Skeleton className="h-tile w-full" />
     </div>
   );
 }
@@ -31,6 +34,7 @@ export function ProfilePage() {
   const role = useAuthStore((state) => state.context?.role);
   const canEdit = role ? EDIT_ROLES.has(role) : false;
   const [active, setActive] = useState('basics');
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const profile = query.data;
 
   // Deep links such as /brand#goals open that section.
@@ -39,9 +43,11 @@ export function ProfilePage() {
     if (fromHash) setActive(fromHash);
   }, []);
 
-  function choose(id: string) {
+  function choose(id: string, field: string | null = null) {
     setActive(id);
+    setFocusKey(field);
     window.history.replaceState(null, '', `#${id}`);
+    if (!field) document.getElementById('profile-section')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   if (query.isPending) return <ProfileSkeleton />;
@@ -58,83 +64,56 @@ export function ProfilePage() {
     );
   }
 
-  const sections = profile.sections.filter(
-    (s) => SECTIONS_WITH_EDITOR.has(s.id) || s.fields.some((f) => !f.hidden),
-  );
+  const sections = profile.sections
+    .filter((s) => SECTIONS_WITH_EDITOR.has(s.id) || s.fields.some((f) => !f.hidden))
+    .sort((a, b) => rank(a.id) - rank(b.id));
   const section = sections.find((s) => s.id === active) ?? sections[0]!;
+  const position = sections.indexOf(section) + 1;
   const { filled, total } = profile.completeness;
   const percent = total > 0 ? Math.round((filled / total) * 100) : 0;
   const logo = profile.sections.flatMap((s) => s.fields).find((f) => f.key === 'logoUrl')?.value;
   const logoUrl = typeof logo === 'string' ? logo : null;
+  const suggestions = canEdit ? suggestionsFrom(sections) : [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Brand profile"
-        description="Everything we know about your business. This is what we use to write posts that sound like you."
-        actions={
-          <ProgressRing
-            className="size-ring"
-            percent={percent}
-            label={`Brand profile ${percent}% complete: ${filled} of ${total} details filled in`}
-          />
-        }
-      />
-
+    <div className="mx-auto flex w-full max-w-wide flex-col gap-4 md:gap-6">
       <ScanPanel
         brand={profile.brand}
         logoUrl={logoUrl}
         canEdit={canEdit}
-        onAddWebsite={() => choose('basics')}
+        onAddWebsite={() => choose('basics', 'brand.websiteUrl')}
+        lead={
+          <>
+            <ProgressRing
+              className="size-16 shrink-0"
+              percent={percent}
+              label={`Brand profile ${percent}% complete: ${filled} of ${total} details filled in`}
+            />
+            <span className="flex min-w-0 flex-col gap-1">
+              <h1 className="font-display text-display font-bold">Brand profile</h1>
+              <span className="text-body text-ink-secondary">
+                {filled} of {total} details filled. The more we know, the more your posts sound like you.
+              </span>
+            </span>
+          </>
+        }
       />
 
-      <div className="grid gap-6 lg:grid-cols-4">
-        <nav aria-label="Profile sections" className="lg:col-span-1">
-          <div className="lg:hidden">
-            <Select
-              aria-label="Jump to a section"
-              value={section.id}
-              onChange={(event) => choose(event.target.value)}
-            >
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.skipped ? `${s.title} (off)` : s.total > 0 ? `${s.title} (${s.filled}/${s.total})` : s.title}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <ul className="hidden flex-col gap-1 lg:sticky lg:top-6 lg:flex">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(s.id)}
-                  aria-current={s.id === section.id ? 'true' : undefined}
-                  className={cn(
-                    'flex min-h-control-sm w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-label',
-                    'transition-colors duration-fast ease-standard',
-                    s.id === section.id ? 'bg-accent-subtle text-accent' : 'text-ink-secondary hover:bg-subtle hover:text-ink',
-                  )}
-                >
-                  <span>{s.title}</span>
-                  {s.skipped ? (
-                    <span className="shrink-0 text-caption text-ink-tertiary">Off</span>
-                  ) : s.total > 0 ? (
-                    <span className="shrink-0 text-caption">
-                      {s.filled}/{s.total}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <NextStep
+        suggestions={suggestions}
+        onOpen={(s: Suggestion) => choose(s.section.id, s.field.key)}
+      />
 
-        <div className="min-w-0 lg:col-span-3">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+        <SectionNav sections={sections} activeId={section.id} onChoose={(id) => choose(id)} />
+        <div id="profile-section" className="min-w-0 flex-1 scroll-mt-24">
           <ProfileSection
-            key={section.id}
+            key={`${section.id}:${focusKey ?? ''}`}
             section={section}
+            position={position}
+            count={sections.length}
             canEdit={canEdit}
+            focusKey={focusKey}
             lead={
               section.id === 'products' ? (
                 <Catalogue canEdit={canEdit} />
@@ -149,4 +128,9 @@ export function ProfilePage() {
       </div>
     </div>
   );
+}
+
+function rank(id: string): number {
+  const index = GROUP_ORDER.indexOf(id);
+  return index === -1 ? GROUP_ORDER.length : index;
 }

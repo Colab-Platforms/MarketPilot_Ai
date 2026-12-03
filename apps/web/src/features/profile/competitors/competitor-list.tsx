@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import type { Competitor } from '@marketpilot/contracts';
 import { Alert, Button, Skeleton, Spinner } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
 import { useCompetitors, useDiscoverCompetitors, useRemoveCompetitor, useUpdateCompetitor } from './competitor-api';
 import { CompetitorCard } from './competitor-card';
+import { CompetitorDetail } from './competitor-detail';
 import { CompetitorEditor } from './competitor-editor';
 
 function Discover({ canEdit, retry }: { canEdit: boolean; retry: boolean }) {
@@ -40,6 +41,7 @@ export function CompetitorList({ canEdit }: { canEdit: boolean }) {
   const update = useUpdateCompetitor();
   const remove = useRemoveCompetitor();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -64,8 +66,15 @@ export function CompetitorList({ canEdit }: { canEdit: boolean }) {
   }
 
   const { competitors, discovery } = query.data;
-  const suggested = competitors.filter((c) => c.status === 'suggested');
-  const kept = competitors.filter((c) => c.status === 'kept');
+  const toReview = competitors.filter((c) => c.status === 'suggested').length;
+  const allFound = competitors.length > 0 && competitors.every((c) => c.source === 'search');
+  const title = allFound
+    ? `We found ${competitors.length} ${competitors.length === 1 ? 'brand' : 'brands'} like yours`
+    : 'Brands you compete with';
+  const note =
+    toReview > 0
+      ? `${competitors.length - toReview} kept, ${toReview} to review. Keep the ones that really compete with you.`
+      : null;
   const running = discovery.status === 'running';
 
   const act = (id: string, run: (done: { onSettled: () => void; onError: (e: unknown) => void }) => void) => {
@@ -77,7 +86,15 @@ export function CompetitorList({ canEdit }: { canEdit: boolean }) {
     });
   };
   const keep = (c: Competitor) => act(c.id, (o) => update.mutate({ id: c.id, changes: { keep: true } }, o));
+  const undo = (c: Competitor) => act(c.id, (o) => update.mutate({ id: c.id, changes: { keep: false } }, o));
   const drop = (c: Competitor) => act(c.id, (o) => remove.mutate(c.id, o));
+  const actionsFor = (c: Competitor) => ({
+    competitor: c,
+    busy: busy === c.id,
+    onKeep: () => keep(c),
+    onUndo: () => undo(c),
+    onRemove: () => drop(c),
+  });
   const card = (c: Competitor) =>
     editing === c.id ? (
       <li key={c.id}>
@@ -86,24 +103,29 @@ export function CompetitorList({ canEdit }: { canEdit: boolean }) {
     ) : (
       <CompetitorCard
         key={c.id}
-        competitor={c}
+        {...actionsFor(c)}
         canEdit={canEdit}
-        busy={busy === c.id}
-        onKeep={() => keep(c)}
         onEdit={() => setEditing(c.id)}
-        onRemove={() => drop(c)}
+        onView={() => setViewing(c.id)}
       />
     );
+  const viewed = competitors.findIndex((c) => c.id === viewing);
+  const step = (by: 1 | -1) =>
+    setViewing(competitors[(viewed + by + competitors.length) % competitors.length]!.id);
 
   return (
     <section aria-labelledby="competitors-heading" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 id="competitors-heading" className="text-heading">
-          Your competitors{kept.length > 0 ? ` (${kept.length})` : ''}
-        </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 id="competitors-heading" className="text-heading">
+            {title}
+          </h3>
+          {note ? <p className="text-caption text-ink-secondary">{note}</p> : null}
+        </div>
         {canEdit && editing !== 'new' ? (
-          <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
-            Add competitor
+          <Button variant="secondary" onClick={() => setEditing('new')}>
+            <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
+            Add one
           </Button>
         ) : null}
       </div>
@@ -119,20 +141,25 @@ export function CompetitorList({ canEdit }: { canEdit: boolean }) {
       {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
       {editing === 'new' ? <CompetitorEditor competitor={null} onDone={() => setEditing(null)} /> : null}
 
-      {suggested.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <div>
-            <p className="text-label text-ink">We found {suggested.length} to review</p>
-            <p className="text-caption text-ink-secondary">Keep the ones that really compete with you, and remove the rest.</p>
-          </div>
-          <ul className="grid gap-3 md:grid-cols-2">{suggested.map(card)}</ul>
-        </div>
-      ) : null}
-
-      {kept.length > 0 ? (
-        <ul className="grid gap-3 md:grid-cols-2">{kept.map(card)}</ul>
-      ) : suggested.length === 0 && !running && !discovery.canStart && editing !== 'new' ? (
+      {competitors.length > 0 ? (
+        <ul className="grid gap-3 md:grid-cols-2">{competitors.map(card)}</ul>
+      ) : !running && !discovery.canStart && editing !== 'new' ? (
         <p className="text-body text-ink-secondary">No competitors yet. Add the businesses you compete with.</p>
+      ) : null}
+      {viewed >= 0 ? (
+        <CompetitorDetail
+          {...actionsFor(competitors[viewed]!)}
+          canEdit={canEdit}
+          error={actionError}
+          position={viewed + 1}
+          total={competitors.length}
+          onStep={step}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setEditing(competitors[viewed]!.id);
+            setViewing(null);
+          }}
+        />
       ) : null}
     </section>
   );

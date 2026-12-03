@@ -46,12 +46,25 @@ export const imageGenerationBlockSchema = z.object({
   variants: z.number().int().min(1),
 });
 
+// An image the owner attached to their message. Saved with it, so later turns and a reopened
+// chat still know which image was meant.
+export const selectedImageBlockSchema = z.object({
+  type: z.literal('selected_image'),
+  imageId: z.string().uuid(),
+  url: z.string().url(),
+  label: z.string().max(200),
+  // The settings the image was made with, as the model reads them.
+  details: z.string().max(8000),
+});
+
 export const uiBlockSchema = z.discriminatedUnion('type', [
+  selectedImageBlockSchema,
   sourcesBlockSchema,
   approvalBlockSchema,
   imageGenerationBlockSchema,
 ]);
 
+export type SelectedImageBlock = z.infer<typeof selectedImageBlockSchema>;
 export type SourcesBlock = z.infer<typeof sourcesBlockSchema>;
 export type ApprovalBlock = z.infer<typeof approvalBlockSchema>;
 export type ImageGenerationBlock = z.infer<typeof imageGenerationBlockSchema>;

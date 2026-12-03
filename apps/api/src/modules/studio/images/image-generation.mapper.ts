@@ -13,6 +13,11 @@ const FALLBACK_INPUT: CreateImageGeneration = {
   buttonText: null,
   design: null,
   showLogo: null,
+  headlineFont: null,
+  subheadingFont: null,
+  headlineFontName: null,
+  subheadingFontName: null,
+  sourceImageId: null,
   variants: 1,
 };
 
@@ -32,6 +37,11 @@ export function toImageGeneration(row: GenerationRow, assets: ReadonlyMap<string
     headline: input.headline,
     subheading: input.subheading,
     buttonText: input.buttonText,
+    headlineFont: input.headlineFont,
+    subheadingFont: input.subheadingFont,
+    headlineFontName: input.headlineFontName,
+    subheadingFontName: input.subheadingFontName,
+    sourceImageId: input.sourceImageId,
     design: input.design ?? 'photo',
     showLogo: input.showLogo ?? false,
     variants: row.requested,

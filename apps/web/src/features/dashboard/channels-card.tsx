@@ -1,10 +1,18 @@
+import { cn } from '@marketpilot/ui';
 import { CardLink, DashboardCard } from './dashboard-card';
 import { ChannelMark, channelLabel } from './channel-mark';
-import type { ChannelShare } from './dashboard-types';
+import type { Channel, ChannelShare } from './dashboard-types';
 import { formatNumber, formatPercent } from './format';
 
-export function ChannelsCard({ channels, sample }: { channels: ChannelShare[]; sample: boolean }) {
+const SWATCH: Record<Channel, string> = {
+  instagram: 'bg-accent',
+  facebook: 'bg-warning',
+  whatsapp: 'bg-info',
+};
+
+export function ChannelsCard({ channels, sample, className }: { channels: ChannelShare[]; sample: boolean; className?: string }) {
   const total = channels.reduce((sum, c) => sum + c.reach, 0);
+  const share = (c: ChannelShare) => (total > 0 ? c.reach / total : 0);
 
   return (
     <DashboardCard
@@ -12,28 +20,30 @@ export function ChannelsCard({ channels, sample }: { channels: ChannelShare[]; s
       description="Share of people reached, by channel"
       sample={sample}
       action={<CardLink href="/settings#channels">Manage</CardLink>}
+      className={className}
     >
-      <ul className="flex flex-col gap-4">
-        {channels.map((c) => {
-          const share = total > 0 ? c.reach / total : 0;
-          return (
-            <li key={c.channel} className="flex items-center gap-3">
-              <ChannelMark channel={c.channel} />
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-label text-ink">{channelLabel(c.channel)}</span>
-                  <span className="text-caption tabular-nums text-ink-secondary">
-                    {formatNumber(c.reach)} · {formatPercent(share)}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
-                </div>
-                <span className="text-caption text-ink-tertiary">{c.posts} posts</span>
-              </div>
-            </li>
-          );
-        })}
+      <div aria-hidden="true" className="flex h-3 gap-1">
+        {channels.map((c) => (
+          <span key={c.channel} className={cn('rounded-full', SWATCH[c.channel])} style={{ width: `${share(c) * 100}%` }} />
+        ))}
+      </div>
+      <ul className="flex list-none flex-col gap-4 p-0">
+        {channels.map((c) => (
+          <li key={c.channel} className="flex items-center gap-3">
+            <ChannelMark channel={c.channel} className="rounded-md" />
+            <span className="flex flex-1 flex-col">
+              <span className="flex items-center gap-2 text-body font-semibold">
+                <span aria-hidden="true" className={cn('size-3 rounded-sm', SWATCH[c.channel])} />
+                {channelLabel(c.channel)}
+              </span>
+              <span className="text-caption font-medium text-ink-tertiary">{c.posts} posts</span>
+            </span>
+            <span className="flex flex-col items-end">
+              <span className="text-heading font-bold tabular-nums">{formatPercent(share(c))}</span>
+              <span className="text-caption tabular-nums text-ink-tertiary">{formatNumber(c.reach)} people</span>
+            </span>
+          </li>
+        ))}
       </ul>
     </DashboardCard>
   );

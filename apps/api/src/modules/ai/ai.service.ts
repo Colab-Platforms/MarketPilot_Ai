@@ -45,8 +45,10 @@ import {
   type ReelStoryboardInput,
 } from './tasks/reel/reel-storyboard.task';
 import { findReelTrends, type ReelTrendsInput, type ReelTrendsResult } from './tasks/reel/reel-trends.task';
+import { writeDailyIdeas, type DailyIdeasResult } from './tasks/ideas/daily-ideas.task';
+import type { DailyIdeasInput } from './tasks/ideas/daily-ideas-prompt';
 import type { ModelTier } from './tasks/task-definition';
-import { CONVERSE_TASKS, IMAGE_TASKS, REEL_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
+import { CONVERSE_TASKS, IDEA_TASKS, IMAGE_TASKS, REEL_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
 
 // ADR 0002: vectors are halfvec(1024).
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -166,6 +168,10 @@ export class AiService {
 
   proposeReelIdeas(input: ReelIdeasInput): Promise<ReelIdeasResult> {
     return this.timed('reel.ideas', () => proposeReelIdeas(this.llm, this.modelFor(REEL_TASKS['reel.ideas']), input));
+  }
+
+  writeDailyIdeas(input: DailyIdeasInput): Promise<DailyIdeasResult> {
+    return this.timed('ideas.daily', () => writeDailyIdeas(this.llm, this.modelFor(IDEA_TASKS['ideas.daily']), input));
   }
 
   writeReelStoryboard(input: ReelStoryboardInput): ReturnType<typeof writeReelStoryboard> {

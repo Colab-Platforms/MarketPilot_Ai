@@ -1,11 +1,30 @@
 import type { BrandCompetitor, CompetitorDiscovery as DiscoveryRow } from '@prisma/client';
-import type { Competitor, CompetitorDiscovery } from '@marketpilot/contracts';
+import {
+  competitorProfileSchema,
+  type Competitor,
+  type CompetitorDiscovery,
+  type CompetitorResearch,
+} from '@marketpilot/contracts';
 
 // A run lives in this process (no queue yet); one still "running" after this was lost to a restart.
 export const DISCOVERY_STALE_AFTER_MS = 4 * 60_000;
 
 export const isStale = (row: DiscoveryRow) =>
   row.status === 'running' && Date.now() - row.startedAt.getTime() > DISCOVERY_STALE_AFTER_MS;
+
+export const RESEARCH_STALE_AFTER_MS = 4 * 60_000;
+
+function toResearch(row: BrandCompetitor): CompetitorResearch {
+  const stale =
+    row.researchStatus === 'running' &&
+    Date.now() - (row.researchStartedAt?.getTime() ?? 0) > RESEARCH_STALE_AFTER_MS;
+  const profile = competitorProfileSchema.safeParse(row.profile);
+  return {
+    status: stale ? 'failed' : (row.researchStatus ?? 'not_started'),
+    researchedAt: row.researchedAt?.toISOString() ?? null,
+    profile: profile.success ? profile.data : null,
+  };
+}
 
 export function toCompetitor(row: BrandCompetitor): Competitor {
   return {
@@ -20,6 +39,7 @@ export function toCompetitor(row: BrandCompetitor): Competitor {
     positioning: row.positioning,
     status: row.status === 'candidate' ? 'suggested' : 'kept',
     source: row.sourceType === 'user_stated' ? 'owner' : 'search',
+    research: toResearch(row),
   };
 }
 

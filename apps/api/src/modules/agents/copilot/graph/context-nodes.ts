@@ -33,7 +33,7 @@ const screenJsonSchema = {
 // memory arrives through brain.search when the question needs it.
 export async function loadContext(deps: CopilotDeps, state: CopilotStateValue): Promise<CopilotStateUpdate> {
   const { run, memory, conversations } = deps;
-  const [history, business] = await Promise.all([
+  const [history, business, selected] = await Promise.all([
     conversations.history(run.workspaceId, run.conversationId, state.userMessageId, HISTORY_MESSAGES),
     memory
       .buildContext(run.workspaceId, run.brandId, { objective: state.text, budgetTokens: BUSINESS_BUDGET_TOKENS })
@@ -42,15 +42,26 @@ export async function loadContext(deps: CopilotDeps, state: CopilotStateValue): 
         logger.warn(`Business context failed: ${error instanceof Error ? error.message : 'unknown'}`);
         return '';
       }),
+    selectedDetails(deps, state),
   ]);
   const messages: ChatMessage[] = [
     ...history.recent.map((m): ChatMessage => ({ role: m.role, content: m.content })),
-    { role: 'user', content: buildUserTurn(state.text, state.page, new Date()) },
+    { role: 'user', content: [selected, buildUserTurn(state.text, state.page, new Date())].filter(Boolean).join('\n') },
   ];
   return {
     system: buildSystemPrompt({ brandName: run.brandName, business, summary: history.summary }),
     messages,
   };
+}
+
+async function selectedDetails(deps: CopilotDeps, state: CopilotStateValue): Promise<string | null> {
+  const selection = state.page?.selection;
+  if (!selection) return null;
+  const found = deps.registry.describeSelection(deps.run.workspaceId, selection).then((block) => block?.details ?? null);
+  return found.catch((error: unknown) => {
+    logger.warn(`Selection context failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    return null;
+  });
 }
 
 // Policy screen on what the owner typed, plus the domains it touches for tool selection. Runs

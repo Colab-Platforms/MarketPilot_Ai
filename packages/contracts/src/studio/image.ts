@@ -23,6 +23,19 @@ export const imageDesignSchema = z.enum(['designed', 'minimal', 'photo']);
 export type ImageDesign = z.infer<typeof imageDesignSchema>;
 export const DEFAULT_IMAGE_DESIGN: ImageDesign = 'designed';
 
+// Lettering for the text we print. Null leaves the choice to the designer.
+export const IMAGE_FONT_STYLES = [
+  { value: 'serif', label: 'Elegant serif', hint: 'Classic and premium' },
+  { value: 'sans', label: 'Clean sans', hint: 'Simple and modern' },
+  { value: 'bold', label: 'Bold condensed', hint: 'Loud, for offers and sport' },
+  { value: 'rounded', label: 'Rounded', hint: 'Friendly and playful' },
+  { value: 'handwritten', label: 'Handwritten', hint: 'Personal and warm' },
+] as const;
+
+export const imageFontStyleSchema = z.enum(['serif', 'sans', 'bold', 'rounded', 'handwritten']);
+export type ImageFontStyle = z.infer<typeof imageFontStyleSchema>;
+
+export const FONT_NAME_MAX_CHARS = 60;
 export const MAX_IMAGE_VARIANTS = 4;
 export const SUBHEADING_MAX_CHARS = 100;
 export const BUTTON_TEXT_MAX_CHARS = 24;
@@ -55,6 +68,13 @@ export const createImageGenerationSchema = z
     buttonText: optionalText(BUTTON_TEXT_MAX_CHARS),
     // Null means "on for designed and minimal posts, off for photo-first".
     showLogo: z.boolean().nullable().default(null),
+    headlineFont: imageFontStyleSchema.nullable().default(null),
+    subheadingFont: imageFontStyleSchema.nullable().default(null),
+    // A font the owner named themselves. It wins over the listed style.
+    headlineFontName: optionalText(FONT_NAME_MAX_CHARS),
+    subheadingFontName: optionalText(FONT_NAME_MAX_CHARS),
+    // Set to change an existing generated image instead of making a new one.
+    sourceImageId: z.string().uuid().nullable().default(null),
   })
   .strict();
 export type CreateImageGenerationInput = z.input<typeof createImageGenerationSchema>;
@@ -85,6 +105,11 @@ export const imageGenerationSchema = z.object({
   headline: z.string().nullable(),
   subheading: z.string().nullable(),
   buttonText: z.string().nullable(),
+  headlineFont: imageFontStyleSchema.nullable(),
+  subheadingFont: imageFontStyleSchema.nullable(),
+  headlineFontName: z.string().nullable(),
+  subheadingFontName: z.string().nullable(),
+  sourceImageId: z.string().uuid().nullable(),
   // As used for this image, after the brand default was applied.
   design: imageDesignSchema,
   showLogo: z.boolean(),

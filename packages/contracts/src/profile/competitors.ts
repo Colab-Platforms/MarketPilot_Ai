@@ -4,6 +4,34 @@ export const MAX_COMPETITORS = 15;
 // Discovery aims for at least this many, but never invents one to reach it.
 export const TARGET_COMPETITORS = 3;
 
+// What the competitor's own website says. Anything not found there is null or empty, never guessed.
+export const competitorProfileSchema = z.object({
+  tagline: z.string().nullable(),
+  about: z.string().nullable(),
+  tone: z.array(z.string()),
+  colors: z.array(z.string()),
+  audience: z.string().nullable(),
+  products: z.array(
+    z.object({
+      name: z.string(),
+      // Absent from research saved before categories were kept.
+      category: z.string().nullable().default(null),
+      price: z.string().nullable(),
+      imageUrl: z.string().nullable(),
+    }),
+  ),
+  socials: z.array(z.object({ provider: z.string(), url: z.string() })),
+  sellsOn: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+export type CompetitorProfile = z.infer<typeof competitorProfileSchema>;
+
+export const competitorResearchSchema = z.object({
+  status: z.enum(['not_started', 'running', 'completed', 'failed']),
+  researchedAt: z.string().nullable(),
+  profile: competitorProfileSchema.nullable(),
+});
+export type CompetitorResearch = z.infer<typeof competitorResearchSchema>;
+
 export const competitorSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
@@ -17,6 +45,7 @@ export const competitorSchema = z.object({
   // `suggested` came from discovery and waits for the owner to keep or remove it.
   status: z.enum(['suggested', 'kept']),
   source: z.enum(['search', 'owner']),
+  research: competitorResearchSchema,
 });
 export type Competitor = z.infer<typeof competitorSchema>;
 
@@ -55,7 +84,7 @@ export const createCompetitorSchema = competitorInputSchema.required({ name: tru
 export type CreateCompetitorInput = z.infer<typeof createCompetitorSchema>;
 
 export const updateCompetitorSchema = competitorInputSchema
-  .extend({ keep: z.literal(true) })
+  .extend({ keep: z.boolean() })
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to save');

@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { ImageGenerationBlock } from '@marketpilot/contracts';
 import { Badge, Skeleton, cn } from '@marketpilot/ui';
+import { EditInCopilotButton } from '@/features/copilot/edit-in-copilot-button';
 import { FeedbackBar } from '@/features/library/feedback-bar';
-import { ASPECT, StatusChip } from './generation-card';
+import { ASPECT, StatusChip } from './generation-status';
 import { isActive, useImageGeneration } from './studio-api';
 
 // Images the copilot started, followed live from the studio API.
@@ -16,7 +17,10 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
   const generation = query.data;
 
   return (
-    <section aria-label="Images" className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3">
+    <section
+      aria-label="Images"
+      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-label text-ink">Images</span>
         {generation ? <StatusChip generation={generation} /> : null}
@@ -25,13 +29,19 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
       {query.isError ? (
         <p className="text-caption text-ink-secondary">
           We could not check on these images.{' '}
-          <button type="button" className="underline underline-offset-2" onClick={() => void query.refetch()}>
+          <button
+            type="button"
+            className="underline underline-offset-2"
+            onClick={() => void query.refetch()}
+          >
             Try again
           </button>
         </p>
       ) : !generation || isActive(generation) ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span className="text-caption text-ink-secondary">Creating your images. This usually takes under a minute.</span>
+          <span className="text-caption text-ink-secondary">
+            Creating your images. This usually takes under a minute.
+          </span>
           <div className="grid grid-cols-2 gap-2">
             {Array.from({ length: block.variants }, (_, i) => (
               <Skeleton key={i} className={cn('w-full', aspect)} />
@@ -53,10 +63,17 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
                       aspect,
                     )}
                   >
-                    <Image src={image.url} alt={`Option ${i + 1}: ${generation.brief}`} fill unoptimized className="object-cover" />
+                    <Image
+                      src={image.url}
+                      alt={`Option ${i + 1}: ${generation.brief}`}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
                     <Badge className="absolute left-1 top-1">AI draft</Badge>
                     <span className="sr-only">(opens full size in a new tab)</span>
                   </a>
+                  <EditInCopilotButton imageId={image.id} url={image.url} label={generation.brief} />
                   {image.assetId ? (
                     <FeedbackBar
                       compact
@@ -70,7 +87,9 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
               ))}
             </ul>
           ) : null}
-          {generation.message ? <p className="text-caption text-ink-secondary">{generation.message}</p> : null}
+          {generation.message ? (
+            <p className="text-caption text-ink-secondary">{generation.message}</p>
+          ) : null}
         </>
       )}
 

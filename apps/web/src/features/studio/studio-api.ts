@@ -16,7 +16,8 @@ export const isActive = (g: ImageGeneration) => g.status === 'queued' || g.statu
 export function useImageGenerations() {
   return useQuery({
     queryKey: imageGenerationsKey,
-    queryFn: async (): Promise<ImageGenerationList> => imageGenerationListSchema.parse(await apiRequest('/studio/images')),
+    queryFn: async (): Promise<ImageGenerationList> =>
+      imageGenerationListSchema.parse(await apiRequest('/studio/images')),
     refetchInterval: (query) => (query.state.data?.generations.some(isActive) ? POLL_MS : false),
   });
 }
@@ -32,7 +33,8 @@ export function useImageGeneration(id: string) {
       const listed = queryClient
         .getQueryData<ImageGenerationList>(imageGenerationsKey)
         ?.generations.find((g) => g.id === id);
-      if (listed?.status !== generation.status) void queryClient.invalidateQueries({ queryKey: imageGenerationsKey, exact: true });
+      if (listed?.status !== generation.status)
+        void queryClient.invalidateQueries({ queryKey: imageGenerationsKey, exact: true });
       return generation;
     },
     refetchInterval: (query) => (query.state.data && !isActive(query.state.data) ? false : POLL_MS),
@@ -45,12 +47,19 @@ export function useCreateImageGeneration() {
   return useMutation({
     mutationFn: async (input: { body: CreateImageGenerationInput; idempotencyKey: string }) =>
       imageGenerationSchema.parse(
-        await apiRequest('/studio/images', { method: 'POST', body: input.body, idempotencyKey: input.idempotencyKey }),
+        await apiRequest('/studio/images', {
+          method: 'POST',
+          body: input.body,
+          idempotencyKey: input.idempotencyKey,
+        }),
       ),
     onSuccess: (created) => {
       queryClient.setQueryData<ImageGenerationList>(imageGenerationsKey, (list) =>
         list
-          ? { ...list, generations: [created, ...list.generations.filter((g) => g.id !== created.id)] }
+          ? {
+              ...list,
+              generations: [created, ...list.generations.filter((g) => g.id !== created.id)],
+            }
           : list,
       );
       void queryClient.invalidateQueries({ queryKey: imageGenerationsKey });

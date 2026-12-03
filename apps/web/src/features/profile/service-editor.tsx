@@ -55,7 +55,7 @@ export function ServiceEditor({ service, onDone }: { service: ServiceItem | null
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-md border border-line bg-subtle p-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {errors.form ? <Alert tone="danger">{errors.form}</Alert> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Name" error={errors.name} className="md:col-span-2">

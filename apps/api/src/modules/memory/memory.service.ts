@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { LearnedPreference } from '@marketpilot/contracts';
 import { EmbeddingService } from './knowledge/embedding.service';
 import { ContextBuilder, type BrandContext, type ContextRequest } from './knowledge/context/context-builder';
+import { IdeaContextReader, type IdeaContext } from './knowledge/context/idea-context';
 import { ReelContextReader, type ReelContext, type ReelContextRequest } from './knowledge/context/reel-context';
 import { VisualContextReader, type VisualContext } from './knowledge/context/visual-context';
 import { EntityIndexer } from './knowledge/entities/entity-indexer';
@@ -25,6 +26,7 @@ export class MemoryService {
     private readonly contexts: ContextBuilder,
     private readonly visuals: VisualContextReader,
     private readonly reels: ReelContextReader,
+    private readonly ideas: IdeaContextReader,
     private readonly learning: LearningService,
   ) {}
 
@@ -45,6 +47,12 @@ export class MemoryService {
   // (null when the id is not this brand's), the market for trends, and the brief's defaults.
   reelContext(workspaceId: string, brandId: string, request: ReelContextRequest): Promise<ReelContext> {
     return this.reels.read(workspaceId, brandId, request);
+  }
+
+  // What the daily ideas job needs: the brand, every live product with what decides which ones get a
+  // slot today, the market for trends, and the competitors the owner confirmed.
+  ideaContext(workspaceId: string, brandId: string): Promise<IdeaContext> {
+    return this.ideas.read(workspaceId, brandId);
   }
 
   // The passages most relevant to a question, from the website, profile and catalogue,

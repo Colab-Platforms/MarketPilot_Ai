@@ -12,6 +12,12 @@ export function channelLabel(channel: Channel): string {
   return CHANNELS[channel].label;
 }
 
+// The bare icon, named for screen readers, for inline use in meta lines.
+export function ChannelIcon({ channel, className }: { channel: Channel; className?: string }) {
+  const Icon = CHANNELS[channel].icon;
+  return <Icon role="img" aria-label={CHANNELS[channel].label} className={cn('shrink-0', className)} strokeWidth={2.2} />;
+}
+
 export function ChannelMark({ channel, className }: { channel: Channel; className?: string }) {
   const Icon = CHANNELS[channel].icon;
   return (

@@ -5,6 +5,7 @@ import {
   type ConversationMessages,
   type ConversationSummary,
   type SendCopilotMessageInput,
+  type UiBlock,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
@@ -82,9 +83,18 @@ export class CopilotService {
       text: input.text,
       page: input.page,
       idempotencyKey,
+      blocks: await this.attachments(principal.workspaceId, input),
     });
     const turn: TurnInput = { kind: 'message', text: input.text, page: input.page ?? null, userMessageId: userMessage.id };
     return this.prepared(principal, conversation.id, conversation.brandId, run.id, replay, turn);
+  }
+
+  // What the owner attached, looked up from its id so nothing the browser says about it is trusted.
+  private async attachments(workspaceId: string, input: SendCopilotMessageInput): Promise<UiBlock[]> {
+    const selection = input.page?.selection;
+    if (!selection) return [];
+    const block = await this.registry.describeSelection(workspaceId, selection);
+    return block ? [block] : [];
   }
 
   async prepareDecision(principal: AuthPrincipal, actionId: string, input: ApprovalDecisionInput): Promise<PreparedTurn> {

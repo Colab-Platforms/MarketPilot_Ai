@@ -21,10 +21,14 @@ import { ClipScanner } from './reels/visuals/clip.scanner';
 import { VisualRunner } from './reels/visuals/visual.runner';
 import { ReelsController } from './reels/reels.controller';
 import { StudioController } from './studio.controller';
+import { IdeaBatchRunner } from './ideas/idea-batch.runner';
+import { IdeaScanner } from './ideas/idea.scanner';
+import { IdeasController } from './ideas/ideas.controller';
+import { IdeasService } from './ideas/ideas.service';
 
 @Module({
   imports: [AiModule, AssetsModule, BrandModule, MemoryModule],
-  controllers: [StudioController, ReelsController],
+  controllers: [StudioController, ReelsController, IdeasController],
   providers: [
     ImageGenerationService,
     ImageJobRunner,
@@ -42,6 +46,9 @@ import { StudioController } from './studio.controller';
     ReelAssemblyService,
     AssemblyScanner,
     ReelSoundMaker,
+    IdeasService,
+    IdeaBatchRunner,
+    IdeaScanner,
   ],
   exports: [ImageGenerationService, StudioAgentTools],
 })

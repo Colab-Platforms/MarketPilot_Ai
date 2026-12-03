@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, ImagePlus, Plus, Sparkles, Square, X } from 'lucide-react';
+import { ArrowUp, History, ImagePlus, Plus, Sparkles, Square, X } from 'lucide-react';
 import { MAX_COPILOT_MESSAGE_LENGTH, MAX_FIELD_IMAGES } from '@marketpilot/contracts';
 import { Alert, Button, Skeleton, cn } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB, imageFileProblem, useImageUpload } from '@/features/media/use-image-upload';
 import { useConversations } from './copilot-api';
 import { CopilotAttachments } from './copilot-attachments';
+import { CopilotHistory } from './copilot-history';
 import { CopilotMessage } from './copilot-message';
+import { CopilotSelectedImage } from './copilot-selected-image';
 import { useCopilotStore } from './copilot-store';
 import { useCopilotChat } from './use-copilot-chat';
 import { ReferenceLimitError, useReferenceSlots, useSaveReferenceImages } from './use-reference-images';
@@ -62,6 +64,7 @@ export function CopilotPanel() {
   const chat = useCopilotChat();
   const recent = useConversations(open);
   const [draft, setDraft] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
   const [attached, setAttached] = useState<string[]>([]);
   const [uploading, setUploading] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
@@ -85,6 +88,11 @@ export function CopilotPanel() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  const selectedImageId = useCopilotStore((s) => s.image?.id);
+  useEffect(() => {
+    if (selectedImageId) inputRef.current?.focus();
+  }, [selectedImageId]);
+
   const last = chat.turns[chat.turns.length - 1];
   useEffect(() => {
     const log = logRef.current;
@@ -95,6 +103,7 @@ export function CopilotPanel() {
     const images = attached;
     if ((!text.trim() && images.length === 0) || chat.streaming || uploading > 0 || saveReferences.isPending) return;
     setProblem(null);
+    setShowHistory(false);
     if (images.length > 0) {
       try {
         await saveReferences.mutateAsync(images);
@@ -139,6 +148,7 @@ export function CopilotPanel() {
   const canSend = (draft.trim().length > 0 || attached.length > 0) && !busy;
   const startNew = () => {
     resumed.current = true;
+    setShowHistory(false);
     chat.startNew();
     inputRef.current?.focus();
   };
@@ -168,6 +178,18 @@ export function CopilotPanel() {
             Copilot
           </h2>
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-control-sm px-0"
+              aria-label="Recent chats"
+              title="Recent chats"
+              aria-pressed={showHistory}
+              disabled={chat.streaming}
+              onClick={() => setShowHistory((shown) => !shown)}
+            >
+              <History className="size-4" strokeWidth={1.5} aria-hidden="true" />
+            </Button>
             <Button variant="ghost" size="sm" onClick={startNew} disabled={chat.turns.length === 0 && !chat.streaming}>
               <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
               New chat
@@ -191,7 +213,19 @@ export function CopilotPanel() {
           aria-busy={chat.streaming}
           className="flex-1 overflow-y-auto px-4 py-4"
         >
-          {chat.loading ? (
+          {showHistory ? (
+            <CopilotHistory
+              conversations={recent.data}
+              failed={recent.isError}
+              activeId={conversationId}
+              onRetry={() => void recent.refetch()}
+              onPick={(id) => {
+                resumed.current = true;
+                setShowHistory(false);
+                chat.openConversation(id);
+              }}
+            />
+          ) : chat.loading ? (
             <div className="flex flex-col gap-3" aria-label="Loading conversation">
               <Skeleton className="ml-auto h-control w-tile" />
               <Skeleton className="h-chart-sm w-full" />
@@ -235,6 +269,7 @@ export function CopilotPanel() {
         </div>
 
         <form onSubmit={onSubmit} className="flex shrink-0 flex-col border-t border-line">
+          <CopilotSelectedImage />
           <CopilotAttachments
             urls={attached}
             uploading={uploading}
@@ -278,7 +313,7 @@ export function CopilotPanel() {
               maxLength={MAX_COPILOT_MESSAGE_LENGTH}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onComposerKey}
-              placeholder="Ask about your business..."
+              placeholder={selectedImageId ? 'What should we change?' : 'Ask about your business...'}
               className="min-h-touch flex-1 resize-none rounded-sm border border-line bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             {chat.streaming ? (

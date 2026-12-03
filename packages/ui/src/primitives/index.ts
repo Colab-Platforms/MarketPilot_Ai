@@ -7,6 +7,7 @@ export * from './checkbox';
 export * from './choice-card';
 export * from './confirm-dialog';
 export * from './dialog';
+export * from './panel-dialog';
 export * from './dropdown-menu';
 export * from './field';
 export * from './input';
