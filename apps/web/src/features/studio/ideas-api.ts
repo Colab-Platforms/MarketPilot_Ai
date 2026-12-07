@@ -48,5 +48,14 @@ function useMark(kind: IdeaKind, action: 'use' | 'dismiss') {
   });
 }
 
+// Owner or admin: puts today's failed batch back in the queue, then the poll picks up the new state.
+export function useRebuildIdeas(kind: IdeaKind) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiRequest(`/studio/ideas/rebuild?kind=${kind}`, { method: 'POST' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ideasKey(kind) }),
+  });
+}
+
 export const useUseIdea = (kind: IdeaKind) => useMark(kind, 'use');
 export const useDismissIdea = (kind: IdeaKind) => useMark(kind, 'dismiss');

@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  icon?: ReactNode;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -53,10 +54,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-full rounded-sm px-3 text-label transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              'inline-flex h-full items-center gap-2 rounded-sm px-3 text-label transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               checked ? 'bg-surface text-ink shadow-1' : 'text-ink-secondary hover:text-ink',
             )}
           >
+            {option.icon}
             {option.label}
           </button>
         );

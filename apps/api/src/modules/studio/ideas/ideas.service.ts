@@ -18,6 +18,7 @@ import { dateAsDay, dayAsDate, localDay } from './idea-day';
 import { IdeaScanner } from './idea.scanner';
 
 const CAN_USE = new Set<string>(GENERATE_ROLES);
+const REBUILD_ROLES = new Set(['owner', 'admin']);
 const LOST = 'We could not write today’s ideas. They will be back tomorrow.';
 // Matches the scanner: after this many claims a batch whose holder died is given up on.
 const MAX_ATTEMPTS = 3;
@@ -56,6 +57,21 @@ export class IdeasService {
       ({ batch } = await read());
     }
     return { available: true, batch: batch ? present(batch) : null };
+  }
+
+  // Puts today's failed batches back in the queue. Ready batches are left alone so used ideas stay.
+  async rebuildFailed(principal: AuthPrincipal, kind: IdeaKind): Promise<{ requeued: number }> {
+    if (!REBUILD_ROLES.has(principal.role)) throw new DomainError(ErrorCode.Forbidden, 'Only an owner or admin can rebuild ideas', 403);
+    if (!this.ai.available) throw new DomainError(ErrorCode.Conflict, 'AI is not set up on this server', 409);
+    const { count } = await this.prisma.withTenant(principal.workspaceId, async (tx) => {
+      const brandId = await this.profiles.brandIdOf(tx, principal.workspaceId);
+      return tx.ideaBatch.updateMany({
+        where: { brandId, kind, day: dayAsDate(localDay()), status: 'failed' },
+        data: { status: 'queued', attempts: 0, leaseUntil: null, message: null, finishedAt: null },
+      });
+    });
+    if (count > 0) this.scanner.wake();
+    return { requeued: count };
   }
 
   async use(principal: AuthPrincipal, id: string): Promise<DailyIdea> {

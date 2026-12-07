@@ -15,7 +15,7 @@ export function Topbar() {
       <Link
         href="/create"
         aria-label="Create post"
-        className="hidden min-h-touch items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-body font-semibold text-ink transition-colors duration-fast hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:inline-flex"
+        className="hidden h-control-lg items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-body font-semibold text-ink transition-colors duration-fast hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:inline-flex"
       >
         <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
         <span className="hidden lg:inline">Create post</span>

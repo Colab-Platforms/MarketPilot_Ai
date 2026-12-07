@@ -91,7 +91,7 @@ export async function writeDailyIdeas(llm: LlmPort, model: string, input: DailyI
     user,
     schemaName: 'daily_ideas',
     jsonSchema: DAILY_IDEAS_JSON_SCHEMA,
-    maxOutputTokens: 2_500,
+    maxOutputTokens: 6_000,
     timeoutMs: 120_000,
   });
   const parsed = dailyIdeasAnswerSchema.safeParse(response.data);

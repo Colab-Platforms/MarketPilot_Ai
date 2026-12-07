@@ -54,6 +54,7 @@ model Brand {
   assets             Asset[]
   reelProjects       ReelProject[]
   ideaBatches        IdeaBatch[]
+  posts              Post[]
 
   @@unique([id, workspaceId])
   @@index([workspaceId])

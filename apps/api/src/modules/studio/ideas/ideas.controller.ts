@@ -17,6 +17,16 @@ export class IdeasController {
     return this.ideas.today(principal, query.kind);
   }
 
+  // Retries today's failed batch of one kind; owner or admin only.
+  @Post('rebuild')
+  @HttpCode(200)
+  rebuild(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Query(new ZodValidationPipe(ideasQuerySchema)) query: { kind: 'post' | 'reel' },
+  ): Promise<{ requeued: number }> {
+    return this.ideas.rebuildFailed(principal, query.kind);
+  }
+
   @Post(':id/use')
   @HttpCode(200)
   use(@CurrentAuth() principal: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string): Promise<DailyIdea> {

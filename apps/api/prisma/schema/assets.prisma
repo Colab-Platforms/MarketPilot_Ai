@@ -36,6 +36,7 @@ model Asset {
 
   brand    Brand           @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   feedback AssetFeedback[]
+  posts    PostMedia[]
 
   // Saving the same uploaded file twice keeps one entry.
   @@unique([workspaceId, url])

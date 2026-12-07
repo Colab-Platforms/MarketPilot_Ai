@@ -1,0 +1,144 @@
+// Calendar and publishing (docs/CALENDAR.md). One post is one intent; one target per platform.
+
+enum PostPlatform {
+  instagram
+  facebook
+}
+
+enum PostFormat {
+  image
+  carousel
+  reel
+}
+
+enum PostApproval {
+  pending
+  approved
+  rejected
+}
+
+enum PostTargetStatus {
+  waiting
+  publishing
+  verifying
+  retry_wait
+  published
+  failed
+  missed
+  cancelled
+}
+
+enum PostSource {
+  manual
+  studio
+  reel
+  idea
+  copilot
+  planner
+}
+
+model Post {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  workspaceId      String       @map("workspace_id") @db.Uuid
+  brandId          String       @map("brand_id") @db.Uuid
+  createdByUserId  String       @map("created_by_user_id") @db.Uuid
+  // Unique per workspace: a retried create returns the first post.
+  idempotencyKey   String       @map("idempotency_key")
+  format           PostFormat
+  title            String       @default("")
+  caption          String       @default("")
+  hashtags         String[]     @default([])
+  linkUrl          String?      @map("link_url")
+  firstComment     String?      @map("first_comment")
+  // Null while the post is not on the calendar.
+  scheduledAt      DateTime?    @map("scheduled_at")
+  timeZone         String       @map("time_zone")
+  approval         PostApproval @default(pending)
+  approvedByUserId String?      @map("approved_by_user_id") @db.Uuid
+  approvedAt       DateTime?    @map("approved_at")
+  // Publishing requires this to equal `version`, so an approval can never cover later content.
+  approvedVersion  Int?         @map("approved_version")
+  rejectionNote    String?      @map("rejection_note")
+  version          Int          @default(1)
+  source           PostSource   @default(manual)
+  sourceId         String?      @map("source_id") @db.Uuid
+  deletedAt        DateTime?    @map("deleted_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  brand   Brand        @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  media   PostMedia[]
+  targets PostTarget[]
+  events  PostEvent[]
+
+  @@unique([id, workspaceId])
+  @@unique([workspaceId, idempotencyKey])
+  @@index([brandId, scheduledAt])
+  @@index([workspaceId, approval])
+  @@map("post")
+}
+
+model PostMedia {
+  id          String @id @default(uuid(7)) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  postId      String @map("post_id") @db.Uuid
+  assetId     String @map("asset_id") @db.Uuid
+  position    Int
+
+  post  Post  @relation(fields: [postId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  // Cascade only matters when a brand is erased; library removal hides the asset instead.
+  asset Asset @relation(fields: [assetId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([postId, position])
+  @@index([assetId])
+  @@index([workspaceId])
+  @@map("post_media")
+}
+
+model PostTarget {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  workspaceId     String           @map("workspace_id") @db.Uuid
+  postId          String           @map("post_id") @db.Uuid
+  platform        PostPlatform
+  captionOverride String?          @map("caption_override")
+  options         Json             @default("{}")
+  status          PostTargetStatus @default(waiting)
+  // When the publisher should look at this target next; retries move it, the post's time stays.
+  dueAt           DateTime?        @map("due_at")
+  attempts        Int              @default(0)
+  leaseUntil      DateTime?        @map("lease_until")
+  // Platform ids, kept so a retry resumes instead of posting twice.
+  containerId     String?          @map("container_id")
+  platformPostId  String?          @map("platform_post_id")
+  permalink       String?
+  publishedAt     DateTime?        @map("published_at")
+  errorCode       String?          @map("error_code")
+  errorMessage    String?          @map("error_message")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  post Post @relation(fields: [postId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([postId, platform])
+  @@index([status, dueAt])
+  @@index([workspaceId])
+  @@map("post_target")
+}
+
+// Append-only history: who created, edited, moved, approved or rejected a post.
+model PostEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  postId      String   @map("post_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  type        String
+  version     Int
+  detail      Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([workspaceId])
+  @@map("post_event")
+}

@@ -19,7 +19,8 @@ import {
   type IdeaReasonType,
 } from '@marketpilot/contracts';
 import { Badge, Button, Dialog, Skeleton, cn } from '@marketpilot/ui';
-import { useDismissIdea, useIdeas, useUseIdea } from './ideas-api';
+import { useAuthStore } from '@/lib/auth-store';
+import { useDismissIdea, useIdeas, useRebuildIdeas, useUseIdea } from './ideas-api';
 
 const REASON_ICONS: Record<IdeaReasonType, LucideIcon> = {
   trend: TrendingUp,
@@ -212,6 +213,9 @@ interface IdeasRowProps {
 export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
   const query = useIdeas(kind);
   const markUsed = useUseIdea(kind);
+  const rebuild = useRebuildIdeas(kind);
+  const role = useAuthStore((state) => state.context?.role);
+  const canRebuild = role === 'owner' || role === 'admin';
   const [details, setDetails] = useState<DailyIdea | null>(null);
   const data = query.data;
 
@@ -258,12 +262,19 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
           </ul>
         </div>
       ) : batch?.status === 'failed' || ideas.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line-strong bg-surface px-5 py-4 text-body text-ink-secondary">
-          {batch?.message ??
-            (ideas.length === 0 && batch?.status === 'ready'
-              ? 'You’ve gone through today’s ideas. New ones arrive tomorrow morning.'
-              : 'No ideas today. New ones arrive tomorrow morning.')}
-        </p>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong bg-surface px-5 py-4">
+          <p className="min-w-0 flex-1 text-body text-ink-secondary">
+            {batch?.message ??
+              (ideas.length === 0 && batch?.status === 'ready'
+                ? 'You’ve gone through today’s ideas. New ones arrive tomorrow morning.'
+                : 'No ideas today. New ones arrive tomorrow morning.')}
+          </p>
+          {batch?.status === 'failed' && canRebuild ? (
+            <Button variant="secondary" size="sm" loading={rebuild.isPending} onClick={() => rebuild.mutate()}>
+              Try again now
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <ul className="-mx-4 flex snap-x list-none gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:px-0 xl:grid-cols-4">
           {ideas.map((idea) => (

@@ -125,7 +125,7 @@ module.exports = {
         control: '40px',
         'control-sm': '32px',
         'control-lg': '48px',
-        topbar: '56px',
+        topbar: '72px',
         // Marketing call-to-action buttons.
         'control-xl': '56px',
         tile: '240px',

@@ -31,5 +31,9 @@ export const IDEA_TASKS = {
   'ideas.daily': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
+export const CAPTION_TASKS = {
+  'caption.generate': 'writing',
+} as const satisfies Record<string, ModelTier>;
+
 export type ConverseTask = keyof typeof CONVERSE_TASKS;
 export type StructuredTask = keyof typeof STRUCTURED_TASKS;
