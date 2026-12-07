@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ReelLanguage } from '@marketpilot/contracts';
+import { contentLanguageFromCode, type ReelLanguage } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { marketOf, type Market } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
@@ -106,7 +106,7 @@ export class ReelContextReader {
         operatingModel: confirmedText(fields, 'operatingModel'),
         onlineStoreUrl: confirmedText(fields, 'onlineStoreUrl'),
       }),
-      defaultLanguage: confirmedText(fields, 'brand.language') === 'hi' ? 'hindi' : 'english',
+      defaultLanguage: contentLanguageFromCode(confirmedText(fields, 'brand.language')),
       audience: confirmedText(fields, 'audienceSummary'),
       pastChoices,
     };

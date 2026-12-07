@@ -1,0 +1,294 @@
+{
+  "chrome": {
+    "exit": "Exit setup",
+    "exitTitle": "Your finished steps are saved",
+    "homeAria": "MarketPilot home",
+    "progressAria": "Setup progress",
+    "step": "Step {n} of {total}",
+    "back": "Back",
+    "continue": "Continue",
+    "finish": "Finish",
+    "whatWeKnow": "What we know so far",
+    "genericError": "Something went wrong. Try again.",
+    "stepLabels": {
+      "type": "Account",
+      "basics": "Basics",
+      "basicsCreator": "Your link",
+      "review": "Your brand",
+      "about": "Your voice",
+      "goals": "Goals"
+    }
+  },
+  "loading": {
+    "setup": "Loading your setup",
+    "errorTitle": "We could not load your setup",
+    "errorHint": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "validation": {
+    "enterName": "Enter a name",
+    "validWebsite": "Enter a valid website address",
+    "validLink": "Enter a valid link",
+    "pickLanguage": "Pick a language",
+    "pickUpTo3": "Pick up to 3",
+    "required": "This is required",
+    "chooseOne": "Choose one",
+    "chooseFromShown": "Choose from the options shown",
+    "chooseAtLeastOne": "Choose at least one"
+  },
+  "type": {
+    "title": "How will you use MarketPilot?",
+    "description": "This sets up the right questions for you. You can change it later in Settings.",
+    "legend": "I am setting this up for",
+    "error": "Choose the option that fits you best",
+    "business": { "title": "A business", "description": "A shop, restaurant, salon, clinic or any business that sells to customers." },
+    "creator": { "title": "Myself, as a creator", "description": "An influencer, coach, artist or expert growing an audience." },
+    "agency": { "title": "An agency, for my clients", "description": "You manage marketing for other businesses. You can add more brands later.", "soon": "Coming soon" }
+  },
+  "basics": {
+    "buy": {
+      "title": "How do customers buy from you?",
+      "description": "Pick all that apply. This decides what your posts ask people to do.",
+      "legend": "How customers buy from you",
+      "pickAll": "Pick all that apply.",
+      "willSay": "Your posts will say: {ctas}.",
+      "askPeople": "Your posts will ask people to",
+      "pickOne": "Pick at least one",
+      "options": {
+        "online": { "short": "Online", "title": "On my website or an online store", "description": "Your own website, or a store on Amazon, Flipkart or Meesho", "cta": "Shop on our website" },
+        "shop": { "short": "At the shop", "title": "At my shop", "description": "People walk in and buy at the counter", "cta": "Visit us at the shop" },
+        "whatsapp": { "short": "WhatsApp", "title": "On WhatsApp, phone or delivery apps", "description": "Customers message or call, or order on Swiggy or Zomato", "cta": "Message us on WhatsApp" }
+      }
+    },
+    "copy": {
+      "businessLink": { "title": "Where can we learn about your business?", "description": "Paste your website, Instagram, Facebook or Google Maps link. We read it and fill in your profile, so you type less." },
+      "businessOffline": { "title": "Where can we find your shop online?", "description": "Paste your Google Maps listing, Instagram or Facebook page. Most shops are on Google Maps even without a website." },
+      "businessManual": { "title": "Tell us about your business", "description": "Just the essentials. You can add a website or page any time later." },
+      "creatorLink": { "title": "Where do people follow you?", "description": "Paste your Instagram or YouTube profile. We save it to your profile and use it to learn your style." },
+      "creatorManual": { "title": "Tell us about yourself", "description": "Just the essentials. You can add your profiles any time later." }
+    },
+    "readLinks": "Read my links",
+    "errors": {
+      "name": "Enter a name",
+      "link0": "Paste a link, or choose the option below if you have none",
+      "link": "Enter a valid link, like yourshop.com",
+      "oneWebsite": "Add only one website. Use this box for a social page.",
+      "whatsapp": "Enter a 10-digit mobile number",
+      "instagram": "Enter an Instagram handle, like @yourname"
+    },
+    "fields": { "businessName": "Business name", "creatorName": "Your name or creator name", "city": "City", "whatsapp": "WhatsApp number", "instagram": "Instagram handle" },
+    "linkLabels": {
+      "creator": "Instagram or YouTube profile link",
+      "offline": "Google Maps, Instagram or Facebook link",
+      "online": "Website, social page or Google Maps link",
+      "another": "Another social page"
+    },
+    "placeholders": {
+      "creator": "instagram.com/yourname",
+      "offline": "A Google Maps link or instagram.com/yourshop",
+      "online": "yourshop.com or a Google Maps link",
+      "another": "instagram.com/yourshop"
+    },
+    "addLinks": { "business": "Add your social links", "creator": "Add your other links" },
+    "maps": {
+      "toggle": "Where do I find my Google Maps link?",
+      "step1": "Open Google Maps and search for your shop’s name.",
+      "step2": "Tap your shop, then tap <b>Share</b>.",
+      "step3": "Tap <b>Copy link</b> and paste it above."
+    },
+    "privacy": "We only read public pages. Nothing is posted until you approve it. Today we can read websites; social pages and Google Maps are saved to your profile.",
+    "or": "or",
+    "none": { "creator": "I am just starting out", "offline": "My shop is not online anywhere", "business": "I don’t have a website or page" },
+    "manualHint": "You can add a website or page any time later. We will ask what you sell in a moment."
+  },
+  "link": {
+    "found": "{kind} found",
+    "remove": "Remove {label}",
+    "kinds": {
+      "website": "Website",
+      "maps": "Google Maps listing",
+      "instagram": "Instagram page",
+      "facebook": "Facebook page",
+      "youtube": "YouTube channel",
+      "linkedin": "LinkedIn page",
+      "x": "X profile",
+      "tiktok": "TikTok profile",
+      "pinterest": "Pinterest profile",
+      "whatsapp": "WhatsApp link",
+      "social": "Social page"
+    }
+  },
+  "question": { "choose": "Choose one" },
+  "questions": {
+    "business_category": { "label": "What kind of business is it?" },
+    "business_description": { "label": "What do you sell or offer?", "helper": "One or two sentences is enough. You can refine it later." },
+    "business_model": { "label": "Who do you mainly sell to?" },
+    "creator_niche": { "label": "What do you create content about?", "helper": "For example: street food, fitness for beginners, personal finance." },
+    "creator_type": { "label": "How would you describe yourself?" },
+    "creator_description": { "label": "Tell us about you and your content" },
+    "audience_summary": { "label": "Who are you trying to reach?", "helper": "Age, city, interests, whatever you know." },
+    "tone_of_voice": { "label": "How should your posts sound?" },
+    "topics_to_avoid": { "label": "Anything we should never post about?", "helper": "Separate with commas." },
+    "primary_objective": { "label": "What is the main thing you want from marketing?" },
+    "customer_reach": { "label": "Where are your customers?" },
+    "preferred_channels": { "label": "Where do you want to post?" },
+    "monthly_budget": { "label": "Monthly marketing budget in rupees", "helper": "Optional. It helps us size the plan." }
+  },
+  "options": {
+    "categories": {
+      "fashion": "Fashion and apparel",
+      "restaurant": "Restaurant, cafe or food",
+      "real_estate": "Real estate",
+      "healthcare": "Healthcare",
+      "education": "Education and coaching",
+      "fitness": "Fitness and wellness",
+      "beauty": "Beauty and salon",
+      "ecommerce": "Online store",
+      "travel": "Travel and hospitality",
+      "services": "Other services",
+      "other": "Something else"
+    },
+    "tones": {
+      "friendly": "Friendly and warm",
+      "professional": "Professional",
+      "playful": "Playful",
+      "premium": "Premium and refined",
+      "bold": "Bold and direct"
+    },
+    "objectives": {
+      "sales": "Get more sales",
+      "leads": "Get more enquiries",
+      "footfall": "Bring more people to our shop",
+      "awareness": "Make more people aware of us",
+      "followers": "Grow our followers",
+      "traffic": "Bring more visitors to our website",
+      "engagement": "Get more likes, comments and shares"
+    },
+    "reach": { "local": "Near us, in our city", "state": "Across our state", "india": "All of India", "global": "India and abroad" },
+    "operatingModel": { "b2c": "Individual customers", "b2b": "Other businesses", "d2c": "Customers directly through our own online store", "mixed": "Both" },
+    "creatorType": { "influencer": "Influencer or content creator", "personal_brand": "Personal brand", "coach": "Coach, consultant or expert", "other": "Something else" },
+    "languages": {
+      "en": "English",
+      "hi": "Hindi",
+      "hi-Latn": "Hinglish",
+      "mr": "Marathi",
+      "gu": "Gujarati",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "bn": "Bengali",
+      "kn": "Kannada",
+      "ml": "Malayalam"
+    }
+  },
+  "voice": {
+    "title": "How should your posts sound?",
+    "description": "Pick a language and a tone. The preview shows an example.",
+    "firstBusiness": "First, what does your business do?",
+    "firstCreator": "First, what do you post about?",
+    "languageLegend": "Post language",
+    "languageHelper": "Pick up to 3. The first one you pick is your main language.",
+    "main": "Main",
+    "languageError": "Pick at least one language",
+    "toneLegend": "Tone",
+    "avoidLegend": "Never post about (optional)",
+    "avoidAria": "Add a word or topic to avoid",
+    "avoidPlaceholder": "Type a word and press Enter",
+    "remove": "Remove {word}",
+    "common": "Common picks:",
+    "preview": "Preview",
+    "avoid": { "politics": "Politics", "religion": "Religion", "competitors": "Competitor names", "discounts": "Discounts" },
+    "tones": {
+      "business": {
+        "friendly": { "title": "Warm and friendly", "sample": "“New stock just came in. Come say hello at the shop!”", "headline": "New stock is here", "caption": "Our new range just came in, fresh and ready for the season. Come say hello and take a look!" },
+        "professional": { "title": "Expert and helpful", "sample": "“How to pick the right one, and why it lasts longer.”", "headline": "How to pick the right one", "caption": "Three simple things to check before you buy, so it lasts for years. Ask us in the shop or on WhatsApp." },
+        "bold": { "title": "Bold and festive", "sample": "“Wedding season is here! Shop early for the best picks.”", "headline": "Wedding season is here!", "caption": "Our festive range is in. The best pieces go first, so come early or book on WhatsApp." },
+        "premium": { "title": "Calm and premium", "sample": "“Made slowly, with care. Built to last.”", "headline": "Made slowly, built to last", "caption": "Every piece is finished by hand. Quiet colours, made to be used for years." }
+      },
+      "creator": {
+        "friendly": { "title": "Warm and chatty", "sample": "“Made this for my family tonight, and it was gone in 10 minutes!”", "headline": "Tonight’s 15-minute favourite", "caption": "Made this for my family tonight and it was gone in 10 minutes! Full recipe in my stories." },
+        "professional": { "title": "Tips and how-to", "sample": "“3 mistakes beginners make, and how I fix them.”", "headline": "3 mistakes beginners make", "caption": "These three trip up almost everyone. Here is how I fix each one, step by step." },
+        "bold": { "title": "Fun and bold", "sample": "“Festival season! Who is joining me this year?”", "headline": "Festival season is here!", "caption": "Who is joining me this year? I am trying three new ideas. Save this for later!" },
+        "premium": { "title": "Calm and simple", "sample": "“One idea, five minutes, a quiet Sunday.”", "headline": "One idea, five minutes", "caption": "A quiet Sunday and one simple idea. Nothing fancy, and nothing to clean up after." }
+      }
+    }
+  },
+  "goals": {
+    "titleBusiness": "What should marketing do for you?",
+    "titleCreator": "What do you want from posting?",
+    "description": "We shape your plan around this. You can change it any time.",
+    "mainGoal": "Main goal",
+    "reachBusiness": "Where are your customers?",
+    "reachCreator": "Where is your audience?",
+    "reachAria": "Where your customers are",
+    "channels": "Where should we post?",
+    "channelsSoon": "YouTube, LinkedIn and Google Business Profile are coming soon.",
+    "budget": "Monthly budget for ads (optional)",
+    "budgetAria": "Monthly budget for ads",
+    "budgetRupees": "Monthly ad budget in rupees",
+    "budgetError": "Enter a whole number, like 10000",
+    "budgetNote": "This is only for paid ads. Your posts do not need it, and we never spend anything without your approval.",
+    "cards": {
+      "business": {
+        "leads": { "title": "Get more enquiries", "description": "Calls, WhatsApp messages and form fills" },
+        "sales": { "title": "Sell more online", "description": "Orders on your website or WhatsApp" },
+        "footfall": { "title": "Bring people to my shop", "description": "More walk-ins at your store" },
+        "awareness": { "title": "Get known in my area", "description": "More people who know your name" }
+      },
+      "creator": {
+        "followers": { "title": "Grow my followers", "description": "Reach new people who like what you post" },
+        "engagement": { "title": "More likes and comments", "description": "Build a closer community" },
+        "sales": { "title": "Sell my own product", "description": "Courses, e-books, classes or merch" },
+        "awareness": { "title": "Get known for what I do", "description": "Look ready for brand partnerships" }
+      }
+    },
+    "reachHelp": {
+      "local": "We focus on people near you, in your city.",
+      "state": "We focus on people across your state.",
+      "india": "We focus on people across India.",
+      "global": "We also reach Indians living abroad."
+    },
+    "budgetChips": { "none": "No ads for now", "up5k": "Up to ₹5,000", "up15k": "₹5,000 to ₹15,000", "custom": "Custom amount" }
+  },
+  "review": {
+    "reading": "Reading {host}",
+    "isThisYou": "Is this you?",
+    "yourWebsite": "Your website",
+    "readingHint": "This usually takes under a minute. We only read public pages.",
+    "resultsHint": "We filled this in from your website. Fix anything that is off. Nothing is saved until you continue.",
+    "looksGood": "Looks good, continue",
+    "legend": "<b>From your website</b> means we copied it. <b>Please check</b> means we guessed, so a quick look helps.",
+    "startFailed": "We could not start reading your website. You can try again or continue without it.",
+    "noDetails": "We could not find details on {host}. You can add them yourself.",
+    "aiPartial": "{message} What we found from your website is still shown below.",
+    "again": "Read my website again",
+    "skipAll": "Skip all of this",
+    "status": { "writing": "Writing your brand profile…", "read": "Read {fetched} of {total} pages…", "opening": "Opening your website…" },
+    "progressAria": "Reading progress",
+    "percentDone": "{percent}% done",
+    "placeholders": { "colours": "Brand colours", "products": "Products", "social": "Social pages", "audience": "Who you sell to" }
+  },
+  "brandCard": {
+    "cardBusiness": "Your brand card",
+    "cardCreator": "Your creator card",
+    "fills": "It fills in as we learn about you, so you can see what we know.",
+    "detailsFill": "Details fill in as you go",
+    "notAdded": "Not added yet",
+    "setup": "Setup",
+    "steps": "{done} of {total} steps",
+    "setupAria": "Setup progress",
+    "none": "None yet",
+    "rows": { "website": "Website", "sells": "Sells", "voice": "Voice", "languages": "Languages", "goal": "Goal", "posting": "Posting on" }
+  },
+  "done": {
+    "title": "You are all set, {name}",
+    "hintCreator": "Your creator profile is saved. You can change anything later in Brand profile.",
+    "hintBrand": "Your brand profile is saved. You can change anything later in Brand profile.",
+    "threeSteps": "Three steps to your first posts",
+    "go": "Go to my workspace",
+    "next": {
+      "connect": { "title": "Connect Instagram and Facebook", "description": "So we can post for you. It takes about a minute.", "tag": "Coming soon" },
+      "plan": { "title": "Get your first month’s plan", "description": "We plan 30 days around festivals, the wedding season and your busy days." },
+      "approve": { "title": "Approve your first posts", "description": "Nothing goes live until you say yes." }
+    }
+  }
+}

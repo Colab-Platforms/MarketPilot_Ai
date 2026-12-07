@@ -1,0 +1,27 @@
+{
+  "title": "Settings",
+  "description": "Your profile, channels and billing.",
+  "profile": {
+    "title": "Your profile",
+    "description": "How you appear to your team.",
+    "workspace": "Workspace",
+    "role": "Role"
+  },
+  "language": {
+    "title": "Language",
+    "description": "The language of menus, buttons and messages. Your posts are written in the languages set in your brand profile.",
+    "label": "Screen language",
+    "error": "We could not save your language. Try again."
+  },
+  "channels": {
+    "title": "Channels",
+    "description": "Accounts we publish to and read results from.",
+    "comingSoon": "Coming soon"
+  },
+  "billing": {
+    "title": "Billing and credits",
+    "description": "Credits pay for AI drafts, images and reels.",
+    "creditsLeft": "Credits left",
+    "topUp": "Top up (coming soon)"
+  }
+}

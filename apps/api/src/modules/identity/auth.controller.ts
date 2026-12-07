@@ -1,13 +1,15 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   loginSchema,
   registerSchema,
+  updateLocaleSchema,
   verifyEmailSchema,
   type AuthContext,
   type AuthSessionResponse,
   type LoginInput,
   type RegisterInput,
+  type UpdateLocaleInput,
   type VerifyEmailInput,
 } from '@marketpilot/contracts';
 import type { Request, Response } from 'express';
@@ -106,6 +108,16 @@ export class AuthController {
   @Get('me')
   me(@CurrentAuth() principal: AuthPrincipal): Promise<AuthContext> {
     return this.auth.me(principal.userId, principal.workspaceId);
+  }
+
+  @AllowUnverified()
+  @HttpCode(204)
+  @Patch('locale')
+  async setLocale(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(updateLocaleSchema)) body: UpdateLocaleInput,
+  ): Promise<void> {
+    await this.auth.setLocale(principal.userId, body.locale);
   }
 
   private respond(response: Response, result: AuthResult): AuthSessionResponse {

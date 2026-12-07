@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowUp, History, ImagePlus, Plus, Sparkles, Square, X } from 'lucide-react';
 import { MAX_COPILOT_MESSAGE_LENGTH, MAX_FIELD_IMAGES } from '@marketpilot/contracts';
 import { Alert, Button, Skeleton, cn } from '@marketpilot/ui';
@@ -15,8 +16,6 @@ import { useCopilotStore } from './copilot-store';
 import { useCopilotChat } from './use-copilot-chat';
 import { ReferenceLimitError, useReferenceSlots, useSaveReferenceImages } from './use-reference-images';
 
-const SAVE_FAILED = 'The images could not be saved to your brand profile. Try again.';
-
 // The copilot only sees text, so it is told the images are now in the profile.
 function withImageNote(text: string, count: number): string {
   if (count === 0) return text;
@@ -25,29 +24,26 @@ function withImageNote(text: string, count: number): string {
   return own ? `${own}\n\n(${note})` : note;
 }
 
-const STARTERS = [
-  'What is missing in my business profile?',
-  'Who are my ideal customers?',
-  'What does my website say about delivery?',
-];
+const STARTERS = ['missing', 'customers', 'delivery'] as const;
 
 function EmptyState({ onPick }: { onPick(text: string): void }) {
+  const t = useTranslations('copilot.empty');
   return (
     <div className="flex flex-col gap-4 py-6">
       <div className="flex flex-col gap-1">
         <Sparkles className="size-5 text-accent" strokeWidth={1.5} aria-hidden="true" />
-        <p className="text-body text-ink">Ask anything about your business and your marketing.</p>
+        <p className="text-body text-ink">{t('intro')}</p>
       </div>
       <ul className="flex flex-col gap-2">
-        {STARTERS.map((text) => (
-          <li key={text}>
+        {STARTERS.map((key) => (
+          <li key={key}>
             <Button
               variant="secondary"
               size="sm"
               className="h-auto min-h-touch w-full justify-start py-2 text-left"
-              onClick={() => onPick(text)}
+              onClick={() => onPick(t(`starters.${key}`))}
             >
-              {text}
+              {t(`starters.${key}`)}
             </Button>
           </li>
         ))}
@@ -57,6 +53,7 @@ function EmptyState({ onPick }: { onPick(text: string): void }) {
 }
 
 export function CopilotPanel() {
+  const t = useTranslations('copilot.panel');
   const open = useCopilotStore((s) => s.open);
   const setOpen = useCopilotStore((s) => s.setOpen);
   const conversationId = useCopilotStore((s) => s.conversationId);
@@ -108,7 +105,13 @@ export function CopilotPanel() {
       try {
         await saveReferences.mutateAsync(images);
       } catch (error) {
-        setProblem(error instanceof ApiError || error instanceof ReferenceLimitError ? error.message : SAVE_FAILED);
+        setProblem(
+          error instanceof ReferenceLimitError
+            ? t('limitReached', { saved: error.saved, max: MAX_FIELD_IMAGES })
+            : error instanceof ApiError
+              ? error.message
+              : t('saveFailed'),
+        );
         return;
       }
     }
@@ -124,13 +127,13 @@ export function CopilotPanel() {
     const files = picked.filter((f) => !imageFileProblem(f)).slice(0, slotsLeft);
     setProblem(
       invalid ??
-        (picked.length > files.length ? `Your brand profile holds up to ${MAX_FIELD_IMAGES} reference images` : null),
+        (picked.length > files.length ? t('tooManyReferences', { max: MAX_FIELD_IMAGES }) : null),
     );
     if (files.length === 0) return;
     setUploading((n) => n + files.length);
     const results = await Promise.allSettled(files.map((file) => upload.mutateAsync(file)));
     const added = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-    if (added.length < files.length) setProblem('Some images could not be uploaded. Try again.');
+    if (added.length < files.length) setProblem(t('someFailed'));
     setAttached((current) => [...new Set([...current, ...added])]);
     setUploading((n) => n - files.length);
   };
@@ -164,7 +167,7 @@ export function CopilotPanel() {
       )}
       <aside
         id="copilot-panel"
-        aria-label="Copilot"
+        aria-label={t('aria')}
         onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
         className={cn(
           'fixed inset-x-0 bottom-0 z-50 flex h-sheet flex-col rounded-t-lg border-t border-line bg-surface shadow-3',
@@ -175,15 +178,15 @@ export function CopilotPanel() {
         <header className="flex h-topbar shrink-0 items-center justify-between gap-2 border-b border-line px-4">
           <h2 className="flex items-center gap-2 text-heading text-ink">
             <Sparkles className="size-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
-            Copilot
+            {t('title')}
           </h2>
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
               className="w-control-sm px-0"
-              aria-label="Recent chats"
-              title="Recent chats"
+              aria-label={t('recent')}
+              title={t('recent')}
               aria-pressed={showHistory}
               disabled={chat.streaming}
               onClick={() => setShowHistory((shown) => !shown)}
@@ -192,13 +195,13 @@ export function CopilotPanel() {
             </Button>
             <Button variant="ghost" size="sm" onClick={startNew} disabled={chat.turns.length === 0 && !chat.streaming}>
               <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              New chat
+              {t('newChat')}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               className="w-control-sm px-0"
-              aria-label="Close copilot"
+              aria-label={t('close')}
               onClick={() => setOpen(false)}
             >
               <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -226,14 +229,14 @@ export function CopilotPanel() {
               }}
             />
           ) : chat.loading ? (
-            <div className="flex flex-col gap-3" aria-label="Loading conversation">
+            <div className="flex flex-col gap-3" aria-label={t('loadingConversation')}>
               <Skeleton className="ml-auto h-control w-tile" />
               <Skeleton className="h-chart-sm w-full" />
             </div>
           ) : chat.loadError ? (
-            <Alert tone="danger" title="This conversation did not load">
+            <Alert tone="danger" title={t('loadFailedTitle')}>
               <Button variant="secondary" size="sm" className="mt-2" onClick={chat.retryLoad}>
-                Try again
+                {t('tryAgain')}
               </Button>
             </Alert>
           ) : chat.turns.length === 0 ? (
@@ -249,7 +252,7 @@ export function CopilotPanel() {
                 />
               ))}
               {chat.suggestions.length > 0 && !chat.streaming && (
-                <ul className="flex flex-wrap gap-2" aria-label="Suggested questions">
+                <ul className="flex flex-wrap gap-2" aria-label={t('suggested')}>
                   {chat.suggestions.map((text) => (
                     <li key={text}>
                       <Button
@@ -295,15 +298,15 @@ export function CopilotPanel() {
               type="button"
               variant="ghost"
               className="w-control px-0"
-              aria-label="Add reference images to your brand profile"
-              title={`Add reference images (JPG, PNG or WebP, up to ${MAX_IMAGE_MB} MB)`}
+              aria-label={t('addImages')}
+              title={t('addImagesTitle', { max: MAX_IMAGE_MB })}
               disabled={referenceSlots - attached.length - uploading <= 0 || saveReferences.isPending}
               onClick={() => fileRef.current?.click()}
             >
               <ImagePlus className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </Button>
             <label htmlFor="copilot-input" className="sr-only">
-              Message the copilot
+              {t('messageLabel')}
             </label>
             <textarea
               id="copilot-input"
@@ -313,7 +316,7 @@ export function CopilotPanel() {
               maxLength={MAX_COPILOT_MESSAGE_LENGTH}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onComposerKey}
-              placeholder={selectedImageId ? 'What should we change?' : 'Ask about your business...'}
+              placeholder={selectedImageId ? t('placeholderEdit') : t('placeholder')}
               className="min-h-touch flex-1 resize-none rounded-sm border border-line bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             {chat.streaming ? (
@@ -321,7 +324,7 @@ export function CopilotPanel() {
                 type="button"
                 variant="secondary"
                 className="w-control px-0"
-                aria-label="Stop"
+                aria-label={t('stop')}
                 onClick={chat.stop}
               >
                 <Square className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -330,7 +333,7 @@ export function CopilotPanel() {
               <Button
                 type="submit"
                 className="w-control px-0"
-                aria-label="Send"
+                aria-label={t('send')}
                 disabled={!canSend}
                 loading={saveReferences.isPending}
               >

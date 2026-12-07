@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Badge, cn } from '@marketpilot/ui';
 
 interface DashboardCardProps {
@@ -36,12 +37,13 @@ export function DashboardCard({ title, description, sample, action, className, c
 }
 
 export function SampleBadge({ onDark = false }: { onDark?: boolean }) {
+  const t = useTranslations('dashboard.sample');
   return (
     <Badge
-      title="Illustrative numbers until your channels are connected"
+      title={t('badgeTitle')}
       className={cn('font-semibold', onDark && 'bg-glass text-spot-ink')}
     >
-      Sample
+      {t('badge')}
     </Badge>
   );
 }

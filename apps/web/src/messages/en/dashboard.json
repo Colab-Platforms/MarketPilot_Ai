@@ -1,0 +1,175 @@
+{
+  "ranges": {
+    "7d": "7 days",
+    "30d": "30 days",
+    "90d": "90 days",
+    "label": "Time range"
+  },
+  "performance": {
+    "title": "How you're doing",
+    "period": "Last {days} days · {start} – {end}, compared with the {days} days before"
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "formats": {
+    "Reel": "Reel",
+    "Image": "Image",
+    "Carousel": "Carousel",
+    "Text": "Text"
+  },
+  "when": {
+    "today": "Today, {time}",
+    "tomorrow": "Tomorrow, {time}"
+  },
+  "sample": {
+    "badge": "Sample",
+    "badgeTitle": "Illustrative numbers until your channels are connected",
+    "noticeStrong": "These are sample numbers.",
+    "noticeRest": "Connect Instagram or Facebook and these tiles fill with your real reach, interactions and best times.",
+    "connect": "Connect a channel",
+    "u1Title": "Weekend offer: 20% off first visit",
+    "u2Title": "Meet the team behind the counter",
+    "u3Title": "3 tips to get the most from your visit",
+    "u4Title": "New arrivals this week",
+    "a1Title": "Festive season is here. Book early and skip the queue this week.",
+    "a1Caption": "Festive rush is almost here. Book your slot this week and walk straight in, no waiting. Link in bio.",
+    "a1Headline": "Book early, skip the queue",
+    "a2Title": "Behind the scenes: how we prepare every order by hand.",
+    "a2Caption": "Every order is checked and packed by hand. Here is a quick look at how we do it.",
+    "a2Headline": "Behind the scenes",
+    "a3Title": "Thank you for 1,000 happy customers this year.",
+    "a3Caption": "A thousand thank yous. Swipe to see what some of you told us this year.",
+    "a3Headline": "1,000 thank yous",
+    "t1Caption": "Before and after: a customer favourite",
+    "t2Caption": "Our Sunday special is back",
+    "t3Caption": "Answering your 5 most asked questions",
+    "t4Caption": "Store timings for the holiday week"
+  },
+  "hero": {
+    "waiting": "{waiting, plural, one {# draft needs} other {# drafts need}} your OK before {waiting, plural, one {it goes} other {they go}} out. {scheduled, plural, one {# post is} other {# posts are}} scheduled and will go out on their own.",
+    "allSet": "You're all set. All {scheduled, plural, one {# post} other {# posts}} for the next 7 days are scheduled and will go out on their own.",
+    "review": "Review {count, plural, one {# draft} other {# drafts}}",
+    "next7": "Your next 7 days",
+    "today": "Today",
+    "legendScheduled": "Scheduled",
+    "legendDraft": "Draft waiting for you",
+    "dayLabel": "{day}: {summary}",
+    "nothingPlanned": "nothing planned",
+    "postsScheduled": "{count, plural, one {# post scheduled} other {# posts scheduled}}",
+    "draftsWaiting": "{count, plural, one {# draft waiting} other {# drafts waiting}}"
+  },
+  "approvals": {
+    "title": "Needs your approval",
+    "waiting": "{count} waiting",
+    "subtitle": "Nothing goes out until you say yes.",
+    "next": "Next draft to approve: {title}",
+    "caption": "Caption",
+    "approve": "Approve",
+    "review": "Review",
+    "caughtUp": "All caught up",
+    "caughtUpHint": "Every draft is approved and scheduled.",
+    "alsoWaiting": "Also waiting",
+    "recentlyApproved": "Recently approved",
+    "approved": "Approved",
+    "scheduled": "Scheduled",
+    "undo": "Undo",
+    "undoAria": "Undo approval: {title}",
+    "approveAria": "Approve: {title}",
+    "previewAria": "{shape} {format} draft, {ratio}: {headline}",
+    "shapes": {
+      "portrait": "Portrait",
+      "square": "Square",
+      "landscape": "Landscape"
+    }
+  },
+  "upNext": {
+    "title": "Up next",
+    "description": "These go out on their own.",
+    "descriptionEmpty": "Scheduled posts will show here.",
+    "calendar": "Calendar",
+    "none": "Nothing scheduled yet",
+    "noneHint": "Connect a channel and approved drafts show up here.",
+    "today": "Today"
+  },
+  "brandProfile": {
+    "error": "We could not load your brand profile. Refresh to try again.",
+    "title": "Brand profile",
+    "complete": "complete",
+    "details": "{filled} of {total} details",
+    "count": "{filled} of {total}",
+    "chartAria": "Brand profile {percent} percent complete. {groups}.",
+    "nextStep": "Next best step",
+    "completeCta": "Complete profile",
+    "reviewCta": "Review profile"
+  },
+  "kpi": {
+    "label": "Key numbers",
+    "reach": {
+      "label": "People reached",
+      "hint": "Unique accounts that saw your posts"
+    },
+    "interactions": {
+      "label": "Interactions",
+      "hint": "Likes, comments, shares and saves"
+    },
+    "followers": {
+      "label": "New followers",
+      "hint": "Followers gained across channels"
+    },
+    "posts": {
+      "label": "Posts published",
+      "hint": "Across Instagram and Facebook"
+    },
+    "noChange": "No change",
+    "up": "Up {value}",
+    "down": "Down {value}",
+    "versus": "{words} versus the previous period"
+  },
+  "reach": {
+    "title": "People reached",
+    "description": "Unique accounts that saw your posts each day",
+    "report": "Full report",
+    "dailyAverage": "Daily average",
+    "bestDay": "Best day",
+    "on": "on {label}"
+  },
+  "bestDays": {
+    "title": "Best time to post",
+    "text": "Posts get {peak} interactions on average, {lift}% more than other days.",
+    "chartAria": "Interactions per post by weekday, highest on {day} at {peak}",
+    "days": {
+      "Mon": "Monday",
+      "Tue": "Tuesday",
+      "Wed": "Wednesday",
+      "Thu": "Thursday",
+      "Fri": "Friday",
+      "Sat": "Saturday",
+      "Sun": "Sunday"
+    },
+    "initials": {
+      "Mon": "M",
+      "Tue": "T",
+      "Wed": "W",
+      "Thu": "T",
+      "Fri": "F",
+      "Sat": "S",
+      "Sun": "S"
+    }
+  },
+  "topPosts": {
+    "title": "Top posts",
+    "description": "Ranked by people reached",
+    "all": "All posts",
+    "engaged": "engaged"
+  },
+  "channels": {
+    "title": "Where people find you",
+    "description": "Share of people reached, by channel",
+    "manage": "Manage",
+    "posts": "{count} posts",
+    "people": "{count} people"
+  }
+}

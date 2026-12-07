@@ -2,8 +2,10 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { Skeleton } from '@marketpilot/ui';
 import { useAuthStore } from '@/lib/auth-store';
+import { setLocaleCookie } from './language-setting';
 import { refreshSession } from '@/lib/session';
 
 interface AuthGateProps {
@@ -18,11 +20,20 @@ export function AuthGate({ mode, allowUnverified = false, children }: AuthGatePr
   const router = useRouter();
   const status = useAuthStore((state) => state.status);
   const emailVerified = useAuthStore((state) => state.context?.user.emailVerified ?? false);
+  const locale = useLocale();
+  const savedLocale = useAuthStore((state) => state.context?.user.locale);
   const mustVerify = mode === 'protected' && status === 'authenticated' && !emailVerified && !allowUnverified;
 
   useEffect(() => {
     if (status === 'unknown') void refreshSession();
   }, [status]);
+
+  // The account's language wins on a new device or after a sign-in elsewhere.
+  useEffect(() => {
+    if (mode !== 'protected' || !savedLocale || savedLocale === locale) return;
+    setLocaleCookie(savedLocale);
+    router.refresh();
+  }, [mode, savedLocale, locale, router]);
 
   useEffect(() => {
     if (mode === 'protected' && status === 'anonymous') router.replace('/login');

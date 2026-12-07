@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "workspace": "वर्कस्पेस",
+    "grow": "बढ़ाएँ",
+    "home": "होम",
+    "create": "बनाएँ",
+    "calendar": "कैलेंडर",
+    "library": "लाइब्रेरी",
+    "analytics": "एनालिटिक्स",
+    "brandProfile": "ब्रांड प्रोफ़ाइल",
+    "brandShort": "ब्रांड",
+    "settings": "सेटिंग्स",
+    "secondary": "अन्य",
+    "main": "मुख्य"
+  },
+  "topbar": {
+    "createPost": "पोस्ट बनाएँ",
+    "brandWorkspace": "ब्रांड वर्कस्पेस",
+    "yourWorkspace": "आपका वर्कस्पेस",
+    "switchThemeAria": "लाइट और डार्क थीम के बीच बदलें",
+    "switchTheme": "थीम बदलें"
+  },
+  "copilot": {
+    "ask": "कोपायलट से पूछें",
+    "askWithShortcut": "कोपायलट से पूछें (Ctrl+J)"
+  },
+  "credits": {
+    "left": "बचे हुए क्रेडिट",
+    "topUpCredits": "क्रेडिट टॉप अप करें",
+    "topUp": "टॉप अप",
+    "count": "{count} क्रेडिट"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "caughtUp": "आप पूरी तरह अपडेट हैं",
+    "hint": "मंज़ूरियाँ, पोस्ट के नतीजे और सुझाव यहाँ दिखेंगे।"
+  },
+  "userMenu": {
+    "account": "अकाउंट",
+    "open": "अकाउंट मेन्यू खोलें",
+    "yourProfile": "आपकी प्रोफ़ाइल",
+    "brandProfile": "ब्रांड प्रोफ़ाइल",
+    "billing": "बिलिंग और क्रेडिट",
+    "settings": "सेटिंग्स",
+    "signOut": "साइन आउट"
+  }
+}

@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import type { Asset } from '@marketpilot/contracts';
 import { Alert, Button, Dialog } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
-import { assetLabel } from './asset-tile';
+import { useAssetLabel } from './asset-tile';
 import { FeedbackBar } from './feedback-bar';
-import { formatBytes, formatDate, formatDuration } from './format';
+import { formatBytes, formatDuration, useFormatDate } from './format';
 import { useDeleteAsset } from './library-api';
 
 interface AssetPreviewProps {
@@ -17,19 +18,10 @@ interface AssetPreviewProps {
   onClose: () => void;
 }
 
-function details(asset: Asset): [string, string][] {
-  const rows: [string, string | null][] = [
-    ['Source', asset.source === 'generated' ? 'Made with AI' : 'Uploaded'],
-    ['Type', asset.kind === 'video' ? 'Video' : 'Image'],
-    ['Size', asset.width && asset.height ? `${asset.width} × ${asset.height}` : null],
-    ['Length', asset.durationSeconds !== null ? formatDuration(asset.durationSeconds) : null],
-    ['File size', asset.bytes !== null ? formatBytes(asset.bytes) : null],
-    ['Added', formatDate(asset.createdAt)],
-  ];
-  return rows.flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : []));
-}
-
 export function AssetPreview({ asset, canManage, onClose }: AssetPreviewProps) {
+  const t = useTranslations('library.preview');
+  const assetLabel = useAssetLabel();
+  const formatDate = useFormatDate();
   const remove = useDeleteAsset();
   const [confirming, setConfirming] = useState(false);
 
@@ -39,12 +31,24 @@ export function AssetPreview({ asset, canManage, onClose }: AssetPreviewProps) {
     onClose();
   };
 
+  function details(item: Asset): [string, string][] {
+    const rows: [string, string | null][] = [
+      [t('source'), item.source === 'generated' ? t('madeWithAi') : t('uploaded')],
+      [t('type'), item.kind === 'video' ? t('video') : t('image')],
+      [t('size'), item.width && item.height ? `${item.width} × ${item.height}` : null],
+      [t('length'), item.durationSeconds !== null ? formatDuration(item.durationSeconds) : null],
+      [t('fileSize'), item.bytes !== null ? formatBytes(item.bytes) : null],
+      [t('added'), formatDate(item.createdAt)],
+    ];
+    return rows.flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : []));
+  }
+
   return (
     <Dialog
       open={asset !== null}
       onOpenChange={(open) => (open ? undefined : close())}
       title={asset ? assetLabel(asset) : ''}
-      description={asset?.source === 'generated' ? 'AI draft. Check it before you post it.' : undefined}
+      description={asset?.source === 'generated' ? t('aiNote') : undefined}
     >
       {asset ? (
         <div className="flex flex-col gap-4">
@@ -85,23 +89,23 @@ export function AssetPreview({ asset, canManage, onClose }: AssetPreviewProps) {
 
           {remove.isError ? (
             <Alert tone="danger">
-              {remove.error instanceof ApiError ? remove.error.message : 'We could not remove this file. Try again.'}
+              {remove.error instanceof ApiError ? remove.error.message : t('removeFailed')}
             </Alert>
           ) : null}
 
           {confirming ? (
             <div className="flex flex-col gap-3 rounded-md border border-line p-3 md:flex-row md:items-center md:justify-between">
-              <p className="text-body">Remove this file from your library?</p>
+              <p className="text-body">{t('confirm')}</p>
               <div className="flex gap-2">
                 <Button variant="secondary" onClick={() => setConfirming(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button
                   variant="danger"
                   loading={remove.isPending}
                   onClick={() => remove.mutate(asset.id, { onSuccess: close })}
                 >
-                  Remove
+                  {t('remove')}
                 </Button>
               </div>
             </div>
@@ -110,14 +114,14 @@ export function AssetPreview({ asset, canManage, onClose }: AssetPreviewProps) {
               <Button asChild variant="secondary">
                 <a href={asset.url} target="_blank" rel="noreferrer">
                   <ExternalLink className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                  Open full size
-                  <span className="sr-only">(opens in a new tab)</span>
+                  {t('openFull')}
+                  <span className="sr-only">{t('newTab')}</span>
                 </a>
               </Button>
               {canManage ? (
                 <Button variant="ghost" onClick={() => setConfirming(true)}>
                   <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                  Remove from library
+                  {t('removeFromLibrary')}
                 </Button>
               ) : null}
             </div>

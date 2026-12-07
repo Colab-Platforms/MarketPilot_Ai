@@ -1,0 +1,244 @@
+{
+  "page": {
+    "loading": "Loading your brand profile",
+    "loadErrorTitle": "We could not load your brand profile",
+    "loadErrorBody": "Check your connection and try again.",
+    "tryAgain": "Try again",
+    "ring": "Brand profile {percent}% complete: {filled} of {total} details filled in",
+    "title": "Brand profile",
+    "summary": "{filled} of {total} details filled. The more we know, the more your posts sound like you."
+  },
+  "sections": {
+    "basics": {
+      "title": "Basic business profile",
+      "description": "Who you are, where you operate and how to reach you."
+    },
+    "products": {
+      "title": "Products and services",
+      "description": "What you sell. Your catalogue is read from your website."
+    },
+    "audience": {
+      "title": "Customers and audience",
+      "description": "Who you want to reach and what they care about."
+    },
+    "brand": {
+      "title": "Brand identity",
+      "description": "How your brand looks and sounds, so everything we make feels like you."
+    },
+    "goals": {
+      "title": "Marketing goals",
+      "description": "What you want from marketing, and what you can spend."
+    },
+    "social": {
+      "title": "Social media presence",
+      "description": "Your profiles. Connecting an account to publish is a separate step."
+    },
+    "competitors": {
+      "title": "Competitors",
+      "description": "Optional. Who you compete with and how you differ."
+    },
+    "content": {
+      "title": "Content preferences",
+      "description": "The kinds of posts, videos and language you prefer."
+    },
+    "sales": {
+      "title": "Sales and customer journey",
+      "description": "How customers buy, pay and get help."
+    },
+    "offers": {
+      "title": "Offers and campaigns",
+      "description": "Promotions, launches and campaign plans."
+    },
+    "reputation": {
+      "title": "Online reputation",
+      "description": "What customers say about you."
+    },
+    "specific": {
+      "title": "Specific to your business",
+      "description": "Questions that depend on your kind of business."
+    }
+  },
+  "groups": {
+    "about": "About your business",
+    "marketing": "Your marketing",
+    "selling": "Selling and trust",
+    "other": "Other"
+  },
+  "nav": {
+    "aria": "Profile sections",
+    "off": "Off",
+    "spokenOff": "turned off",
+    "spokenComplete": "complete",
+    "spokenFilled": "{filled} of {total} filled",
+    "groupCount": "{filled} of {total}"
+  },
+  "section": {
+    "position": "Section {position} of {count}",
+    "useInPosts": "Use in posts",
+    "on": "On. We use these details in posts.",
+    "off": "Off. Not counted in your profile.",
+    "toggleError": "Could not change this. Try again.",
+    "filled": "{filled} of {total} filled",
+    "show": "Show",
+    "all": "All",
+    "missing": "Missing",
+    "skippedNote": "This section is off, so it does not count toward your profile and we leave it out of posts. Turn it back on any time.",
+    "nothingMissing": "Nothing missing here. Every detail in this section is filled.",
+    "readOnly": "Only owners, admins and managers can change the brand profile."
+  },
+  "next": {
+    "label": "Next best step · {count, plural, one {# detail} other {# details}} left to add",
+    "title": "Add your {label}",
+    "fallback": "{section}: {description}",
+    "skip": "Skip for now",
+    "add": "Add it"
+  },
+  "field": {
+    "sources": {
+      "owner": "Added by you",
+      "website": "From your website",
+      "ai": "Suggested by AI",
+      "connected": "From your connected account",
+      "derived": "Worked out from your other details"
+    },
+    "saved": "Saved",
+    "save": "Save",
+    "uploading": "Uploading",
+    "cancel": "Cancel",
+    "add": "Add",
+    "edit": "Edit",
+    "addAria": "Add {label}",
+    "editAria": "Edit {label}",
+    "error": "Something went wrong. Try again."
+  },
+  "value": {
+    "needsConnection": "Appears here once you connect your accounts.",
+    "notAdded": "Not added yet",
+    "yes": "Yes",
+    "no": "No",
+    "logoAlt": "Your logo"
+  },
+  "input": {
+    "commas": "Separate items with commas.",
+    "notSet": "Not set",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "logo": {
+    "alt": "Your logo",
+    "upload": "Upload logo",
+    "uploadNew": "Upload a new logo",
+    "remove": "Remove",
+    "hint": "JPG, PNG or WebP, up to {max} MB.",
+    "paste": "Or paste a link to your logo",
+    "uploading": "Uploading your logo",
+    "uploadFailed": "Your logo could not be uploaded. Try again."
+  },
+  "scan": {
+    "logoAlt": "Your logo",
+    "titleHost": "Your website: {host}",
+    "titleNone": "Fill in your profile from your website",
+    "understanding": "Understanding your business. Our AI is drafting your profile from what we read.",
+    "progress": "Read {fetched} of {discovered} pages",
+    "opening": "Opening your website",
+    "again": "Read it again any time to pick up new products or details. Nothing changes until you approve it.",
+    "addPrompt": "Add your website and we will find your details, products and social profiles for you.",
+    "readAgain": "Read again",
+    "read": "Read my website",
+    "addWebsite": "Add my website",
+    "checkError": "We could not check your website scan. Refresh to try again.",
+    "startError": "We could not start reading your website.",
+    "aiStillShown": "{message} What we found from your website is still shown below.",
+    "nothingFound": "We could not find details to add.",
+    "found": "{count, plural, one {We found # thing to review} other {We found # things to review}}",
+    "foundHelp": "Edit what is close and turn off what is wrong. Only what you keep is added to your profile.",
+    "notNow": "Not now",
+    "addToProfile": "Add to my profile",
+    "applied": "Added to your profile. You can edit any of it below.",
+    "error": "Something went wrong. Try again."
+  },
+  "catalogue": {
+    "loading": "Loading",
+    "products": "Products",
+    "services": "Services",
+    "searchProducts": "Search products",
+    "addProduct": "Add product",
+    "addService": "Add service",
+    "addServiceCta": "Add a service",
+    "editProductTitle": "Edit product",
+    "addProductTitle": "Add a product",
+    "addProductHelp": "A name is enough to start. A photo and price make better posts.",
+    "editServiceTitle": "Edit service",
+    "addServiceTitle": "Add a service",
+    "addServiceHelp": "Appointments, consultations, tests or anything else you offer.",
+    "productsLoadError": "We could not load your products.",
+    "servicesLoadError": "We could not load your services.",
+    "tryAgain": "Try again",
+    "noProducts": "No products yet. Add them here, or read your website from the top of this page and approve what we find.",
+    "noMatch": "No products match “{query}”.",
+    "showFewer": "Show fewer products",
+    "showAll": "Show all {count} products",
+    "starHint": "Star your best sellers. We feature them more often in posts.",
+    "noServices": "None yet. If you offer appointments, consultations or tests, add them so we can promote them too.",
+    "removeProductFail": "We could not remove that product. Try again.",
+    "removeServiceFail": "We could not remove that service. Try again.",
+    "starFail": "We could not update the star. Try again.",
+    "thisProduct": "this product",
+    "thisService": "this service",
+    "card": {
+      "noPrice": "No price",
+      "minutes": "{count} min",
+      "owner": "Added by you",
+      "website": "From website",
+      "bestSeller": "Best seller",
+      "unstar": "{name} is a best seller. Remove the star",
+      "star": "Star {name} as a best seller",
+      "edit": "Edit",
+      "editAria": "Edit {name}"
+    },
+    "remove": {
+      "ask": "Remove {name}?",
+      "confirm": "Remove",
+      "keep": "Keep",
+      "button": "Remove {name}"
+    }
+  },
+  "productForm": {
+    "enterName": "Enter a name",
+    "enterPrice": "Enter a price, like 1499",
+    "name": "Name",
+    "category": "Category",
+    "price": "Price (rupees)",
+    "availability": "Availability",
+    "link": "Link to the product",
+    "description": "Description",
+    "images": "Images",
+    "main": "Main",
+    "popular": "One of our most popular products",
+    "cancel": "Cancel",
+    "uploading": "Uploading images",
+    "save": "Save product",
+    "add": "Add product",
+    "availabilities": {
+      "in_stock": "In stock",
+      "out_of_stock": "Out of stock",
+      "preorder": "Pre-order",
+      "unknown": "Availability not set"
+    }
+  },
+  "serviceForm": {
+    "enterName": "Enter a name",
+    "enterPrice": "Enter a price, like 1499",
+    "wholeMinutes": "Enter whole minutes",
+    "name": "Name",
+    "price": "Price (rupees)",
+    "duration": "How long it takes (minutes)",
+    "description": "Description",
+    "benefits": "Benefits (one per line)",
+    "booking": "How to book",
+    "popular": "One of our most popular services",
+    "cancel": "Cancel",
+    "save": "Save service",
+    "add": "Add service"
+  }
+}

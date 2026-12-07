@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@marketpilot/ui';
 import { env } from '@/lib/env';
 
@@ -14,9 +15,10 @@ function GoogleMark() {
 }
 
 export function GoogleButton({ label, className }: { label: string; className?: string }) {
+  const locale = useLocale();
   return (
     <Button asChild variant="secondary" size="lg" className={`border-line-strong ${className ?? ''}`}>
-      <a href={`${env.apiUrl}/auth/google/start`}>
+      <a href={`${env.apiUrl}/auth/google/start?locale=${locale}`}>
         <GoogleMark />
         {label}
       </a>
@@ -25,18 +27,16 @@ export function GoogleButton({ label, className }: { label: string; className?: 
 }
 
 export function OrDivider() {
+  const t = useTranslations('auth');
   return (
-    <div className="flex items-center gap-3 text-ink-tertiary" role="separator" aria-label="or">
+    <div className="flex items-center gap-3 text-ink-tertiary" role="separator" aria-label={t('or')}>
       <span className="h-px flex-1 bg-line" />
-      <span className="text-body">or</span>
+      <span className="text-body">{t('or')}</span>
       <span className="h-px flex-1 bg-line" />
     </div>
   );
 }
 
-export const GOOGLE_ERRORS: Record<string, string> = {
-  cancelled: 'Google sign-in was cancelled. You can try again or use your email.',
-  unverified: 'Your Google email address is not verified, so we cannot use it to sign you in.',
-  unavailable: 'Google sign-in is not available right now. Use your email and password instead.',
-  failed: 'Google sign-in did not work. Try again or use your email.',
-};
+export const GOOGLE_ERROR_KEYS = ['cancelled', 'unverified', 'unavailable', 'failed'] as const;
+export type GoogleErrorKey = (typeof GOOGLE_ERROR_KEYS)[number];
+export const isGoogleError = (value: string): value is GoogleErrorKey => (GOOGLE_ERROR_KEYS as readonly string[]).includes(value);

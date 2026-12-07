@@ -1,6 +1,7 @@
 'use client';
 
 import { Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@marketpilot/ui';
 import { useCopilotStore } from './copilot-store';
 
@@ -11,6 +12,7 @@ interface EditInCopilotButtonProps {
 }
 
 export function EditInCopilotButton({ imageId, url, label }: EditInCopilotButtonProps) {
+  const t = useTranslations('copilot.images');
   const editImage = useCopilotStore((s) => s.editImage);
   return (
     <Button
@@ -20,7 +22,7 @@ export function EditInCopilotButton({ imageId, url, label }: EditInCopilotButton
       onClick={() => editImage({ id: imageId, url, label })}
     >
       <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
-      Edit in copilot
+      {t('editInCopilot')}
     </Button>
   );
 }

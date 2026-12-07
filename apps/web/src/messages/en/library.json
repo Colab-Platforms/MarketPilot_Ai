@@ -1,0 +1,83 @@
+{
+  "page": {
+    "title": "Library",
+    "description": "Your uploads and generated assets in one place.",
+    "upload": "Upload files",
+    "files": "Files",
+    "fileType": "File type",
+    "source": "Source",
+    "kind": { "all": "All", "image": "Images", "video": "Videos" },
+    "sources": { "all": "All sources", "upload": "Uploaded", "generated": "Made with AI" },
+    "loading": "Loading your library",
+    "notSetUp": "Uploading is not set up for this workspace yet.",
+    "loadError": "We could not load your library.",
+    "tryAgain": "Try again",
+    "noMatch": "Nothing here matches these filters.",
+    "showAll": "Show everything",
+    "emptyUpload": "Upload photos and videos, or drop them here.",
+    "emptyLinked": "Images you make on the <link>Create page</link> appear here too.",
+    "libraryFiles": "Library files",
+    "showMore": "Show more"
+  },
+  "uploads": {
+    "list": "Uploads",
+    "dismiss": "Dismiss the error for {name}",
+    "uploading": "Uploading {name}",
+    "tooMany": "Only the first {max} files were added. Upload the rest next.",
+    "failed": "We could not upload {name}. Try again.",
+    "badType": "{name} is not a JPG, PNG, WebP, MP4, MOV or WebM file",
+    "tooBig": "{name} is over {mb} MB"
+  },
+  "asset": {
+    "generated": "Image made with AI",
+    "uploadedVideo": "Uploaded video",
+    "uploadedImage": "Uploaded image",
+    "open": "Open {name}",
+    "aiDraft": "AI draft",
+    "video": "Video",
+    "styleReference": "Style reference",
+    "liked": "You liked this",
+    "disliked": "You disliked this"
+  },
+  "preview": {
+    "aiNote": "AI draft. Check it before you post it.",
+    "source": "Source",
+    "madeWithAi": "Made with AI",
+    "uploaded": "Uploaded",
+    "type": "Type",
+    "image": "Image",
+    "video": "Video",
+    "size": "Size",
+    "length": "Length",
+    "fileSize": "File size",
+    "added": "Added",
+    "removeFailed": "We could not remove this file. Try again.",
+    "confirm": "Remove this file from your library?",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "openFull": "Open full size",
+    "newTab": "(opens in a new tab)",
+    "removeFromLibrary": "Remove from library"
+  },
+  "feedback": {
+    "likeThis": "Like this image",
+    "dislikeThis": "Dislike this image",
+    "like": "Like",
+    "dislike": "Dislike",
+    "useStyle": "Use as style reference for new images",
+    "styleTitle": "New images follow the look of your style references",
+    "styleOn": "Style reference",
+    "styleOff": "Use as style reference",
+    "whatWrong": "What was wrong? (optional)",
+    "reasons": "Reasons",
+    "saveFailed": "We could not save that. Try again.",
+    "reason": {
+      "text_wrong": "Text is wrong",
+      "product_wrong": "Product looks wrong",
+      "logo_wrong": "Logo is wrong",
+      "too_busy": "Too busy",
+      "too_plain": "Too plain",
+      "not_my_style": "Not my style"
+    }
+  }
+}

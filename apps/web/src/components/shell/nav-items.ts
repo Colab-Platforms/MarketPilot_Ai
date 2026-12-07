@@ -9,34 +9,37 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+export type NavLabel = 'home' | 'create' | 'calendar' | 'library' | 'analytics' | 'brandProfile' | 'settings';
+
 export interface NavItem {
-  label: string;
+  // Keys under `shell.nav`.
+  label: NavLabel;
   // A shorter label for the narrow mobile bar.
-  shortLabel?: string;
+  shortLabel?: 'brandShort';
   href: string;
   icon: LucideIcon;
 }
 
 export interface NavGroup {
-  label: string;
+  label: 'workspace' | 'grow';
   items: NavItem[];
 }
 
 export const navGroups: NavGroup[] = [
   {
-    label: 'Workspace',
+    label: 'workspace',
     items: [
-      { label: 'Home', href: '/home', icon: House },
-      { label: 'Create', href: '/create', icon: Sparkles },
-      { label: 'Calendar', href: '/calendar', icon: CalendarDays },
-      { label: 'Library', href: '/library', icon: FolderOpen },
+      { label: 'home', href: '/home', icon: House },
+      { label: 'create', href: '/create', icon: Sparkles },
+      { label: 'calendar', href: '/calendar', icon: CalendarDays },
+      { label: 'library', href: '/library', icon: FolderOpen },
     ],
   },
   {
-    label: 'Grow',
+    label: 'grow',
     items: [
-      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { label: 'Brand profile', shortLabel: 'Brand', href: '/brand', icon: IdCard },
+      { label: 'analytics', href: '/analytics', icon: BarChart3 },
+      { label: 'brandProfile', shortLabel: 'brandShort', href: '/brand', icon: IdCard },
     ],
   },
 ];
@@ -44,7 +47,7 @@ export const navGroups: NavGroup[] = [
 // The phone tab bar fits five. Brand profile stays reachable from the account menu and Home.
 export const mobileNav: NavItem[] = navGroups.flatMap((group) => group.items).filter((item) => item.href !== '/brand');
 
-export const secondaryNav: NavItem[] = [{ label: 'Settings', href: '/settings', icon: Settings }];
+export const secondaryNav: NavItem[] = [{ label: 'settings', href: '/settings', icon: Settings }];
 
 export function isNavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);

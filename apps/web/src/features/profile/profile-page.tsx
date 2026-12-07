@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Alert, Button, ProgressRing, Skeleton } from '@marketpilot/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { Catalogue } from './catalogue';
@@ -19,9 +20,10 @@ const SECTIONS_WITH_EDITOR = new Set(['products', 'competitors', 'content']);
 const GROUP_ORDER: string[] = SECTION_GROUPS.flatMap((g) => [...g.sections]);
 
 function ProfileSkeleton() {
+  const t = useTranslations('brand.page');
   return (
     <div className="flex flex-col gap-6" role="status" aria-live="polite">
-      <span className="sr-only">Loading your brand profile</span>
+      <span className="sr-only">{t('loading')}</span>
       <Skeleton className="h-chart-sm w-full" />
       <Skeleton className="h-control w-full" />
       <Skeleton className="h-tile w-full" />
@@ -30,6 +32,7 @@ function ProfileSkeleton() {
 }
 
 export function ProfilePage() {
+  const t = useTranslations('brand.page');
   const query = useProfile();
   const role = useAuthStore((state) => state.context?.role);
   const canEdit = role ? EDIT_ROLES.has(role) : false;
@@ -54,11 +57,11 @@ export function ProfilePage() {
   if (query.isError || !profile) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <Alert tone="danger" title="We could not load your brand profile">
-          Check your connection and try again.
+        <Alert tone="danger" title={t('loadErrorTitle')}>
+          {t('loadErrorBody')}
         </Alert>
         <Button variant="secondary" onClick={() => void query.refetch()}>
-          Try again
+          {t('tryAgain')}
         </Button>
       </div>
     );
@@ -87,12 +90,12 @@ export function ProfilePage() {
             <ProgressRing
               className="size-16 shrink-0"
               percent={percent}
-              label={`Brand profile ${percent}% complete: ${filled} of ${total} details filled in`}
+              label={t('ring', { percent, filled, total })}
             />
             <span className="flex min-w-0 flex-col gap-1">
-              <h1 className="font-display text-display font-bold">Brand profile</h1>
+              <h1 className="font-display text-display font-bold">{t('title')}</h1>
               <span className="text-body text-ink-secondary">
-                {filled} of {total} details filled. The more we know, the more your posts sound like you.
+                {t('summary', { filled, total })}
               </span>
             </span>
           </>

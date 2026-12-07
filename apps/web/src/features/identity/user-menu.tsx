@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, CreditCard, IdCard, LogOut, Moon, Settings, UserRound } from 'lucide-react';
 import {
@@ -20,19 +21,22 @@ import { signOut } from '@/lib/session';
 import { toggleTheme } from '@/lib/theme';
 
 const LINKS = [
-  { label: 'Your profile', href: '/settings#profile', icon: UserRound },
-  { label: 'Brand profile', href: '/brand', icon: IdCard },
-  { label: 'Billing and credits', href: '/settings#billing', icon: CreditCard },
-  { label: 'Settings', href: '/settings', icon: Settings },
+  { label: 'yourProfile', href: '/settings#profile', icon: UserRound },
+  { label: 'brandProfile', href: '/brand', icon: IdCard },
+  { label: 'billing', href: '/settings#billing', icon: CreditCard },
+  { label: 'settings', href: '/settings', icon: Settings },
 ] as const;
 
 const iconProps = { className: 'size-4', strokeWidth: 1.5, 'aria-hidden': true } as const;
 
 export function UserMenu() {
+  const t = useTranslations('shell.userMenu');
+  const tTheme = useTranslations('shell.topbar');
+  const tRoles = useTranslations('common.roles');
   const router = useRouter();
   const queryClient = useQueryClient();
   const context = useAuthStore((state) => state.context);
-  const name = context?.user.name ?? 'Account';
+  const name = context?.user.name ?? t('account');
 
   async function onSignOut() {
     await signOut();
@@ -43,7 +47,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Open account menu"
+        aria-label={t('open')}
         className="flex items-center gap-1 rounded-full p-0.5 transition-colors duration-fast ease-standard hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface data-[state=open]:bg-subtle md:pr-2"
       >
         <Avatar name={name} />
@@ -60,9 +64,7 @@ export function UserMenu() {
         {context ? (
           <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-sm bg-subtle px-3 py-2">
             <span className="truncate text-caption text-ink-secondary">{context.workspace.name}</span>
-            <Badge tone="accent" className="capitalize">
-              {context.role}
-            </Badge>
+            <Badge tone="accent">{tRoles(context.role)}</Badge>
           </div>
         ) : null}
         <DropdownMenuSeparator />
@@ -71,19 +73,19 @@ export function UserMenu() {
             <DropdownMenuItem key={href} asChild>
               <Link href={href}>
                 <Icon {...iconProps} />
-                {label}
+                {t(label)}
               </Link>
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onSelect={toggleTheme}>
             <Moon {...iconProps} />
-            Switch theme
+            {tTheme('switchTheme')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem tone="danger" onSelect={() => void onSignOut()}>
           <LogOut {...iconProps} />
-          Sign out
+          {t('signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

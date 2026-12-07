@@ -1,19 +1,18 @@
 import { CircleCheck, Lightbulb } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ReelStatus } from '@marketpilot/contracts';
 import { Badge, Spinner } from '@marketpilot/ui';
 
-const WORKING: Partial<Record<ReelStatus, string>> = {
-  ideating: 'Finding ideas',
-  storyboarding: 'Writing storyboard',
-};
+const WORKING = { ideating: 'ideating', storyboarding: 'storyboarding' } as const;
 
 export function ReelStatusChip({ status }: { status: ReelStatus }) {
-  const working = WORKING[status];
+  const t = useTranslations('reels.status');
+  const working = status === 'ideating' || status === 'storyboarding' ? WORKING[status] : null;
   if (working) {
     return (
       <Badge tone="info">
         <Spinner className="size-3" />
-        {working}
+        {t(working)}
       </Badge>
     );
   }
@@ -21,14 +20,14 @@ export function ReelStatusChip({ status }: { status: ReelStatus }) {
     return (
       <Badge tone="success">
         <CircleCheck className="size-3" strokeWidth={1.5} aria-hidden="true" />
-        Storyboard ready
+        {t('storyboardReady')}
       </Badge>
     );
   }
   return (
     <Badge tone="accent">
       <Lightbulb className="size-3" strokeWidth={1.5} aria-hidden="true" />
-      Pick an idea
+      {t('pickIdea')}
     </Badge>
   );
 }

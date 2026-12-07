@@ -3,13 +3,17 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Play } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { POST_MEDIA_MAX } from '@marketpilot/contracts';
 import { Alert, Button, Input, SegmentedControl, Skeleton, cn } from '@marketpilot/ui';
 import { useAssets } from '@/features/library/library-api';
-import { MediaThumb, mediaSummary } from './post-display';
+import { MediaThumb } from './post-display';
+import { usePostText } from './post-text';
 
 // Order of picking is the order in a carousel. A video always stands alone.
 export function MediaPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+  const t = useTranslations('calendar');
+  const text = usePostText();
   const assets = useAssets({ kind: null, source: null });
   const [query, setQuery] = useState('');
   const [limitHit, setLimitHit] = useState(false);
@@ -23,15 +27,17 @@ export function MediaPicker({ value, onChange }: { value: string[]; onChange: (i
   const countOf = (kind: 'image' | 'video') => all.filter((asset) => (asset.kind === 'video') === (kind === 'video')).length;
 
   if (assets.isPending) return <Skeleton className="h-thumb w-full" />;
-  if (assets.isError) return <Alert tone="danger">We could not load your library.</Alert>;
+  if (assets.isError) return <Alert tone="danger">{t('picker.loadError')}</Alert>;
   if (all.length === 0) {
     return (
       <p className="text-body text-ink-secondary">
-        Your library is empty.{' '}
-        <Link href="/create" className="text-accent underline underline-offset-2">
-          Make something first
-        </Link>
-        .
+        {t.rich('picker.empty', {
+          link: (chunks) => (
+            <Link href="/create" className="text-accent underline underline-offset-2">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     );
   }
@@ -48,20 +54,20 @@ export function MediaPicker({ value, onChange }: { value: string[]; onChange: (i
     <div className="flex flex-col gap-2">
       <p className="text-caption text-ink-secondary" aria-live="polite">
         {limitHit
-          ? `A carousel holds up to ${POST_MEDIA_MAX} images. Unpick one to add another.`
-          : mediaSummary(value.map((id) => all.find((asset) => asset.id === id)?.kind), POST_MEDIA_MAX)}
+          ? t('picker.limit', { max: POST_MEDIA_MAX })
+          : text.mediaSummary(value.map((id) => all.find((asset) => asset.id === id)?.kind), POST_MEDIA_MAX)}
       </p>
       <SegmentedControl
-        label="File type"
+        label={t('picker.fileType')}
         value={tab === 'video' ? 'video' : 'image'}
         onChange={setTab}
         options={[
-          { value: 'image', label: `Images ${countOf('image')}` },
-          { value: 'video', label: `Videos ${countOf('video')}` },
+          { value: 'image', label: t('picker.images', { count: countOf('image') }) },
+          { value: 'video', label: t('picker.videos', { count: countOf('video') }) },
         ]}
       />
-      <Input type="search" aria-label="Search your files" placeholder="Search your files" value={query} onChange={(event) => setQuery(event.target.value)} />
-      {items.length === 0 ? <p className="text-body text-ink-secondary">No files match that search.</p> : null}
+      <Input type="search" aria-label={t('picker.search')} placeholder={t('picker.search')} value={query} onChange={(event) => setQuery(event.target.value)} />
+      {items.length === 0 ? <p className="text-body text-ink-secondary">{t('picker.noMatch')}</p> : null}
       <ul className="grid grid-cols-3 gap-2 md:grid-cols-5">
         {items.map((asset) => {
           const position = value.indexOf(asset.id);
@@ -70,7 +76,7 @@ export function MediaPicker({ value, onChange }: { value: string[]; onChange: (i
               <button
                 type="button"
                 aria-pressed={position >= 0}
-                aria-label={asset.name ?? (asset.kind === 'video' ? 'Video' : 'Image')}
+                aria-label={asset.name ?? t(`kind.${asset.kind}`)}
                 onClick={() => toggle(asset.id)}
                 className={cn(
                   'relative block aspect-square w-full overflow-hidden rounded-md border border-line bg-muted',
@@ -96,7 +102,7 @@ export function MediaPicker({ value, onChange }: { value: string[]; onChange: (i
       </ul>
       {assets.hasNextPage ? (
         <Button variant="ghost" size="sm" loading={assets.isFetchingNextPage} onClick={() => void assets.fetchNextPage()}>
-          Show more files
+          {t('picker.more')}
         </Button>
       ) : null}
     </div>

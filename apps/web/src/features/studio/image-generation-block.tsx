@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ImageGenerationBlock } from '@marketpilot/contracts';
 import { Badge, Skeleton, cn } from '@marketpilot/ui';
 import { EditInCopilotButton } from '@/features/copilot/edit-in-copilot-button';
@@ -12,35 +13,37 @@ import { isActive, useImageGeneration } from './studio-api';
 
 // Images the copilot started, followed live from the studio API.
 export function ImageGenerationBlockView({ block }: { block: ImageGenerationBlock }) {
+  const t = useTranslations('create.block');
+  const tr = useTranslations('create.results');
   const query = useImageGeneration(block.generationId);
   const aspect = ASPECT[block.format];
   const generation = query.data;
 
   return (
     <section
-      aria-label="Images"
+      aria-label={t('label')}
       className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-label text-ink">Images</span>
+        <span className="text-label text-ink">{t('label')}</span>
         {generation ? <StatusChip generation={generation} /> : null}
       </div>
 
       {query.isError ? (
         <p className="text-caption text-ink-secondary">
-          We could not check on these images.{' '}
+          {t('checkError')}{' '}
           <button
             type="button"
             className="underline underline-offset-2"
             onClick={() => void query.refetch()}
           >
-            Try again
+            {t('tryAgain')}
           </button>
         </p>
       ) : !generation || isActive(generation) ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span className="text-caption text-ink-secondary">
-            Creating your images. This usually takes under a minute.
+            {t('creating')}
           </span>
           <div className="grid grid-cols-2 gap-2">
             {Array.from({ length: block.variants }, (_, i) => (
@@ -51,7 +54,7 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
       ) : (
         <>
           {generation.images.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-2" aria-label="Generated images">
+            <ul className="grid grid-cols-2 gap-2" aria-label={tr('generated')}>
               {generation.images.map((image, i) => (
                 <li key={image.id} className="flex flex-col gap-1">
                   <a
@@ -65,13 +68,13 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
                   >
                     <Image
                       src={image.url}
-                      alt={`Option ${i + 1}: ${generation.brief}`}
+                      alt={tr('option', { n: i + 1, brief: generation.brief })}
                       fill
                       unoptimized
                       className="object-cover"
                     />
-                    <Badge className="absolute left-1 top-1">AI draft</Badge>
-                    <span className="sr-only">(opens full size in a new tab)</span>
+                    <Badge className="absolute left-1 top-1">{tr('aiDraft')}</Badge>
+                    <span className="sr-only">{t('openFull')}</span>
                   </a>
                   <EditInCopilotButton imageId={image.id} url={image.url} label={generation.brief} />
                   {image.assetId ? (
@@ -97,7 +100,7 @@ export function ImageGenerationBlockView({ block }: { block: ImageGenerationBloc
         href="/create"
         className="inline-flex min-h-touch items-center gap-1 self-start text-caption text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:min-h-0"
       >
-        See all on the Create page
+        {t('seeAll')}
         <ArrowRight className="size-3" strokeWidth={1.5} aria-hidden="true" />
       </Link>
     </section>

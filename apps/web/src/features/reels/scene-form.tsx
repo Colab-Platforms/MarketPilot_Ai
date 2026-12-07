@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   REEL_CAMERAS,
   REEL_SHOTS,
@@ -43,6 +44,8 @@ interface SceneFormProps {
 }
 
 export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: SceneFormProps) {
+  const t = useTranslations('reels.sceneForm');
+  const tr = useTranslations('reels');
   const productLabelId = useId();
   const [durationSeconds, setDuration] = useState(scene.durationSeconds);
   const [shot, setShot] = useState<ReelShot>(scene.shot);
@@ -54,8 +57,8 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
   const [onScreenText, setOnScreenText] = useState(scene.onScreenText ?? '');
   const [voiceover, setVoiceover] = useState(scene.voiceover ?? '');
 
-  const settingProblem = setting.trim() ? undefined : 'Describe where this scene happens';
-  const actionProblem = action.trim() ? undefined : 'Describe what happens';
+  const settingProblem = setting.trim() ? undefined : t('whereMissing');
+  const actionProblem = action.trim() ? undefined : t('whatMissing');
 
   function toggle(id: string, on: boolean) {
     setCharacterIds((current) => (on ? [...current, id] : current.filter((c) => c !== id)));
@@ -80,32 +83,32 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Length">
+        <Field label={t('length')}>
           <Select
             value={String(durationSeconds)}
             onChange={(e) => setDuration(Number(e.target.value))}
           >
             {SECONDS.map((s) => (
               <option key={s} value={s}>
-                {s} seconds
+                {t('seconds', { count: s })}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Shot">
+        <Field label={t('shot')}>
           <Select value={shot} onChange={(e) => setShot(e.target.value as ReelShot)}>
             {REEL_SHOTS.map((s) => (
               <option key={s.value} value={s.value}>
-                {s.label}
+                {tr(`shots.${s.value}`)}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Camera">
+        <Field label={t('camera')}>
           <Select value={camera} onChange={(e) => setCamera(e.target.value as ReelCamera)}>
             {REEL_CAMERAS.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {tr(`cameras.${c.value}`)}
               </option>
             ))}
           </Select>
@@ -113,8 +116,8 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
       </div>
 
       <Field
-        label="Where"
-        helper="The place, the light and what is around, as one photo would show it."
+        label={t('where')}
+        helper={t('whereHelper')}
         error={settingProblem}
       >
         <Textarea
@@ -126,8 +129,8 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
       </Field>
 
       <Field
-        label="What happens"
-        helper="One simple movement that fits in a few seconds."
+        label={t('what')}
+        helper={t('whatHelper')}
         error={actionProblem}
       >
         <Textarea
@@ -139,7 +142,7 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
       </Field>
 
       {cast.length > 0 ? (
-        <FieldGroup legend="Who is in it">
+        <FieldGroup legend={t('who')}>
           <div className="flex flex-wrap gap-4">
             {cast.map((c) => (
               <label key={c.id} className="flex items-center gap-2 text-body text-ink">
@@ -156,7 +159,7 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
 
       <div className="flex items-center justify-between gap-4">
         <span id={productLabelId} className="text-label text-ink">
-          Product visible
+          {t('productVisible')}
         </span>
         <Switch
           aria-labelledby={productLabelId}
@@ -165,7 +168,7 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
         />
       </div>
 
-      <Field label="On-screen text" optional helper="A few words shown over this scene.">
+      <Field label={t('onScreenText')} optional helper={t('onScreenHelper')}>
         <Input
           value={onScreenText}
           maxLength={SCENE_TEXT_MAX_CHARS}
@@ -173,7 +176,7 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
         />
       </Field>
 
-      <Field label="Voiceover" optional helper="Kept for when voiceover is added.">
+      <Field label={t('voiceover')} optional helper={t('voiceoverHelper')}>
         <Textarea
           value={voiceover}
           maxLength={SCENE_VOICEOVER_MAX_CHARS}
@@ -186,10 +189,10 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
 
       <div className="flex gap-2">
         <Button type="submit" loading={saving}>
-          Save scene
+          {t('save')}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={saving}>
-          Cancel
+          {t('cancel')}
         </Button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type {
   CreateImageGenerationInput,
   DailyIdea,
@@ -38,13 +39,14 @@ const retryInput = (g: ImageGeneration): CreateImageGenerationInput => ({
 });
 
 function PanelSkeleton() {
+  const t = useTranslations('create.page');
   return (
     <div
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5"
       role="status"
       aria-live="polite"
     >
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('loading')}</span>
       <Skeleton className="h-control w-1/2" />
       <Skeleton className="h-tile w-full" />
       <Skeleton className="h-control-lg w-full" />
@@ -53,6 +55,7 @@ function PanelSkeleton() {
 }
 
 export function CreatePage() {
+  const t = useTranslations('create');
   const role = useAuthStore((state) => state.context?.role);
   const canGenerate = role ? GENERATE_ROLES.has(role) : false;
   const generations = useImageGenerations();
@@ -88,11 +91,11 @@ export function CreatePage() {
     if (!canGenerate)
       return (
         <Alert tone="info">
-          Your role can view images but not create them. Ask an owner or manager.
+          {t('page.roleCannotCreate')}
         </Alert>
       );
     if (!available)
-      return <Alert tone="info">Image creation is not set up for this workspace yet.</Alert>;
+      return <Alert tone="info">{t('page.notSetUp')}</Alert>;
     if (!defaults) return <PanelSkeleton />;
     return (
       <ImageForm
@@ -101,7 +104,7 @@ export function CreatePage() {
         submitting={create.isPending}
         error={
           create.isError
-            ? (error?.message ?? 'We could not start creating your image. Try again.')
+            ? (error?.message ?? t('page.startFailed'))
             : null
         }
         fieldErrors={error?.fields ?? {}}
@@ -114,7 +117,7 @@ export function CreatePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-wide flex-col gap-6">
-      <CreateHeader description="Post images in your brand style. Start from an idea or set one up yourself." />
+      <CreateHeader description={t('header.imagesDescription')} />
 
       <IdeasRow
         kind="post"
@@ -133,13 +136,13 @@ export function CreatePage() {
             <PanelSkeleton />
           ) : generations.isError ? (
             <Alert tone="danger">
-              We could not load your images.{' '}
+              {t('page.loadError')}{' '}
               <button
                 type="button"
                 className="underline underline-offset-2"
                 onClick={() => void generations.refetch()}
               >
-                Try again
+                {t('page.tryAgain')}
               </button>
             </Alert>
           ) : (

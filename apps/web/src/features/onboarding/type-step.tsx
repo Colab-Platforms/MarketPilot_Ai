@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BriefcaseBusiness, Store, UserRound } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type AccountType, type OnboardingState } from '@marketpilot/contracts';
 import { ChoiceCard, FieldGroup } from '@marketpilot/ui';
 import { StepFrame } from './step-frame';
@@ -10,6 +11,7 @@ import { useStepSubmit } from './use-step-submit';
 const iconClass = 'size-6';
 
 export function TypeStep({ state }: { state: OnboardingState }) {
+  const t = useTranslations('onboarding.type');
   const alreadyChosen = state.completedSteps.includes('type');
   const [choice, setChoice] = useState<AccountType | null>(alreadyChosen ? state.track : null);
   const [error, setError] = useState<string | undefined>();
@@ -22,7 +24,7 @@ export function TypeStep({ state }: { state: OnboardingState }) {
 
   function onSubmit() {
     if (!choice) {
-      setError('Choose the option that fits you best');
+      setError(t('error'));
       return;
     }
     submit({ accountType: choice });
@@ -31,13 +33,13 @@ export function TypeStep({ state }: { state: OnboardingState }) {
   return (
     <StepFrame
       step="type"
-      title="How will you use MarketPilot?"
-      description="This sets up the right questions for you. You can change it later in Settings."
+      title={t('title')}
+      description={t('description')}
       error={formError}
       saving={saving}
       onSubmit={onSubmit}
     >
-      <FieldGroup legend="I am setting this up for" error={error}>
+      <FieldGroup legend={t('legend')} error={error}>
         <div className="flex flex-col gap-3">
           <ChoiceCard
             size="lg"
@@ -47,8 +49,8 @@ export function TypeStep({ state }: { state: OnboardingState }) {
             checked={choice === 'business'}
             onChange={() => pick('business')}
             icon={<Store className={iconClass} strokeWidth={1.8} aria-hidden="true" />}
-            title="A business"
-            description="A shop, restaurant, salon, clinic or any business that sells to customers."
+            title={t('business.title')}
+            description={t('business.description')}
           />
           <ChoiceCard
             size="lg"
@@ -58,8 +60,8 @@ export function TypeStep({ state }: { state: OnboardingState }) {
             checked={choice === 'creator'}
             onChange={() => pick('creator')}
             icon={<UserRound className={iconClass} strokeWidth={1.8} aria-hidden="true" />}
-            title="Myself, as a creator"
-            description="An influencer, coach, artist or expert growing an audience."
+            title={t('creator.title')}
+            description={t('creator.description')}
           />
           <ChoiceCard
             size="lg"
@@ -68,9 +70,9 @@ export function TypeStep({ state }: { state: OnboardingState }) {
             value="agency"
             disabled
             icon={<BriefcaseBusiness className={iconClass} strokeWidth={1.8} aria-hidden="true" />}
-            title="An agency, for my clients"
-            badge={<span className="rounded-full bg-subtle px-2 text-caption font-semibold text-ink-secondary">Coming soon</span>}
-            description="You manage marketing for other businesses. You can add more brands later."
+            title={t('agency.title')}
+            badge={<span className="rounded-full bg-subtle px-2 text-caption font-semibold text-ink-secondary">{t('agency.soon')}</span>}
+            description={t('agency.description')}
           />
         </div>
       </FieldGroup>

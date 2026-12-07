@@ -12,6 +12,7 @@ export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 export const LANGUAGES = [
   { value: 'en', label: 'English' },
   { value: 'hi', label: 'Hindi' },
+  { value: 'hi-Latn', label: 'Hinglish' },
   { value: 'mr', label: 'Marathi' },
   { value: 'gu', label: 'Gujarati' },
   { value: 'ta', label: 'Tamil' },

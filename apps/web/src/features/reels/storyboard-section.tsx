@@ -1,6 +1,7 @@
 'use client';
 
 import { Clock, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { MAX_SCENES, type ReelProject } from '@marketpilot/contracts';
 import { Alert, Badge, Button, Skeleton } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
@@ -11,10 +12,11 @@ import { SceneCard } from './scene-card';
 import { useAddScene } from './reel-api';
 
 function StoryboardSkeleton() {
+  const t = useTranslations('reels.storyboard');
   return (
     <div className="flex flex-col gap-3" role="status" aria-live="polite">
       <span className="text-body text-ink-secondary">
-        Writing the storyboard scene by scene. This takes about a minute.
+        {t('writing')}
       </span>
       <Skeleton className="h-tile w-full" />
       <Skeleton className="h-tile w-full" />
@@ -23,6 +25,7 @@ function StoryboardSkeleton() {
 }
 
 export function StoryboardSection({ reel }: { reel: ReelProject }) {
+  const t = useTranslations('reels.storyboard');
   const addAtEnd = useAddScene(reel.id);
   const total = reel.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const order = reel.scenes.map((s) => s.id);
@@ -42,7 +45,7 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
     <div className="flex flex-col gap-6">
       {reel.status === 'storyboarding' ? (
         <Alert tone="info">
-          Writing a new storyboard for the idea you picked. It replaces this one when it is ready.
+          {t('rewriting')}
         </Alert>
       ) : null}
 
@@ -54,7 +57,7 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
       {reel.cast.length > 0 ? (
         <section aria-labelledby="cast" className="flex flex-col gap-3">
           <h3 id="cast" className="text-label text-ink">
-            Cast
+            {t('cast')}
           </h3>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {reel.cast.map((c) => (
@@ -73,17 +76,17 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
       <section aria-labelledby="scenes" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="scenes" className="text-label text-ink">
-            Scenes
+            {t('scenes')}
           </h3>
           <Badge tone={offBy === 0 ? 'neutral' : 'warning'}>
             <Clock className="size-3" strokeWidth={1.5} aria-hidden="true" />
-            {total} s of {reel.lengthSeconds} s
+            {t('total', { total, length: reel.lengthSeconds })}
           </Badge>
         </div>
         {offBy !== 0 ? (
           <p className="text-caption text-ink-secondary">
-            {offBy > 0 ? `${offBy} seconds too long.` : `${-offBy} seconds short.`} Change scene
-            lengths so they add up to {reel.lengthSeconds} seconds.
+            {offBy > 0 ? t('tooLong', { count: offBy }) : t('tooShort', { count: -offBy })}{' '}
+            {t('makeAdd', { length: reel.lengthSeconds })}
           </p>
         ) : null}
 
@@ -117,14 +120,14 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
             onClick={() => addAtEnd.mutate({ afterSceneId: order.at(-1) ?? null })}
           >
             <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-            Add a scene at the end
+            {t('addEnd')}
           </Button>
         ) : null}
         {addAtEnd.isError ? (
           <Alert tone="danger">
             {addAtEnd.error instanceof ApiError
               ? addAtEnd.error.message
-              : 'We could not add a scene. Try again.'}
+              : t('addFailed')}
           </Alert>
         ) : null}
       </section>

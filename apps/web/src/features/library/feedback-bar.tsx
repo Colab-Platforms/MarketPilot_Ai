@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Star, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { FEEDBACK_REASONS, type AssetFeedback, type FeedbackRating, type FeedbackReason } from '@marketpilot/contracts';
 import { Button, cn } from '@marketpilot/ui';
 import { useAuthStore } from '@/lib/auth-store';
@@ -22,6 +23,7 @@ interface FeedbackBarProps {
 // Like, dislike (with quick reasons) and "use as style reference" for one library image.
 // Changes show at once and roll back if the server refuses them.
 export function FeedbackBar({ assetId, rateable, styleReference, feedback, compact = false }: FeedbackBarProps) {
+  const t = useTranslations('library.feedback');
   const role = useAuthStore((state) => state.context?.role);
   const canStar = role ? STAR_ROLES.has(role) : false;
   const setFeedback = useSetFeedback();
@@ -48,7 +50,7 @@ export function FeedbackBar({ assetId, rateable, styleReference, feedback, compa
         onError: () => {
           setRating(before.rating);
           setReasons(before.reasons);
-          setProblem('We could not save that. Try again.');
+          setProblem(t('saveFailed'));
         },
       },
     );
@@ -63,7 +65,7 @@ export function FeedbackBar({ assetId, rateable, styleReference, feedback, compa
       {
         onError: () => {
           setStarred(!next);
-          setProblem('We could not save that. Try again.');
+          setProblem(t('saveFailed'));
         },
       },
     );
@@ -85,25 +87,25 @@ export function FeedbackBar({ assetId, rateable, styleReference, feedback, compa
               variant="ghost"
               size="sm"
               aria-pressed={rating === 'like'}
-              aria-label={compact ? 'Like this image' : undefined}
-              title="Like this image"
+              aria-label={compact ? t('likeThis') : undefined}
+              title={t('likeThis')}
               className={iconButton(rating === 'like')}
               onClick={() => rate('like')}
             >
               <ThumbsUp className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              {compact ? null : 'Like'}
+              {compact ? null : t('like')}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               aria-pressed={rating === 'dislike'}
-              aria-label={compact ? 'Dislike this image' : undefined}
-              title="Dislike this image"
+              aria-label={compact ? t('dislikeThis') : undefined}
+              title={t('dislikeThis')}
               className={iconButton(rating === 'dislike')}
               onClick={() => rate('dislike')}
             >
               <ThumbsDown className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              {compact ? null : 'Dislike'}
+              {compact ? null : t('dislike')}
             </Button>
           </>
         ) : null}
@@ -112,21 +114,21 @@ export function FeedbackBar({ assetId, rateable, styleReference, feedback, compa
             variant="ghost"
             size="sm"
             aria-pressed={starred}
-            aria-label={compact ? 'Use as style reference for new images' : undefined}
-            title="New images follow the look of your style references"
+            aria-label={compact ? t('useStyle') : undefined}
+            title={t('styleTitle')}
             className={iconButton(starred)}
             onClick={toggleStar}
           >
             <Star className={cn('size-4', starred && 'fill-current')} strokeWidth={1.5} aria-hidden="true" />
-            {compact ? null : starred ? 'Style reference' : 'Use as style reference'}
+            {compact ? null : starred ? t('styleOn') : t('styleOff')}
           </Button>
         ) : null}
       </div>
 
       {rating === 'dislike' ? (
         <div className="flex flex-col gap-1">
-          <span className="text-caption text-ink-secondary">What was wrong? (optional)</span>
-          <ul className="flex flex-wrap gap-1" aria-label="Reasons">
+          <span className="text-caption text-ink-secondary">{t('whatWrong')}</span>
+          <ul className="flex flex-wrap gap-1" aria-label={t('reasons')}>
             {FEEDBACK_REASONS.map((reason) => {
               const on = reasons.includes(reason.value);
               return (
@@ -140,7 +142,7 @@ export function FeedbackBar({ assetId, rateable, styleReference, feedback, compa
                       on ? 'border-accent-line bg-accent-subtle text-accent' : 'border-line text-ink-secondary hover:bg-subtle',
                     )}
                   >
-                    {reason.label}
+                    {t(`reason.${reason.value}`)}
                   </button>
                 </li>
               );

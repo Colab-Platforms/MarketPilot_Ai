@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ProfileFieldState } from '@marketpilot/contracts';
 import { Checkbox, Field, FieldGroup, Input, Select, Textarea } from '@marketpilot/ui';
 import type { Draft } from './field-draft';
+import { useFieldText } from './field-text';
 
 interface FieldInputProps {
   field: ProfileFieldState;
@@ -12,16 +14,18 @@ interface FieldInputProps {
   onChange: (draft: Draft) => void;
 }
 
-const helperFor = (field: ProfileFieldState) =>
-  field.kind === 'tags' ? (field.helper ? `${field.helper} Separate items with commas.` : 'Separate items with commas.') : field.helper;
-
 export function FieldInput({ field, draft, error, hideLabel, onChange }: FieldInputProps) {
+  const t = useTranslations('brand.input');
+  const fieldText = useFieldText();
+  const label = fieldText.label(field);
+  const baseHelper = fieldText.helper(field);
+  const helper = field.kind === 'tags' ? (baseHelper ? `${baseHelper} ${t('commas')}` : t('commas')) : baseHelper;
   const text = Array.isArray(draft) ? '' : draft;
 
   if (field.kind === 'multiselect') {
     const selected = Array.isArray(draft) ? draft : [];
     return (
-      <FieldGroup legend={field.label} helper={field.helper} error={error} hideLegend={hideLabel}>
+      <FieldGroup legend={label} helper={baseHelper} error={error} hideLegend={hideLabel}>
         <div className="flex flex-col gap-1">
           {(field.options ?? []).map((option) => (
             <label key={option.value} className="flex min-h-touch cursor-pointer items-center gap-3 text-body">
@@ -33,7 +37,7 @@ export function FieldInput({ field, draft, error, hideLabel, onChange }: FieldIn
                   )
                 }
               />
-              {option.label}
+              {fieldText.option(field, option)}
             </label>
           ))}
         </div>
@@ -42,21 +46,21 @@ export function FieldInput({ field, draft, error, hideLabel, onChange }: FieldIn
   }
 
   return (
-    <Field label={field.label} helper={helperFor(field)} error={error} hideLabel={hideLabel}>
+    <Field label={label} helper={helper} error={error} hideLabel={hideLabel}>
       {field.kind === 'textarea' ? (
         <Textarea rows={4} value={text} maxLength={field.maxLength} onChange={(e) => onChange(e.target.value)} />
       ) : field.kind === 'select' || field.kind === 'yesno' ? (
         <Select value={text} onChange={(e) => onChange(e.target.value)}>
-          {field.required ? null : <option value="">Not set</option>}
+          {field.required ? null : <option value="">{t('notSet')}</option>}
           {field.kind === 'yesno' ? (
             <>
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
+              <option value="yes">{t('yes')}</option>
+              <option value="no">{t('no')}</option>
             </>
           ) : (
             (field.options ?? []).map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {fieldText.option(field, o)}
               </option>
             ))
           )}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contentLanguageSchema } from '../common/language';
 import { postPlatformSchema } from './post';
 import { POST_MEDIA_MAX } from './rules';
 
@@ -9,6 +10,8 @@ export const suggestCaptionSchema = z
     assetIds: z.array(z.string().uuid()).min(1, 'Pick a picture or video').max(POST_MEDIA_MAX),
     platforms: z.array(postPlatformSchema).min(1, 'Pick at least one place to post'),
     note: z.string().trim().max(CAPTION_NOTE_MAX_CHARS).default(''),
+    // Left out, the brand's main language is used.
+    language: contentLanguageSchema.optional(),
   })
   .strict();
 export type SuggestCaptionInput = z.input<typeof suggestCaptionSchema>;

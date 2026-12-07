@@ -1,9 +1,8 @@
+import { useTranslations } from 'next-intl';
 import { BUSINESS_CATEGORIES, CHANNELS, LANGUAGES, OBJECTIVES, TONES, type OnboardingState } from '@marketpilot/contracts';
 import { Progress } from '@marketpilot/ui';
+import { useOnboardingText } from './onboarding-text';
 import { BUY_OPTIONS, buysFrom } from './setup-copy';
-
-const labelOf = (options: readonly { value: string; label: string }[], value: unknown) =>
-  typeof value === 'string' ? options.find((o) => o.value === value)?.label : undefined;
 
 function hostOf(url: string | null): string | undefined {
   if (!url) return undefined;
@@ -27,6 +26,10 @@ type Answers = Record<string, Record<string, unknown> | undefined>;
 
 // What setup knows about the brand so far, so the owner can see it fill in.
 export function BrandCard({ state }: { state: OnboardingState }) {
+  const t = useTranslations('onboarding.brandCard');
+  const tBuy = useTranslations('onboarding.basics.buy.options');
+  const words = useOnboardingText();
+  const labelOf = words.optionLabel;
   const answers = state.answers as Answers;
   const basics = answers.basics ?? {};
   const about = answers.about ?? {};
@@ -34,7 +37,7 @@ export function BrandCard({ state }: { state: OnboardingState }) {
   const isBusiness = state.track === 'business';
   const named = state.completedSteps.includes('basics');
 
-  const category = labelOf(BUSINESS_CATEGORIES, about.business_category ?? state.known.category);
+  const category = labelOf('categories', BUSINESS_CATEGORIES, about.business_category ?? state.known.category);
   const sub = [isBusiness ? category : (about.creator_niche as string | undefined) ?? state.known.niche, state.brand.city]
     .filter(Boolean)
     .join(' · ');
@@ -43,14 +46,14 @@ export function BrandCard({ state }: { state: OnboardingState }) {
   const channels = (goals.preferred_channels as string[] | undefined) ?? [];
 
   const rows = [
-    { label: 'Website', value: named ? (hostOf(state.brand.websiteUrl) ?? 'None yet') : undefined },
+    { label: t('rows.website'), value: named ? (hostOf(state.brand.websiteUrl) ?? t('none')) : undefined },
     ...(isBusiness
-      ? [{ label: 'Sells', value: BUY_OPTIONS.filter((o) => buys.includes(o.id)).map((o) => o.short).join(', ') || undefined }]
+      ? [{ label: t('rows.sells'), value: BUY_OPTIONS.filter((o) => buys.includes(o.id)).map((o) => tBuy(`${o.id}.short`)).join(', ') || undefined }]
       : []),
-    { label: 'Voice', value: labelOf(TONES, about.tone_of_voice ?? state.known.toneOfVoice) },
-    { label: 'Languages', value: languages.map((l) => labelOf(LANGUAGES, l)).filter(Boolean).join(', ') || undefined },
-    { label: 'Goal', value: labelOf(OBJECTIVES, goals.primary_objective ?? state.known.primaryObjective) },
-    { label: 'Posting on', value: channels.map((c) => labelOf(CHANNELS, c)).filter(Boolean).join(', ') || undefined },
+    { label: t('rows.voice'), value: labelOf('tones', TONES, about.tone_of_voice ?? state.known.toneOfVoice) },
+    { label: t('rows.languages'), value: languages.map((l) => labelOf('languages', LANGUAGES, l)).filter(Boolean).join(', ') || undefined },
+    { label: t('rows.goal'), value: labelOf('objectives', OBJECTIVES, goals.primary_objective ?? state.known.primaryObjective) },
+    { label: t('rows.posting'), value: channels.map((c) => labelOf('channels', CHANNELS, c)).filter(Boolean).join(', ') || undefined },
   ];
   const done = state.completedSteps.filter((s) => state.steps.includes(s)).length;
 
@@ -62,9 +65,9 @@ export function BrandCard({ state }: { state: OnboardingState }) {
           {named ? initialsOf(state.brand.name) : '?'}
         </span>
         <div className="flex flex-col gap-1">
-          <span className="text-title font-semibold">{named ? state.brand.name : isBusiness ? 'Your brand card' : 'Your creator card'}</span>
+          <span className="text-title font-semibold">{named ? state.brand.name : isBusiness ? t('cardBusiness') : t('cardCreator')}</span>
           <span className="text-body text-ink-tertiary">
-            {named ? sub || 'Details fill in as you go' : 'It fills in as we learn about you, so you can see what we know.'}
+            {named ? sub || t('detailsFill') : t('fills')}
           </span>
         </div>
         <dl className="m-0 flex flex-col">
@@ -74,19 +77,19 @@ export function BrandCard({ state }: { state: OnboardingState }) {
               {row.value ? (
                 <dd className="m-0 text-right font-semibold">{row.value}</dd>
               ) : (
-                <dd className="m-0 h-3 w-24 rounded-sm bg-subtle" aria-label="Not added yet" />
+                <dd className="m-0 h-3 w-24 rounded-sm bg-subtle" aria-label={t('notAdded')} />
               )}
             </div>
           ))}
         </dl>
         <div className="flex flex-col gap-2">
           <span className="flex justify-between text-body">
-            <span className="text-ink-tertiary">Setup</span>
+            <span className="text-ink-tertiary">{t('setup')}</span>
             <span className="font-semibold tabular-nums">
-              {done} of {state.steps.length} steps
+              {t('steps', { done, total: state.steps.length })}
             </span>
           </span>
-          <Progress value={done} max={state.steps.length} label="Setup progress" className="h-2 bg-subtle" />
+          <Progress value={done} max={state.steps.length} label={t('setupAria')} className="h-2 bg-subtle" />
         </div>
       </div>
     </div>

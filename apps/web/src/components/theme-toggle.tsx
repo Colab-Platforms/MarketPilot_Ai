@@ -1,16 +1,18 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@marketpilot/ui';
 import { toggleTheme } from '@/lib/theme';
 
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useTranslations('shell.topbar');
   return (
     <Button
       variant="ghost"
       size="sm"
-      aria-label="Switch between light and dark theme"
-      title="Switch theme"
+      aria-label={t('switchThemeAria')}
+      title={t('switchTheme')}
       onClick={toggleTheme}
       className={className}
     >

@@ -1,0 +1,73 @@
+{
+  "panel": {
+    "aria": "Copilot",
+    "title": "Copilot",
+    "recent": "Recent chats",
+    "newChat": "New chat",
+    "close": "Close copilot",
+    "loadingConversation": "Loading conversation",
+    "loadFailedTitle": "This conversation did not load",
+    "tryAgain": "Try again",
+    "suggested": "Suggested questions",
+    "addImages": "Add reference images to your brand profile",
+    "addImagesTitle": "Add reference images (JPG, PNG or WebP, up to {max} MB)",
+    "messageLabel": "Message the copilot",
+    "placeholderEdit": "What should we change?",
+    "placeholder": "Ask about your business...",
+    "stop": "Stop",
+    "send": "Send",
+    "saveFailed": "The images could not be saved to your brand profile. Try again.",
+    "tooManyReferences": "Your brand profile holds up to {max} reference images",
+    "someFailed": "Some images could not be uploaded. Try again.",
+    "limitReached": "Your brand profile already has {saved} of {max} reference images. Remove some on the Brand page, then try again.",
+    "unreachable": "The copilot could not be reached. Check your connection and try again."
+  },
+  "empty": {
+    "intro": "Ask anything about your business and your marketing.",
+    "starters": {
+      "missing": "What is missing in my business profile?",
+      "customers": "Who are my ideal customers?",
+      "delivery": "What does my website say about delivery?"
+    }
+  },
+  "history": {
+    "failedTitle": "Your chats did not load",
+    "tryAgain": "Try again",
+    "none": "No chats yet.",
+    "title": "Recent chats",
+    "untitled": "Untitled chat"
+  },
+  "message": {
+    "checked": "What the copilot checked",
+    "didNotWork": "(did not work)",
+    "thinking": "Thinking...",
+    "stopped": "Stopped."
+  },
+  "blocks": {
+    "fromBusiness": "From your business",
+    "status": {
+      "pending": "Waiting for you",
+      "approved": "Approved",
+      "executed": "Done",
+      "rejected": "Rejected",
+      "failed": "Failed"
+    },
+    "before": "Before: ",
+    "after": "After: ",
+    "cleared": "Cleared",
+    "credits": "{count, plural, one {Uses # credit} other {Uses # credits}}",
+    "approve": "Approve",
+    "reject": "Reject"
+  },
+  "images": {
+    "toAdd": "Reference images to add",
+    "added": "Reference images added",
+    "alt": "Reference image {number}",
+    "remove": "Remove reference image {number}",
+    "uploading": "Uploading image",
+    "editing": "Editing this image",
+    "removeFromChat": "Remove image from chat",
+    "attached": "Attached image: {label}",
+    "editInCopilot": "Edit in copilot"
+  }
+}

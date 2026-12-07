@@ -3,22 +3,26 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useMutation } from '@tanstack/react-query';
 import { authSessionResponseSchema, loginSchema } from '@marketpilot/contracts';
 import { Alert, Button, Field, Input, PasswordInput } from '@marketpilot/ui';
 import { ApiError, apiRequest } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/auth-store';
+import { useAuthText } from './auth-text';
 import { entryButton, entryInput, entryTitle } from './entry-styles';
-import { GOOGLE_ERRORS, GoogleButton, OrDivider } from './google-button';
+import { GoogleButton, OrDivider, isGoogleError } from './google-button';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export function LoginForm({ googleError }: { googleError?: string }) {
+  const t = useTranslations('auth');
+  const text = useAuthText();
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(
-    googleError ? (GOOGLE_ERRORS[googleError] ?? GOOGLE_ERRORS.failed ?? null) : null,
+    googleError ? t(`google.${isGoogleError(googleError) ? googleError : 'failed'}`) : null,
   );
 
   const login = useMutation({
@@ -31,7 +35,7 @@ export function LoginForm({ googleError }: { googleError?: string }) {
       router.replace(session.user.emailVerified ? '/onboarding' : '/verify-email');
     },
     onError: (error) =>
-      setFormError(error instanceof ApiError ? error.message : 'Something went wrong. Try again.'),
+      setFormError(error instanceof ApiError ? error.message : text.generic()),
   });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +47,7 @@ export function LoginForm({ googleError }: { googleError?: string }) {
       const next: FieldErrors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof FieldErrors;
-        next[key] ??= issue.message;
+        next[key] ??= text.error(issue.message);
       }
       setErrors(next);
       return;
@@ -55,30 +59,30 @@ export function LoginForm({ googleError }: { googleError?: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <h1 className={entryTitle}>Welcome back</h1>
-        <p className="text-balance text-lead text-ink-secondary">Log in with the email you signed up with.</p>
+        <h1 className={entryTitle}>{t('login.title')}</h1>
+        <p className="text-balance text-lead text-ink-secondary">{t('login.subtitle')}</p>
       </div>
 
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
 
-      <Field label="Email" error={errors.email}>
-        <Input name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@yourshop.in" autoFocus className={entryInput} />
+      <Field label={t('login.email')} error={errors.email}>
+        <Input name="email" type="email" autoComplete="email" inputMode="email" placeholder={t('login.emailPlaceholder')} autoFocus className={entryInput} />
       </Field>
-      <Field label="Password" error={errors.password}>
+      <Field label={t('login.password')} error={errors.password}>
         <PasswordInput name="password" autoComplete="current-password" className={entryInput} />
       </Field>
 
       <Button type="submit" size="lg" className={entryButton} loading={login.isPending}>
-        Log in
+        {t('login.submit')}
       </Button>
 
       <OrDivider />
-      <GoogleButton label="Continue with Google" className={entryButton} />
+      <GoogleButton label={t('login.google')} className={entryButton} />
 
       <p className="text-center text-body text-ink-secondary">
-        New here?{' '}
+        {t('login.newHere')}{' '}
         <Link href="/register" className="font-semibold text-accent underline underline-offset-2">
-          Create an account
+          {t('login.createLink')}
         </Link>
       </p>
     </form>

@@ -1,0 +1,15 @@
+import auth from './auth.json';
+import brand from './brand.json';
+import calendar from './calendar.json';
+import common from './common.json';
+import copilot from './copilot.json';
+import create from './create.json';
+import dashboard from './dashboard.json';
+import library from './library.json';
+import onboarding from './onboarding.json';
+import reels from './reels.json';
+import settings from './settings.json';
+import shell from './shell.json';
+
+const messages = { auth, brand, calendar, common, copilot, create, dashboard, library, onboarding, reels, settings, shell };
+export default messages;

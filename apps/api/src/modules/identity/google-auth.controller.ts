@@ -1,6 +1,7 @@
 import { Controller, Get, Query, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
+import { toLocale } from '@marketpilot/contracts';
 import type { Env } from '@/config';
 import { DomainError } from '@/common';
 import { AuthService } from './auth.service';
@@ -9,6 +10,8 @@ import { Public } from './public.decorator';
 import { requestMeta, setRefreshCookie } from './refresh-cookie';
 
 const FLOW_COOKIE = 'mp_oauth';
+// The web app is on another origin, so the screen language chosen before sign-in travels here.
+const LOCALE_COOKIE = 'mp_oauth_locale';
 
 type FailureReason = 'unavailable' | 'cancelled' | 'failed' | 'unverified';
 
@@ -28,10 +31,11 @@ export class GoogleAuthController {
 
   @Public()
   @Get('start')
-  async start(@Res() response: Response): Promise<void> {
+  async start(@Query('locale') locale: string | undefined, @Res() response: Response): Promise<void> {
     if (!this.google.enabled) return this.fail(response, 'unavailable');
     const { url, flowCookie, maxAgeMs } = await this.google.begin();
     response.cookie(FLOW_COOKIE, flowCookie, { ...this.flowCookieOptions(), maxAge: maxAgeMs });
+    if (locale) response.cookie(LOCALE_COOKIE, toLocale(locale), { ...this.flowCookieOptions(), maxAge: maxAgeMs });
     response.redirect(url);
   }
 
@@ -45,7 +49,9 @@ export class GoogleAuthController {
     @Res() response: Response,
   ): Promise<void> {
     const flowCookie = (request.cookies as Record<string, unknown> | undefined)?.[FLOW_COOKIE];
+    const pickedLocale = (request.cookies as Record<string, unknown> | undefined)?.[LOCALE_COOKIE];
     response.clearCookie(FLOW_COOKIE, this.flowCookieOptions());
+    response.clearCookie(LOCALE_COOKIE, this.flowCookieOptions());
 
     if (error) return this.fail(response, error === 'access_denied' ? 'cancelled' : 'failed');
     if (!this.google.enabled) return this.fail(response, 'unavailable');
@@ -55,7 +61,11 @@ export class GoogleAuthController {
       const flow = await this.google.readFlow(typeof flowCookie === 'string' ? flowCookie : undefined);
       if (flow.state !== state) return this.fail(response, 'failed');
       const profile = await this.google.exchange(code, flow);
-      const result = await this.auth.signInWithGoogle(profile, requestMeta(request));
+      const result = await this.auth.signInWithGoogle(
+        profile,
+        requestMeta(request),
+        typeof pickedLocale === 'string' ? toLocale(pickedLocale) : undefined,
+      );
       if (result.refresh) setRefreshCookie(response, result.refresh, this.secureCookies);
       response.redirect(`${this.webOrigin}/auth/callback`);
     } catch (caught) {

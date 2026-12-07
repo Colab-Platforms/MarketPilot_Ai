@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTENT_LANGUAGES, contentLanguageSchema } from '../common/language';
 import { reelCharacterSchema, reelSceneSchema } from './reel-storyboard';
 import { reelVisualsSchema } from './reel-visuals';
 
@@ -23,12 +24,8 @@ export const reelLengthSchema = z.union([z.literal(15), z.literal(30)]);
 export type ReelLength = z.infer<typeof reelLengthSchema>;
 
 // The language of on-screen text and voiceover.
-export const REEL_LANGUAGES = [
-  { value: 'english', label: 'English' },
-  { value: 'hindi', label: 'Hindi' },
-  { value: 'hinglish', label: 'Hinglish' },
-] as const;
-export const reelLanguageSchema = z.enum(['english', 'hindi', 'hinglish']);
+export const REEL_LANGUAGES = CONTENT_LANGUAGES;
+export const reelLanguageSchema = contentLanguageSchema;
 export type ReelLanguage = z.infer<typeof reelLanguageSchema>;
 
 export const REEL_AUDIENCE_MAX_CHARS = 300;

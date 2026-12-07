@@ -17,7 +17,7 @@ import {
   type DailyIdeasInput,
 } from './daily-ideas-prompt';
 
-export const DAILY_IDEAS_PROMPT_VERSION = 'ideas.daily@1';
+export const DAILY_IDEAS_PROMPT_VERSION = 'ideas.daily@2';
 
 export interface DailyIdeaDraft {
   position: number;

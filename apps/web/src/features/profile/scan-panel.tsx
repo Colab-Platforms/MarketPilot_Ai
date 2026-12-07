@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import { Globe, RefreshCw } from 'lucide-react';
 import type { ProfileResponse } from '@marketpilot/contracts';
 import { Alert, Button, Skeleton, Spinner, cn } from '@marketpilot/ui';
@@ -21,6 +22,7 @@ interface ScanPanelProps {
 }
 
 export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanPanelProps) {
+  const t = useTranslations('brand.scan');
   const query = useProfileScan();
   const start = useStartProfileScan();
   const apply = useApplyScanReview();
@@ -48,21 +50,21 @@ export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanP
     apply.mutate(decisions, {
       onError: (error) => {
         if (error instanceof ApiError && Object.keys(error.fields).length > 0) setServerErrors(error.fields);
-        setApplyError(error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
+        setApplyError(error instanceof ApiError ? error.message : t('error'));
       },
     });
   }
 
-  const title = brand.websiteUrl ? `Your website: ${hostOf(brand.websiteUrl)}` : 'Fill in your profile from your website';
+  const title = brand.websiteUrl ? t('titleHost', { host: hostOf(brand.websiteUrl) }) : t('titleNone');
   const note = active
     ? scan?.stage === 'understanding'
-      ? 'Understanding your business. Our AI is drafting your profile from what we read.'
+      ? t('understanding')
       : scan && scan.pagesDiscovered > 0
-        ? `Read ${scan.pagesFetched} of ${scan.pagesDiscovered} pages`
-        : 'Opening your website'
+        ? t('progress', { fetched: scan.pagesFetched, discovered: scan.pagesDiscovered })
+        : t('opening')
     : brand.websiteUrl
-      ? 'Read it again any time to pick up new products or details. Nothing changes until you approve it.'
-      : 'Add your website and we will find your details, products and social profiles for you.';
+      ? t('again')
+      : t('addPrompt');
   const showBody =
     query.isError ||
     start.isError ||
@@ -79,7 +81,7 @@ export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanP
         <div className="flex flex-wrap items-center gap-3 border-t border-line p-5 md:p-6 2xl:border-l 2xl:border-t-0">
           {logoUrl ? (
             <span className="relative h-control w-control shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
-              <Image src={logoUrl} alt="Your logo" fill unoptimized className="object-contain p-0.5" />
+              <Image src={logoUrl} alt={t('logoAlt')} fill unoptimized className="object-contain p-0.5" />
             </span>
           ) : (
             <span aria-hidden="true" className="flex h-control w-control shrink-0 items-center justify-center rounded-lg bg-subtle text-ink-secondary">
@@ -97,11 +99,11 @@ export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanP
             brand.websiteUrl ? (
               <Button variant="secondary" className="min-h-touch w-full md:w-auto" onClick={() => read(true)}>
                 <RefreshCw className="size-4" strokeWidth={2} aria-hidden="true" />
-                {scan ? 'Read again' : 'Read my website'}
+                {scan ? t('readAgain') : t('read')}
               </Button>
             ) : (
               <Button variant="secondary" className="min-h-touch w-full md:w-auto" onClick={onAddWebsite}>
-                Add my website
+                {t('addWebsite')}
               </Button>
             )
           ) : null}
@@ -110,27 +112,27 @@ export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanP
 
       {showBody ? (
         <div className={cn('flex flex-col gap-4 border-t border-line p-5 md:p-6', hasResults && 'bg-canvas')}>
-          {query.isError ? <Alert tone="danger">We could not check your website scan. Refresh to try again.</Alert> : null}
+          {query.isError ? <Alert tone="danger">{t('checkError')}</Alert> : null}
           {start.isError ? (
             <Alert tone="danger">
-              {start.error instanceof ApiError ? start.error.message : 'We could not start reading your website.'}
+              {start.error instanceof ApiError ? start.error.message : t('startError')}
             </Alert>
           ) : null}
           {active ? <Skeleton className="h-control w-full" /> : null}
 
           {!active && scan && !failed && scan.ai.message && scan.ai.status !== 'ok' ? (
-            <Alert tone="info">{scan.ai.message} What we found from your website is still shown below.</Alert>
+            <Alert tone="info">{t('aiStillShown', { message: scan.ai.message })}</Alert>
           ) : null}
           {!active && scan && (failed || (candidates.length === 0 && scan.message)) ? (
-            <Alert tone="info">{scan.message ?? 'We could not find details to add.'}</Alert>
+            <Alert tone="info">{scan.message ?? t('nothingFound')}</Alert>
           ) : null}
 
           {hasResults ? (
             <div className="flex flex-col gap-6">
               <div>
-                <h3 className="font-display text-title font-bold">We found {candidates.length} things to review</h3>
+                <h3 className="font-display text-title font-bold">{t('found', { count: candidates.length })}</h3>
                 <p className="text-body text-ink-secondary">
-                  Edit what is close and turn off what is wrong. Only what you keep is added to your profile.
+                  {t('foundHelp')}
                 </p>
               </div>
               <ReviewCandidates
@@ -142,17 +144,17 @@ export function ScanPanel({ brand, logoUrl, canEdit, onAddWebsite, lead }: ScanP
               {applyError ? <Alert tone="danger">{applyError}</Alert> : null}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" className="min-h-touch" onClick={() => setDismissed(true)} disabled={apply.isPending}>
-                  Not now
+                  {t('notNow')}
                 </Button>
                 <Button className="min-h-touch" onClick={onApply} loading={apply.isPending}>
-                  Add to my profile
+                  {t('addToProfile')}
                 </Button>
               </div>
             </div>
           ) : null}
 
           {!active && apply.isSuccess && !hasResults ? (
-            <Alert tone="success">Added to your profile. You can edit any of it below.</Alert>
+            <Alert tone="success">{t('applied')}</Alert>
           ) : null}
         </div>
       ) : null}

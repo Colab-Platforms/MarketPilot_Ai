@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Plus, Search, Star } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ProductItem, ServiceItem } from '@marketpilot/contracts';
 import { Alert, Button, Dialog, Skeleton, cn } from '@marketpilot/ui';
 import { formatRupees } from '@/features/fields/field-draft';
@@ -51,6 +52,7 @@ function OfferingCard({
   onStar: () => void;
   onEdit: () => void;
 }) {
+  const t = useTranslations('brand.catalogue.card');
   return (
     <li className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
       {item.imageUrl ? (
@@ -83,7 +85,7 @@ function OfferingCard({
         <span className="text-body font-semibold">{item.name}</span>
         <span className="flex flex-wrap items-baseline gap-x-3 text-caption text-ink-secondary">
           <b className="text-body font-semibold tabular-nums text-ink">
-            {item.priceMinor !== null ? formatRupees(item.priceMinor / 100) : 'No price'}
+            {item.priceMinor !== null ? formatRupees(item.priceMinor / 100) : t('noPrice')}
           </b>
           {item.detail ? <span>{item.detail}</span> : null}
         </span>
@@ -96,7 +98,7 @@ function OfferingCard({
                 item.source === 'owner' ? 'bg-success' : 'bg-accent',
               )}
             />
-            {item.source === 'owner' ? 'Added by you' : 'From website'}
+            {item.source === 'owner' ? t('owner') : t('website')}
           </span>
           {canEdit ? (
             <span className="-mr-2 flex items-center">
@@ -105,8 +107,8 @@ function OfferingCard({
                 aria-pressed={item.featured}
                 aria-label={
                   item.featured
-                    ? `${item.name} is a best seller. Remove the star`
-                    : `Star ${item.name} as a best seller`
+                    ? t('unstar', { name: item.name })
+                    : t('star', { name: item.name })
                 }
                 disabled={starring}
                 onClick={onStar}
@@ -125,14 +127,14 @@ function OfferingCard({
               <Button
                 variant="ghost"
                 className="min-h-touch px-2 font-semibold text-accent"
-                aria-label={`Edit ${item.name}`}
+                aria-label={t('editAria', { name: item.name })}
                 onClick={onEdit}
               >
-                Edit
+                {t('edit')}
               </Button>
             </span>
           ) : item.featured ? (
-            <Star className="size-4 text-warning" fill="currentColor" aria-label="Best seller" />
+            <Star className="size-4 text-warning" fill="currentColor" aria-label={t('bestSeller')} />
           ) : null}
         </span>
       </div>
@@ -149,15 +151,16 @@ function RemoveButton({
   removing: boolean;
   onRemove: () => void;
 }) {
+  const t = useTranslations('brand.catalogue.remove');
   const [confirming, setConfirming] = useState(false);
   return confirming ? (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Remove ${name}?`}>
-      <span className="text-body text-ink-secondary">Remove {name}?</span>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('ask', { name })}>
+      <span className="text-body text-ink-secondary">{t('ask', { name })}</span>
       <Button variant="danger" className="min-h-touch" loading={removing} onClick={onRemove}>
-        Remove
+        {t('confirm')}
       </Button>
       <Button variant="ghost" className="min-h-touch" onClick={() => setConfirming(false)}>
-        Keep
+        {t('keep')}
       </Button>
     </div>
   ) : (
@@ -166,19 +169,20 @@ function RemoveButton({
       className="min-h-touch self-start text-danger"
       onClick={() => setConfirming(true)}
     >
-      Remove {name}
+      {t('button', { name })}
     </Button>
   );
 }
 
 function ListLoading() {
+  const t = useTranslations('brand.catalogue');
   return (
     <div
       className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
       role="status"
       aria-live="polite"
     >
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('loading')}</span>
       <Skeleton className="h-tile w-full" />
       <Skeleton className="h-tile w-full" />
       <Skeleton className="h-tile w-full" />
@@ -187,6 +191,7 @@ function ListLoading() {
 }
 
 export function Catalogue({ canEdit }: { canEdit: boolean }) {
+  const t = useTranslations('brand.catalogue');
   const products = useProducts(true);
   const services = useServices(true);
   const update = useUpdateProfile();
@@ -243,7 +248,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
     id: s.id,
     name: s.name,
     priceMinor: s.priceMinor,
-    detail: s.durationMinutes ? `${s.durationMinutes} min` : null,
+    detail: s.durationMinutes ? t('card.minutes', { count: s.durationMinutes }) : null,
     imageUrl: null,
     featured: s.featured,
     source: s.source,
@@ -256,7 +261,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
       <section aria-labelledby="products-heading" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <h3 id="products-heading" className="flex-1 text-title font-semibold">
-            Products
+            {t('products')}
             {productList.length > 0 ? (
               <span className="font-medium text-ink-tertiary"> · {productList.length}</span>
             ) : null}
@@ -269,10 +274,10 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                 aria-hidden="true"
               />
               <input
-                aria-label="Search products"
+                aria-label={t('searchProducts')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search products"
+                placeholder={t('searchProducts')}
                 className="h-control min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-tertiary"
               />
             </label>
@@ -284,7 +289,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
               onClick={() => setEditing({ kind: 'product', id: null })}
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              Add product
+              {t('addProduct')}
             </Button>
           ) : null}
         </div>
@@ -292,11 +297,11 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
         <Dialog
           open={editing?.kind === 'product'}
           onOpenChange={(open) => (open ? null : setEditing(null))}
-          title={editingProduct ? 'Edit product' : 'Add a product'}
+          title={editingProduct ? t('editProductTitle') : t('addProductTitle')}
           description={
             editingProduct
               ? editingProduct.name
-              : 'A name is enough to start. A photo and price make better posts.'
+              : t('addProductHelp')
           }
           className="max-w-content"
         >
@@ -309,14 +314,14 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
             {editingProduct ? (
               <div className="border-t border-line pt-3">
                 <RemoveButton
-                  name="this product"
+                  name={t('thisProduct')}
                   removing={busy === editingProduct.id}
                   onRemove={() =>
                     change(
                       'products',
                       editingProduct.id,
                       { remove: true },
-                      'We could not remove that product. Try again.',
+                      t('removeProductFail'),
                     )
                   }
                 />
@@ -329,22 +334,21 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
           <ListLoading />
         ) : products.isError ? (
           <Alert tone="danger">
-            We could not load your products.{' '}
+            {t('productsLoadError')}{' '}
             <button
               type="button"
               className="underline underline-offset-2"
               onClick={() => void products.refetch()}
             >
-              Try again
+              {t('tryAgain')}
             </button>
           </Alert>
         ) : productList.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line-strong p-5 text-body text-ink-secondary">
-            No products yet. Add them here, or read your website from the top of this page and
-            approve what we find.
+            {t('noProducts')}
           </p>
         ) : matching.length === 0 ? (
-          <p className="text-body text-ink-secondary">No products match “{query.trim()}”.</p>
+          <p className="text-body text-ink-secondary">{t('noMatch', { query: query.trim() })}</p>
         ) : (
           <>
             <ul className="grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
@@ -360,7 +364,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                       'products',
                       p.id,
                       { featured: !p.featured },
-                      'We could not update the star. Try again.',
+                      t('starFail'),
                     )
                   }
                   onEdit={() => setEditing({ kind: 'product', id: p.id })}
@@ -373,11 +377,11 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                 className="min-h-touch w-full md:w-auto md:self-start"
                 onClick={() => setShowAll((v) => !v)}
               >
-                {showAll ? 'Show fewer products' : `Show all ${matching.length} products`}
+                {showAll ? t('showFewer') : t('showAll', { count: matching.length })}
               </Button>
             ) : null}
             <p className="text-body text-ink-tertiary">
-              Star your best sellers. We feature them more often in posts.
+              {t('starHint')}
             </p>
           </>
         )}
@@ -388,11 +392,10 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-line-strong p-5">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <h3 id="services-heading" className="text-heading">
-                Services
+                {t('services')}
               </h3>
               <span className="text-body text-ink-secondary">
-                None yet. If you offer appointments, consultations or tests, add them so we can
-                promote them too.
+                {t('noServices')}
               </span>
             </span>
             {canEdit ? (
@@ -401,14 +404,14 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                 className="min-h-touch w-full md:w-auto"
                 onClick={() => setEditing({ kind: 'service', id: null })}
               >
-                Add a service
+                {t('addServiceCta')}
               </Button>
             ) : null}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <h3 id="services-heading" className="flex-1 text-title font-semibold">
-              Services
+              {t('services')}
               {serviceList.length > 0 ? (
                 <span className="font-medium text-ink-tertiary"> · {serviceList.length}</span>
               ) : null}
@@ -420,7 +423,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                 onClick={() => setEditing({ kind: 'service', id: null })}
               >
                 <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                Add service
+                {t('addService')}
               </Button>
             ) : null}
           </div>
@@ -429,11 +432,11 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
         <Dialog
           open={editing?.kind === 'service'}
           onOpenChange={(open) => (open ? null : setEditing(null))}
-          title={editingService ? 'Edit service' : 'Add a service'}
+          title={editingService ? t('editServiceTitle') : t('addServiceTitle')}
           description={
             editingService
               ? editingService.name
-              : 'Appointments, consultations, tests or anything else you offer.'
+              : t('addServiceHelp')
           }
           className="max-w-content"
         >
@@ -446,14 +449,14 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
             {editingService ? (
               <div className="border-t border-line pt-3">
                 <RemoveButton
-                  name="this service"
+                  name={t('thisService')}
                   removing={busy === editingService.id}
                   onRemove={() =>
                     change(
                       'services',
                       editingService.id,
                       { remove: true },
-                      'We could not remove that service. Try again.',
+                      t('removeServiceFail'),
                     )
                   }
                 />
@@ -466,13 +469,13 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
           <ListLoading />
         ) : services.isError ? (
           <Alert tone="danger">
-            We could not load your services.{' '}
+            {t('servicesLoadError')}{' '}
             <button
               type="button"
               className="underline underline-offset-2"
               onClick={() => void services.refetch()}
             >
-              Try again
+              {t('tryAgain')}
             </button>
           </Alert>
         ) : serviceList.length > 0 ? (
@@ -489,7 +492,7 @@ export function Catalogue({ canEdit }: { canEdit: boolean }) {
                     'services',
                     s.id,
                     { featured: !s.featured },
-                    'We could not update the star. Try again.',
+                    t('starFail'),
                   )
                 }
                 onEdit={() => setEditing({ kind: 'service', id: s.id })}

@@ -1,7 +1,8 @@
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import type { CopilotEvent, CopilotMessage, UiBlock } from '@marketpilot/contracts';
+import { toLocale, type CopilotEvent, type CopilotMessage, type UiBlock } from '@marketpilot/contracts';
 import { ApiError } from '@/lib/api-client';
 import {
   conversationsKey,
@@ -65,11 +66,10 @@ function applyEvent(turn: ChatTurn, event: CopilotEvent): ChatTurn {
   }
 }
 
-function errorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'The copilot could not be reached. Check your connection and try again.';
-}
-
 export function useCopilotChat() {
+  const t = useTranslations('copilot.panel');
+  const locale = toLocale(useLocale());
+  const errorText = (error: unknown): string => (error instanceof ApiError ? error.message : t('unreachable'));
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const conversationId = useCopilotStore((s) => s.conversationId);
@@ -163,6 +163,7 @@ export function useCopilotChat() {
             text: trimmed,
             page: {
               route: pathname,
+              locale,
               ...(selected && {
                 selection: { kind: 'generated_image', id: selected.id, label: selected.label.slice(0, 200) },
               }),
@@ -170,7 +171,7 @@ export function useCopilotChat() {
           }, { signal, onEvent, idempotencyKey: crypto.randomUUID() }),
       );
     },
-    [conversationId, pathname, run, setConversation, streaming],
+    [conversationId, locale, pathname, run, setConversation, streaming],
   );
 
   const decide = useCallback(

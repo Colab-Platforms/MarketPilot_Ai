@@ -1,3 +1,4 @@
+import { languageName } from '../shared/language-rule';
 import type { ReelCharacter, ReelGoal, ReelLanguage, ReelSceneSpec } from '@marketpilot/contracts';
 import type { ReelIdeaDraft } from './storyboard-normalize';
 
@@ -34,15 +35,8 @@ const GOALS: Record<ReelGoal, string> = {
   education: 'show how to use the product or why it works',
 };
 
-const LANGUAGES: Record<ReelLanguage, string> = {
-  english: 'English',
-  hindi: 'Hindi in Devanagari script',
-  hinglish:
-    'Hinglish: Hindi words in Latin script mixed with English, the way Indians type on Instagram',
-};
-
 export const languageRule = (language: ReelLanguage) =>
-  `Write on-screen text, voiceover and the call to action in ${LANGUAGES[language]}. Write everything else in English.`;
+  `Write on-screen text, voiceover and the call to action in ${languageName(language)}. Write everything else in English.`;
 
 // Rules every reel task shares. Reels are made from AI keyframes animated for a few seconds
 // each, so the story must be one that such clips can show.

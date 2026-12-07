@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ImageIcon, Pause, Play, RotateCcw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ReelCamera, ReelProject } from '@marketpilot/contracts';
 import { Button, Dialog, cn } from '@marketpilot/ui';
 
@@ -24,6 +25,7 @@ interface AnimaticPlayerProps {
 }
 
 export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps) {
+  const t = useTranslations('reels.player');
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [moved, setMoved] = useState(false);
@@ -76,8 +78,8 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Preview"
-      description="Each scene with its timing and text: the clip where one is rendered, otherwise its keyframe."
+      title={t('title')}
+      description={t('description')}
     >
       <div className="flex flex-col items-center gap-4">
         <div className="relative aspect-story h-preview overflow-hidden rounded-md bg-subtle">
@@ -87,7 +89,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
               key={scene.id}
               ref={videoRef}
               src={clipUrl}
-              aria-label={`Scene ${index + 1}: ${scene.action}`}
+              aria-label={t('sceneAlt', { number: index + 1, action: scene.action })}
               autoPlay={playing}
               muted
               playsInline
@@ -97,7 +99,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
             <Image
               key={scene.id}
               src={url}
-              alt={`Scene ${index + 1}: ${scene.action}`}
+              alt={t('sceneAlt', { number: index + 1, action: scene.action })}
               fill
               unoptimized
               style={{ transitionDuration: `${scene.durationSeconds * 1000}ms` }}
@@ -126,12 +128,12 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
           ) : null}
         </div>
 
-        <ol className="flex w-full gap-1" aria-label="Scenes">
+        <ol className="flex w-full gap-1" aria-label={t('scenes')}>
           {reel.scenes.map((s, i) => (
             <li key={s.id} className="flex-1">
               <button
                 type="button"
-                aria-label={`Go to scene ${i + 1}`}
+                aria-label={t('goTo', { number: i + 1 })}
                 aria-current={i === index ? 'step' : undefined}
                 onClick={() => setIndex(i)}
                 className={cn(
@@ -145,7 +147,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
 
         <div className="flex items-center gap-2">
           <span className="text-caption text-ink-secondary">
-            Scene {index + 1} of {reel.scenes.length} · {scene.durationSeconds} s
+            {t('position', { number: index + 1, total: reel.scenes.length, seconds: scene.durationSeconds })}
           </span>
           {ended ? (
             <Button
@@ -157,7 +159,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
               }}
             >
               <RotateCcw className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              Play again
+              {t('playAgain')}
             </Button>
           ) : (
             <Button variant="secondary" size="sm" onClick={() => setPlaying(!playing)}>
@@ -166,7 +168,7 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
               ) : (
                 <Play className="size-4" strokeWidth={1.5} aria-hidden="true" />
               )}
-              {playing ? 'Pause' : 'Play'}
+              {playing ? t('pause') : t('play')}
             </Button>
           )}
         </div>

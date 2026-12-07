@@ -1,16 +1,18 @@
 import type { FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { ONBOARDING_STEPS, type OnboardingStep } from '@marketpilot/contracts';
 import { Alert, Button, cn } from '@marketpilot/ui';
 import { entryButton, entryTitle } from '@/features/identity/entry-styles';
 import { BrandCard } from './brand-card';
 import { useOnboarding } from './onboarding-api';
-import { stepLabel } from './setup-copy';
+import { stepLabelKey } from './setup-copy';
 
 const gridCols: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
 
 export function StepProgress({ current }: { current: OnboardingStep }) {
+  const t = useTranslations('onboarding.chrome');
   const state = useOnboarding().data;
   // Which steps apply depends on the account (for example, only a business with a website is scanned).
   const steps = state?.steps ?? ONBOARDING_STEPS;
@@ -18,10 +20,10 @@ export function StepProgress({ current }: { current: OnboardingStep }) {
   const index = steps.indexOf(current);
   const cols = gridCols[steps.length] ?? 'grid-cols-5';
   return (
-    <nav aria-label="Setup progress" className="mb-8 flex flex-col gap-2">
+    <nav aria-label={t('progressAria')} className="mb-8 flex flex-col gap-2">
       <p className="text-body font-medium text-ink-tertiary">
-        Step {index + 1} of {steps.length}
-        <span className="md:hidden"> · {stepLabel(current, track)}</span>
+        {t('step', { n: index + 1, total: steps.length })}
+        <span className="md:hidden"> · {t(`stepLabels.${stepLabelKey(current, track)}`)}</span>
       </p>
       <ol className={cn('m-0 grid list-none gap-1 p-0', cols)}>
         {steps.map((step, position) => (
@@ -33,7 +35,7 @@ export function StepProgress({ current }: { current: OnboardingStep }) {
                 step === current ? 'font-semibold text-ink' : 'text-ink-tertiary',
               )}
             >
-              {stepLabel(step, track)}
+              {t(`stepLabels.${stepLabelKey(step, track)}`)}
             </span>
           </li>
         ))}
@@ -65,7 +67,7 @@ export function StepFrame({
   description,
   error,
   saving,
-  submitLabel = 'Continue',
+  submitLabel,
   submitDisabled = false,
   onSubmit,
   onBack,
@@ -73,6 +75,7 @@ export function StepFrame({
   hideActions = false,
   children,
 }: StepFrameProps) {
+  const t = useTranslations('onboarding.chrome');
   const state = useOnboarding().data;
   const steps = state?.steps ?? ONBOARDING_STEPS;
   const index = steps.indexOf(step);
@@ -105,27 +108,27 @@ export function StepFrame({
               {onBack ? (
                 <Button type="button" variant="ghost" className={backClass} onClick={onBack}>
                   <ChevronLeft className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                  Back
+                  {t('back')}
                 </Button>
               ) : previous ? (
                 <Button asChild variant="ghost" className={backClass}>
                   <Link href={`/onboarding/${previous}`}>
                     <ChevronLeft className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                    Back
+                    {t('back')}
                   </Link>
                 </Button>
               ) : (
                 <span />
               )}
               <Button type="submit" size="lg" className={cn(entryButton, 'px-6')} loading={saving} disabled={submitDisabled}>
-                {submitLabel}
+                {submitLabel ?? t('continue')}
               </Button>
             </div>
           )}
         </form>
       </div>
       {state ? (
-        <aside aria-label="What we know so far" className="sticky top-6 hidden w-menu shrink-0 flex-col gap-4 lg:flex">
+        <aside aria-label={t('whatWeKnow')} className="sticky top-6 hidden w-menu shrink-0 flex-col gap-4 lg:flex">
           <BrandCard state={state} />
           {aside}
         </aside>

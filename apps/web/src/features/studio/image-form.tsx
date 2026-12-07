@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   Copy,
   Frame,
@@ -47,27 +48,20 @@ const VARIANT_OPTIONS = Array.from({ length: MAX_IMAGE_VARIANTS }, (_, i) => ({
   value: String(i + 1),
   label: String(i + 1),
 }));
-const DESIGN_ITEMS = IMAGE_DESIGNS.map((d) => ({ value: d.value, label: d.label, hint: d.hint }));
-const FORMAT_ITEMS = IMAGE_FORMATS.map((f) => ({ value: f.value, label: f.label, hint: f.use }));
 
 const AUTO_FONT = 'auto';
 const OTHER_FONT = 'other';
 type FontChoice = ImageFontStyle | typeof AUTO_FONT | typeof OTHER_FONT;
-const FONT_ITEMS: { value: FontChoice; label: string; hint: string }[] = [
-  { value: AUTO_FONT, label: 'Auto', hint: 'We match it to the idea' },
-  ...IMAGE_FONT_STYLES.map((f) => ({ value: f.value, label: f.label, hint: f.hint })),
-  { value: OTHER_FONT, label: 'Other', hint: 'Type a font name' },
-];
-const fontLabel = (value: FontChoice, name: string) =>
-  (value === OTHER_FONT && name.trim()) || (FONT_ITEMS.find((f) => f.value === value)?.label ?? value);
+const FONT_CHOICES: FontChoice[] = [AUTO_FONT, ...IMAGE_FONT_STYLES.map((f) => f.value), OTHER_FONT];
 const listedFont = (value: FontChoice): ImageFontStyle | null =>
   value === AUTO_FONT || value === OTHER_FONT ? null : value;
 const namedFont = (value: FontChoice, name: string): string | null =>
   value === OTHER_FONT ? name.trim() || null : null;
 
 function FontNameField({ label, value, onChange }: { label: string; value: string; onChange: (name: string) => void }) {
+  const t = useTranslations('create.form');
   return (
-    <Field label={label} helper="For example: ABC Diatype, Manrope. The image copies its look; it may not be exact.">
+    <Field label={label} helper={t('fontNameHelper')}>
       <Input value={value} maxLength={FONT_NAME_MAX_CHARS} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
@@ -97,6 +91,8 @@ export function ImageForm({
   seed = null,
   onClearSeed,
 }: ImageFormProps) {
+  const t = useTranslations('create.form');
+  const tc = useTranslations('create');
   const [open, setOpen] = useState<RowId | null>('brief');
   const [brief, setBrief] = useState('');
   const [format, setFormat] = useState<ImageFormat>('square');
@@ -116,10 +112,27 @@ export function ImageForm({
   const briefLength = brief.trim().length;
   const briefProblem =
     briefLength < BRIEF_MIN_CHARS
-      ? `Describe the image in at least ${BRIEF_MIN_CHARS} characters`
+      ? t('briefTooShort', { min: BRIEF_MIN_CHARS })
       : undefined;
   const briefError = (briefTouched ? briefProblem : undefined) ?? fieldErrors.brief;
   const product = products.find((p) => p.id === productId);
+  const designItems = IMAGE_DESIGNS.map((d) => ({
+    value: d.value,
+    label: tc(`designs.${d.value}.label`),
+    hint: tc(`designs.${d.value}.hint`),
+  }));
+  const formatItems = IMAGE_FORMATS.map((f) => ({
+    value: f.value,
+    label: tc(`formats.${f.value}.label`),
+    hint: tc(`formats.${f.value}.use`),
+  }));
+  const fontItems = FONT_CHOICES.map((value) => ({
+    value,
+    label: tc(`fonts.${value}.label`),
+    hint: tc(`fonts.${value}.hint`),
+  }));
+  const fontLabel = (value: FontChoice, name: string) =>
+    (value === OTHER_FONT && name.trim()) || tc(`fonts.${value}.label`);
   const toggle = (id: RowId) => setOpen((current) => (current === id ? null : id));
   const wordsError = fieldErrors.headline ?? fieldErrors.subheading ?? fieldErrors.buttonText;
 
@@ -195,36 +208,36 @@ export function ImageForm({
 
   return (
     <SettingsPanel
-      title="Image settings"
-      description="Describe the image. Everything else is optional and follows your brand profile."
+      title={t('title')}
+      description={t('description')}
       onReset={reset}
       onSubmit={submit}
-      note={`Makes ${variants} ${variants === '1' ? 'option' : 'options'} to choose from. Usually under a minute.`}
+      note={t('note', { count: Number(variants) })}
       action={
         <>
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <Button type="submit" size="lg" loading={submitting} className="w-full">
             <Sparkles className="size-5" strokeWidth={2} aria-hidden="true" />
-            Generate {variants === '1' ? 'image' : 'images'}
+            {t('generate', { count: Number(variants) })}
           </Button>
         </>
       }
     >
       {seed ? <IdeaSeedNote title={seed.title} onClear={onClearSeed} /> : null}
-      <SettingsGroup label="Content">
+      <SettingsGroup label={t('groups.content')}>
         <SettingRow
           icon={MessageSquareText}
-          label="What it shows"
-          value={brief.trim() || 'Required. A sentence is enough.'}
+          label={t('shows')}
+          value={brief.trim() || t('showsRequired')}
           placeholder={!brief.trim()}
           error={briefError}
           open={open === 'brief'}
           onToggle={() => toggle('brief')}
         >
           <Field
-            label="What should the image show?"
+            label={t('showsLabel')}
             hideLabel
-            helper={`For example: our kaju katli on a festive table with diyas, for a Diwali offer. ${briefLength}/${BRIEF_MAX_CHARS}`}
+            helper={t('showsHelper', { length: briefLength, max: BRIEF_MAX_CHARS })}
             error={briefError}
           >
             <Textarea
@@ -240,8 +253,8 @@ export function ImageForm({
         {products.length > 0 ? (
           <SettingRow
             icon={Package}
-            label="Product"
-            value={product ? product.name : 'No product, we choose'}
+            label={t('product')}
+            value={product ? product.name : t('productNone')}
             placeholder={!product}
             error={fieldErrors.productId}
             open={open === 'product'}
@@ -249,21 +262,21 @@ export function ImageForm({
             floating
           >
             <ChoiceList
-              label="Product"
+              label={t('product')}
               value={productId}
               onChange={(id) => {
                 setProductId(id);
                 setOpen(null);
               }}
               items={[
-                { value: NO_PRODUCT, label: 'No specific product' },
+                { value: NO_PRODUCT, label: t('productNoSpecific') },
                 ...products.map((p) => ({
                   value: p.id,
                   label: p.name,
                   hint:
                     p.imageUrls.length > 0 || p.imageUrl
-                      ? 'We use its photos'
-                      : 'No photos yet, inspired by its name',
+                      ? t('productPhotos')
+                      : t('productNoPhotos'),
                 })),
               ]}
             />
@@ -272,20 +285,20 @@ export function ImageForm({
 
         <SettingRow
           icon={Type}
-          label="Words on the image"
+          label={t('words')}
           value={
             headline.trim()
               ? `“${headline.trim()}”`
               : design === 'photo'
-                ? 'No text'
-                : 'We write a headline'
+                ? t('wordsNoText')
+                : t('wordsWeWrite')
           }
           placeholder={!headline.trim()}
           error={wordsError}
           open={open === 'words'}
           onToggle={() => toggle('words')}
         >
-          <Field label="Headline" optional error={fieldErrors.headline}>
+          <Field label={t('headline')} optional error={fieldErrors.headline}>
             <Input
               value={headline}
               maxLength={HEADLINE_MAX_CHARS}
@@ -294,9 +307,9 @@ export function ImageForm({
           </Field>
           {design !== 'photo' ? (
             <Field
-              label="Subheading"
+              label={t('subheading')}
               optional
-              helper="A shorter line under the headline."
+              helper={t('subheadingHelper')}
               error={fieldErrors.subheading}
             >
               <Input
@@ -308,9 +321,9 @@ export function ImageForm({
           ) : null}
           {design === 'designed' ? (
             <Field
-              label="Button text"
+              label={t('buttonText')}
               optional
-              helper="For example: Shop now, Order today."
+              helper={t('buttonHelper')}
               error={fieldErrors.buttonText}
             >
               <Input
@@ -321,104 +334,106 @@ export function ImageForm({
             </Field>
           ) : null}
           <span className="text-caption text-ink-secondary">
-            Printed exactly as you type, in any language.{' '}
-            {design === 'photo'
-              ? 'Leave the headline empty for an image without text.'
-              : 'Leave the headline empty and we write one.'}
+            {t('printedExactly')} {design === 'photo' ? t('leaveEmptyPhoto') : t('leaveEmptyWrite')}
           </span>
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup label="Look">
+      <SettingsGroup label={t('groups.look')}>
         <SettingRow
           icon={ImageIcon}
-          label="Style"
-          value={IMAGE_DESIGNS.find((d) => d.value === design)?.label ?? design}
+          label={t('style')}
+          value={tc(`designs.${design}.label`)}
           open={open === 'design'}
           onToggle={() => toggle('design')}
         >
-          <ChoiceList label="Style" items={DESIGN_ITEMS} value={design} onChange={chooseDesign} />
+          <ChoiceList label={t('style')} items={designItems} value={design} onChange={chooseDesign} />
         </SettingRow>
         <SettingRow
           icon={CaseSensitive}
-          label="Font style"
+          label={t('fontStyle')}
           value={
             design === 'photo'
               ? fontLabel(headlineFont, headlineFontName)
-              : `Heading: ${fontLabel(headlineFont, headlineFontName)} · Subheading: ${fontLabel(subheadingFont, subheadingFontName)}`
+              : t('fontSummary', {
+                  heading: fontLabel(headlineFont, headlineFontName),
+                  subheading: fontLabel(subheadingFont, subheadingFontName),
+                })
           }
           open={open === 'font'}
           onToggle={() => toggle('font')}
         >
-          <span className="text-label text-ink-secondary">Heading</span>
+          <span className="text-label text-ink-secondary">{t('heading')}</span>
           <ChoiceList
-            label="Heading font style"
-            items={FONT_ITEMS}
+            label={t('headingFontStyle')}
+            items={fontItems}
             value={headlineFont}
             onChange={setHeadlineFont}
           />
           {headlineFont === OTHER_FONT ? (
-            <FontNameField label="Heading font name" value={headlineFontName} onChange={setHeadlineFontName} />
+            <FontNameField label={t('headingFontName')} value={headlineFontName} onChange={setHeadlineFontName} />
           ) : null}
           {design !== 'photo' ? (
             <>
-              <span className="text-label text-ink-secondary">Subheading</span>
+              <span className="text-label text-ink-secondary">{t('subheading')}</span>
               <ChoiceList
-                label="Subheading font style"
-                items={FONT_ITEMS}
+                label={t('subheadingFontStyle')}
+                items={fontItems}
                 value={subheadingFont}
                 onChange={setSubheadingFont}
               />
               {subheadingFont === OTHER_FONT ? (
-                <FontNameField label="Subheading font name" value={subheadingFontName} onChange={setSubheadingFontName} />
+                <FontNameField label={t('subheadingFontName')} value={subheadingFontName} onChange={setSubheadingFontName} />
               ) : null}
             </>
           ) : null}
         </SettingRow>
         <SettingRow
           icon={Frame}
-          label="Format"
-          value={IMAGE_FORMATS.find((f) => f.value === format)?.label ?? format}
+          label={t('format')}
+          value={tc(`formats.${format}.label`)}
           open={open === 'format'}
           onToggle={() => toggle('format')}
         >
-          <ChoiceList label="Format" items={FORMAT_ITEMS} value={format} onChange={setFormat} />
+          <ChoiceList label={t('format')} items={formatItems} value={format} onChange={setFormat} />
         </SettingRow>
         {defaults.hasLogo ? (
           <SettingSwitch
             icon={Stamp}
-            label="Your logo"
-            value={showLogo ? 'Shown on the image' : 'Hidden'}
+            label={t('logo')}
+            value={showLogo ? t('logoShown') : t('logoHidden')}
             checked={showLogo}
             onChange={setShowLogo}
           />
         ) : (
           <p className="px-2 py-2 text-caption text-ink-secondary">
-            To put your logo on images,{' '}
-            <Link href="/brand#brand" className="text-accent underline underline-offset-2">
-              add it to your brand profile
-            </Link>
-            .
+            {t.rich('logoAdd', {
+              link: (chunks) => (
+                <Link href="/brand#brand" className="text-accent underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Output">
+      <SettingsGroup label={t('groups.output')}>
         <SettingRow
           icon={Copy}
-          label="How many options"
-          value={`${variants} ${variants === '1' ? 'image' : 'images'}`}
+          label={t('howMany')}
+          value={t('countValue', { count: Number(variants) })}
           open={open === 'count'}
           onToggle={() => toggle('count')}
         >
           <SegmentedControl
-            label="How many options"
+            label={t('howMany')}
             options={VARIANT_OPTIONS}
             value={variants}
             onChange={setVariants}
           />
           <span className="text-caption text-ink-secondary">
-            Each option is a separate image to choose from.
+            {t('eachOption')}
           </span>
         </SettingRow>
       </SettingsGroup>

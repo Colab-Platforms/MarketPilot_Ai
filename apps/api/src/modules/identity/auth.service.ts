@@ -2,8 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   ErrorCode,
+  DEFAULT_LOCALE,
+  toLocale,
   type AuthContext,
   type AuthSessionResponse,
+  type Locale,
   type LoginInput,
   type RegisterInput,
 } from '@marketpilot/contracts';
@@ -47,6 +50,7 @@ export class AuthService {
             email: input.email,
             name: input.name,
             passwordHash,
+            locale: input.locale ?? DEFAULT_LOCALE,
             emailVerifiedAt: this.otp.required ? null : new Date(),
           },
         });
@@ -83,14 +87,15 @@ export class AuthService {
     return this.signInExisting(user, meta);
   }
 
-  async signInWithGoogle(profile: GoogleProfile, meta: RequestMeta): Promise<AuthResult> {
+  // `locale` is the language the visitor picked before signing in; it only applies to a new account.
+  async signInWithGoogle(profile: GoogleProfile, meta: RequestMeta, locale?: Locale): Promise<AuthResult> {
     if (!profile.emailVerified) {
       throw new DomainError(ErrorCode.Forbidden, 'Your Google email address is not verified', 403);
     }
     try {
       const existing = await this.findOrLinkGoogleUser(profile);
       if (existing) return await this.signInExisting(existing, meta);
-      return await this.createGoogleUser(profile, meta);
+      return await this.createGoogleUser(profile, meta, locale);
     } catch (error) {
       // Two simultaneous first sign-ins race on the unique email or sub; the loser signs in as the winner.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -135,6 +140,10 @@ export class AuthService {
     return this.loadContext(userId, workspaceId);
   }
 
+  async setLocale(userId: string, locale: Locale): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data: { locale } });
+  }
+
   private async reclaimUnverified(
     userId: string,
     input: RegisterInput,
@@ -143,7 +152,12 @@ export class AuthService {
   ): Promise<AuthResult> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { name: input.name, passwordHash, ...(this.otp.required ? {} : { emailVerifiedAt: new Date() }) },
+      data: {
+        name: input.name,
+        passwordHash,
+        ...(input.locale && { locale: input.locale }),
+        ...(this.otp.required ? {} : { emailVerifiedAt: new Date() }),
+      },
     });
     // Whoever held the account before must lose it, including their open sessions.
     await this.sessions.revokeAllForUser(userId);
@@ -180,13 +194,14 @@ export class AuthService {
     });
   }
 
-  private async createGoogleUser(profile: GoogleProfile, meta: RequestMeta): Promise<AuthResult> {
+  private async createGoogleUser(profile: GoogleProfile, meta: RequestMeta, locale?: Locale): Promise<AuthResult> {
     const { user, workspace } = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
           email: profile.email,
           name: profile.name,
           googleSub: profile.sub,
+          locale: locale ?? DEFAULT_LOCALE,
           emailVerifiedAt: new Date(),
         },
       });
@@ -198,7 +213,7 @@ export class AuthService {
   }
 
   private async signInExisting(
-    user: { id: string; email: string; name: string; emailVerifiedAt: Date | null },
+    user: { id: string; email: string; name: string; locale: string; emailVerifiedAt: Date | null },
     meta: RequestMeta,
   ): Promise<AuthResult> {
     const membership = await this.prisma.membership.findFirst({
@@ -214,7 +229,7 @@ export class AuthService {
 
   private async startSession(
     identity: {
-      user: { id: string; email: string; name: string; emailVerifiedAt: Date | null };
+      user: { id: string; email: string; name: string; locale: string; emailVerifiedAt: Date | null };
       workspace: { id: string; name: string; accountType: 'creator' | 'business' };
       role: AuthContext['role'];
     },
@@ -235,6 +250,7 @@ export class AuthService {
           email: identity.user.email,
           name: identity.user.name,
           emailVerified: identity.user.emailVerifiedAt !== null,
+          locale: toLocale(identity.user.locale),
         },
         workspace: {
           id: identity.workspace.id,
@@ -263,6 +279,7 @@ export class AuthService {
         email: membership.user.email,
         name: membership.user.name,
         emailVerified: membership.user.emailVerifiedAt !== null,
+        locale: toLocale(membership.user.locale),
       },
       workspace: {
         id: membership.workspace.id,

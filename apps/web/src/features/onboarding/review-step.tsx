@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Info, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { OnboardingState, ScanCandidate, ScanState } from '@marketpilot/contracts';
 import { Alert, Button, Progress, Skeleton, Spinner } from '@marketpilot/ui';
 import { ReviewCandidates } from '@/features/scan/review-candidates';
@@ -26,25 +27,26 @@ function progressOf(scan: ScanState | null | undefined): number {
   return 10 + Math.round((scan.pagesFetched / scan.pagesDiscovered) * 70);
 }
 
-function statusOf(scan: ScanState | null | undefined): string {
-  if (scan?.stage === 'understanding') return 'Writing your brand profile…';
-  if (scan && scan.pagesDiscovered > 0) return `Read ${scan.pagesFetched} of ${scan.pagesDiscovered} pages…`;
-  return 'Opening your website…';
-}
-
-const placeholderRows = ['Brand colours', 'Products', 'Social pages', 'Who you sell to'];
+const PLACEHOLDER_ROWS = ['colours', 'products', 'social', 'audience'] as const;
 
 function Reading({ scan }: { scan: ScanState | null | undefined }) {
+  const t = useTranslations('onboarding.review');
   const percent = progressOf(scan);
+  const status =
+    scan?.stage === 'understanding'
+      ? t('status.writing')
+      : scan && scan.pagesDiscovered > 0
+        ? t('status.read', { fetched: scan.pagesFetched, total: scan.pagesDiscovered })
+        : t('status.opening');
   return (
     <div className="mx-auto flex w-full max-w-form flex-col gap-5">
       <p role="status" aria-live="polite" className="flex items-center justify-center gap-3 text-heading font-semibold">
         <Spinner />
-        {statusOf(scan)}
+        {status}
       </p>
       <div className="flex flex-col gap-2">
-        <Progress value={percent} max={100} label="Reading progress" className="h-2 bg-line" />
-        <span className="text-body tabular-nums text-ink-tertiary">{percent}% done</span>
+        <Progress value={percent} max={100} label={t('progressAria')} className="h-2 bg-line" />
+        <span className="text-body tabular-nums text-ink-tertiary">{t('percentDone', { percent })}</span>
       </div>
       <div aria-hidden="true" className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <div className="mk-tour-backdrop h-12" />
@@ -52,9 +54,9 @@ function Reading({ scan }: { scan: ScanState | null | undefined }) {
           <span className="-mt-6 size-12 rounded-lg border-4 border-surface bg-subtle" />
           <Skeleton className="h-5 w-3/5" />
           <Skeleton className="h-3 w-2/5" />
-          {placeholderRows.map((row) => (
+          {PLACEHOLDER_ROWS.map((row) => (
             <div key={row} className="flex flex-col gap-1 border-t border-line pt-3">
-              <span className="text-body text-ink-tertiary">{row}</span>
+              <span className="text-body text-ink-tertiary">{t(`placeholders.${row}`)}</span>
               <Skeleton className="h-6 w-1/2" />
             </div>
           ))}
@@ -65,6 +67,7 @@ function Reading({ scan }: { scan: ScanState | null | undefined }) {
 }
 
 export function ReviewStep({ state }: { state: OnboardingState }) {
+  const t = useTranslations('onboarding.review');
   const { mutate: startScan, isSuccess: started, isError: startFailed, isPending: starting, data: startData } = useStartScan();
   const scanQuery = useScan(started);
   const { submit, saving, fieldErrors, setFieldErrors, formError } = useStepSubmit('review');
@@ -91,12 +94,8 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
     if (decisions) submit({ decisions });
   }
 
-  const title = active ? `Reading ${host}` : hasResults ? 'Is this you?' : 'Your website';
-  const description = active
-    ? 'This usually takes under a minute. We only read public pages.'
-    : hasResults
-      ? 'We filled this in from your website. Fix anything that is off. Nothing is saved until you continue.'
-      : undefined;
+  const title = active ? t('reading', { host }) : hasResults ? t('isThisYou') : t('yourWebsite');
+  const description = active ? t('readingHint') : hasResults ? t('resultsHint') : undefined;
 
   return (
     <StepFrame
@@ -105,32 +104,29 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
       description={description}
       error={formError}
       saving={saving}
-      submitLabel={hasResults ? 'Looks good, continue' : 'Continue'}
+      submitLabel={hasResults ? t('looksGood') : undefined}
       submitDisabled={active}
       onSubmit={onSubmit}
       aside={
         hasResults ? (
           <p className="flex gap-3 rounded-xl bg-subtle p-4 text-body text-ink-secondary">
             <Info className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>
-              <b className="font-semibold text-ink">From your website</b> means we copied it.{' '}
-              <b className="font-semibold text-ink">Please check</b> means we guessed, so a quick look helps.
-            </span>
+            <span>{t.rich('legend', { b: (chunks) => <b className="font-semibold text-ink">{chunks}</b> })}</span>
           </p>
         ) : undefined
       }
     >
       {startFailed ? (
-        <Alert tone="danger">We could not start reading your website. You can try again or continue without it.</Alert>
+        <Alert tone="danger">{t('startFailed')}</Alert>
       ) : null}
       {active && !startFailed ? <Reading scan={scan} /> : null}
       {!active && scan && (failed || candidates.length === 0) ? (
         <Alert tone="info">
-          {scan.message ?? `We could not find details on ${host}. You can add them yourself.`}
+          {scan.message ?? t('noDetails', { host })}
         </Alert>
       ) : null}
       {!active && scan && !failed && scan.ai.message && scan.ai.status !== 'ok' ? (
-        <Alert tone="info">{scan.ai.message} What we found from your website is still shown below.</Alert>
+        <Alert tone="info">{t('aiPartial', { message: scan.ai.message })}</Alert>
       ) : null}
       {hasResults ? <ReviewCandidates candidates={candidates} rows={rows} brandName={state.brand.name} host={host} /> : null}
 
@@ -138,11 +134,11 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" className="min-h-touch font-semibold text-accent" loading={starting} onClick={() => startScan(true)}>
             <RefreshCw className="size-5" strokeWidth={2} aria-hidden="true" />
-            Read my website again
+            {t('again')}
           </Button>
           {hasResults ? (
             <Button variant="ghost" className="min-h-touch" onClick={() => submit({ skipped: true })}>
-              Skip all of this
+              {t('skipAll')}
             </Button>
           ) : null}
         </div>

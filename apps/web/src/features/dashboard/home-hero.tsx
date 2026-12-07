@@ -1,7 +1,8 @@
 import { ArrowRight, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@marketpilot/ui';
 import type { PendingApproval, UpcomingPost } from './dashboard-types';
-import { greetingFor } from './format';
+import { dayPartOf, useFormatters } from './format';
 
 type Scene = 'morning' | 'day' | 'evening' | 'night';
 
@@ -20,13 +21,8 @@ const STARS: [number, number, number, number][] = [
   [34, 4, 2, 0.5], [44, 8, 3, 0.6],
 ];
 
-const longDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-const shortDay = new Intl.DateTimeFormat('en-IN', { weekday: 'short' });
-
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 interface HomeHeroProps {
   firstName?: string;
@@ -37,16 +33,27 @@ interface HomeHeroProps {
 }
 
 export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHeroProps) {
+  const t = useTranslations('dashboard');
+  const format = useFormatters();
   const scene = sceneAt(now);
   const waiting = approvals.filter((a) => !approved.has(a.id)).length;
   const weekEnd = new Date(now);
   weekEnd.setDate(weekEnd.getDate() + 7);
   const scheduled = upNext.filter((p) => p.scheduledFor < weekEnd).length + (approvals.length - waiting);
 
-  const body =
-    waiting > 0
-      ? `${plural(waiting, 'draft needs', 'drafts need')} your OK before ${waiting === 1 ? 'it goes' : 'they go'} out. ${plural(scheduled, 'post is', 'posts are')} scheduled and will go out on their own.`
-      : `You're all set. All ${plural(scheduled, 'post', 'posts')} for the next 7 days are scheduled and will go out on their own.`;
+  const body = waiting > 0 ? t('hero.waiting', { waiting, scheduled }) : t('hero.allSet', { scheduled });
+
+  const summaryOf = (marks: ('scheduled' | 'draft')[]) => {
+    const scheduledCount = marks.filter((m) => m === 'scheduled').length;
+    const draftCount = marks.length - scheduledCount;
+    if (marks.length === 0) return t('hero.nothingPlanned');
+    return [
+      scheduledCount > 0 && t('hero.postsScheduled', { count: scheduledCount }),
+      draftCount > 0 && t('hero.draftsWaiting', { count: draftCount }),
+    ]
+      .filter(Boolean)
+      .join(', ');
+  };
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(now);
@@ -92,9 +99,9 @@ export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHe
       </svg>
 
       <div className="relative flex min-w-0 flex-col items-start gap-3 lg:flex-1">
-        <span className="text-body font-semibold text-scene-muted">{longDate.format(now)}</span>
+        <span className="text-body font-semibold text-scene-muted">{format.longDate(now)}</span>
         <h1 id="hero-title" className="font-display text-display font-bold md:text-stat">
-          {greetingFor(now)}
+          {t(`greeting.${dayPartOf(now)}`)}
           {firstName ? `, ${firstName}` : ''}
         </h1>
         <p className="max-w-prose text-body md:text-lead">{body}</p>
@@ -103,33 +110,24 @@ export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHe
             href="#approve"
             className="mt-1 inline-flex h-control-xl w-full items-center justify-center gap-2 rounded-lg bg-scene-ink px-6 text-heading text-scene-on transition-opacity duration-fast hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight focus-visible:ring-offset-2 md:mt-3 md:w-auto"
           >
-            Review {plural(waiting, 'draft', 'drafts')}
+            {t('hero.review', { count: waiting })}
             <ArrowRight className="size-5" strokeWidth={2} aria-hidden="true" />
           </a>
         ) : null}
       </div>
 
       <div className="relative flex min-w-0 flex-col gap-3 lg:flex-1">
-        <h2 className="text-caption font-semibold uppercase tracking-wide text-scene-muted">Your next 7 days</h2>
+        <h2 className="text-caption font-semibold uppercase tracking-wide text-scene-muted">{t('hero.next7')}</h2>
         <ol className="grid list-none grid-cols-7 gap-1 p-0 md:gap-2">
           {days.map(({ date, today, marks }) => (
             <li
               key={date.toISOString()}
               data-today={today}
-              aria-label={`${today ? 'Today' : longDate.format(date)}: ${
-                marks.length === 0
-                  ? 'nothing planned'
-                  : [
-                      marks.filter((m) => m === 'scheduled').length > 0 && plural(marks.filter((m) => m === 'scheduled').length, 'post scheduled', 'posts scheduled'),
-                      marks.filter((m) => m === 'draft').length > 0 && plural(marks.filter((m) => m === 'draft').length, 'draft waiting', 'drafts waiting'),
-                    ]
-                      .filter(Boolean)
-                      .join(', ')
-              }`}
+              aria-label={t('hero.dayLabel', { day: today ? t('hero.today') : format.longDate(date), summary: summaryOf(marks) })}
               className="db-day flex flex-col items-center gap-1 rounded-lg py-2 md:py-3"
             >
               <span aria-hidden="true" className={cn('text-caption font-semibold', today ? 'text-scene-ink' : 'text-scene-muted')}>
-                {today ? 'Today' : shortDay.format(date)}
+                {today ? t('hero.today') : format.weekdayShort(date)}
               </span>
               <span aria-hidden="true" className="font-display text-heading font-bold md:text-title">
                 {date.getDate()}
@@ -152,11 +150,11 @@ export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHe
         <div aria-hidden="true" className="flex flex-wrap gap-4 text-caption font-medium text-scene-muted">
           <span className="flex items-center gap-2">
             <span className="size-3 rounded-full bg-highlight" />
-            Scheduled
+            {t('hero.legendScheduled')}
           </span>
           <span className="flex items-center gap-2">
             <span className="db-draft-mark size-3 rounded-full" />
-            Draft waiting for you
+            {t('hero.legendDraft')}
           </span>
         </div>
       </div>

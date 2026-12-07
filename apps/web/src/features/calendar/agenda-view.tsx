@@ -1,12 +1,15 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button, cn } from '@marketpilot/ui';
-import { longDay, shortDay } from './dates';
+import { useDayFormat } from './dates';
 import { useDayDrop, type DaysProps } from './month-view';
 import { PostRow } from './post-display';
 
 function AgendaDay({ day, columns, ...props }: DaysProps & { day: string; columns: boolean }) {
+  const t = useTranslations('calendar.agenda');
+  const { longDay, shortDay } = useDayFormat();
   const posts = props.postsByDay.get(day) ?? [];
   const occasions = props.occasions.get(day) ?? [];
   const drop = useDayDrop(day, day >= props.today, props.onDrop);
@@ -16,7 +19,7 @@ function AgendaDay({ day, columns, ...props }: DaysProps & { day: string; column
       <button
         type="button"
         onClick={() => props.onOpenDay(day)}
-        aria-label={`Open ${longDay(day)}`}
+        aria-label={t('open', { day: longDay(day) })}
         className="flex min-h-touch flex-wrap items-center gap-2 rounded-sm px-1 text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className={cn('text-label', day === props.today && 'text-accent')}>{shortDay(day)}</span>
@@ -32,7 +35,7 @@ function AgendaDay({ day, columns, ...props }: DaysProps & { day: string; column
       {posts.length === 0 && day >= props.today ? (
         <Button variant="ghost" size="sm" onClick={() => props.onOpenDay(day)}>
           <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-          Add
+          {t('add')}
         </Button>
       ) : null}
     </li>
@@ -41,8 +44,9 @@ function AgendaDay({ day, columns, ...props }: DaysProps & { day: string; column
 
 // `columns` lays the week side by side on wide screens; otherwise days stack.
 export function AgendaView({ columns, ...props }: DaysProps & { columns: boolean }) {
+  const t = useTranslations('calendar.agenda');
   return (
-    <ul className={cn('grid grid-cols-1 gap-2', columns && 'lg:grid-cols-7')} aria-label="Days">
+    <ul className={cn('grid grid-cols-1 gap-2', columns && 'lg:grid-cols-7')} aria-label={t('days')}>
       {props.days.map((day) => (
         <AgendaDay key={day} day={day} columns={columns} {...props} />
       ))}

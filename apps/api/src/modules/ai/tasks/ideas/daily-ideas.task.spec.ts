@@ -1,4 +1,5 @@
 import type { DailyIdeaAnswer, DailyIdeasInput } from './daily-ideas-prompt';
+import { composeDailyIdeasPrompt } from './daily-ideas-prompt';
 import { normalizeDailyIdea } from './daily-ideas.task';
 
 const input: DailyIdeasInput = {
@@ -6,6 +7,8 @@ const input: DailyIdeasInput = {
   brandName: 'Sharma Sweets',
   contextText: '',
   today: '2026-12-20',
+  language: 'english',
+  displayLanguage: 'en',
   slots: [
     { position: 1, product: { name: 'Kaju katli', category: 'Sweets', description: null, price: '₹600' } },
     { position: 2, product: null },
@@ -77,5 +80,18 @@ describe('normalizeDailyIdea', () => {
       headline: null,
     });
     expect(normalizeDailyIdea(answer({ goal: 'viral', seconds: 45 }), reel)).toMatchObject({ goal: 'awareness', seconds: 15 });
+  });
+});
+
+describe('daily ideas prompt language', () => {
+  it('asks for the headline in the brand language and the rest in English', () => {
+    const { user } = composeDailyIdeasPrompt({ ...input, language: 'hinglish' });
+    expect(user).toContain('headline in Hinglish');
+    expect(user).toContain('every other field in English');
+  });
+
+  it('writes the idea card text in the language the owner reads the app in', () => {
+    const { user } = composeDailyIdeasPrompt({ ...input, displayLanguage: 'hi' });
+    expect(user).toContain('title, hook, format and reasonLabel in Hindi in Devanagari script');
   });
 });

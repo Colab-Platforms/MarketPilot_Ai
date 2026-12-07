@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { Facebook, Instagram, MessageCircle, ShieldCheck } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { CHANNELS, CUSTOMER_REACH, questionStepSchema, type OnboardingState } from '@marketpilot/contracts';
 import { ChoiceCard, FieldGroup, Input, PillToggle, SegmentedControl } from '@marketpilot/ui';
-import { BUDGET_CHIPS, GOAL_CARDS, REACH_HELP } from './setup-copy';
+import { useOnboardingText } from './onboarding-text';
+import { BUDGET_CHIPS, GOAL_VALUES } from './setup-copy';
 import { StepFrame } from './step-frame';
 import { useStepSubmit } from './use-step-submit';
 
@@ -27,7 +29,12 @@ function budgetChipFor(amount: number | undefined): Budget | null {
 export function GoalsStep({ state }: { state: OnboardingState }) {
   const saved = (state.answers.goals ?? {}) as Saved;
   const track = state.track;
-  const goals = GOAL_CARDS[track];
+  const t = useTranslations('onboarding.goals');
+  const tc = useTranslations('onboarding.chrome');
+  const words = useOnboardingText();
+  const goals: readonly string[] = GOAL_VALUES[track];
+  // GOAL_VALUES only lists goals that exist for the track, so the key is always in the catalog.
+  const card = (value: string, field: 'title' | 'description') => t(`cards.${track}.${value}.${field}` as 'cards.business.leads.title');
   const { submit, saving, fieldErrors, setFieldErrors, formError } = useStepSubmit('goals');
   const [goal, setGoal] = useState(saved.primary_objective ?? state.known.primaryObjective ?? '');
   const [reach, setReach] = useState(saved.customer_reach ?? 'local');
@@ -44,7 +51,7 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
     let monthlyBudget: number | undefined;
     if (budget === 'custom') {
       const text = customAmount.replace(/[,\s₹]/g, '');
-      if (!/^\d+$/.test(text)) errors.monthly_budget = 'Enter a whole number, like 10000';
+      if (!/^\d+$/.test(text)) errors.monthly_budget = t('budgetError');
       else monthlyBudget = Number(text);
     } else if (budget) {
       monthlyBudget = BUDGET_CHIPS.find((chip) => chip.value === budget)?.amount ?? undefined;
@@ -56,7 +63,7 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
       ...(monthlyBudget !== undefined && { monthly_budget: monthlyBudget }),
     };
     const parsed = questionStepSchema('goals', track).safeParse(answers);
-    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= words.error(issue.message);
     setFieldErrors(errors);
     if (Object.keys(errors).length === 0) submit(answers);
   }
@@ -64,46 +71,46 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
   return (
     <StepFrame
       step="goals"
-      title={track === 'business' ? 'What should marketing do for you?' : 'What do you want from posting?'}
-      description="We shape your plan around this. You can change it any time."
+      title={track === 'business' ? t('titleBusiness') : t('titleCreator')}
+      description={t('description')}
       error={formError}
       saving={saving}
-      submitLabel="Finish"
+      submitLabel={tc('finish')}
       onSubmit={onSubmit}
     >
-      <FieldGroup legend="Main goal" error={fieldErrors.primary_objective}>
+      <FieldGroup legend={t('mainGoal')} error={fieldErrors.primary_objective}>
         <div className="grid gap-3 md:grid-cols-2">
-          {goals.map((option) => (
+          {goals.map((value) => (
             <ChoiceCard
-              key={option.value}
+              key={value}
               size="lg"
               type="radio"
               name="goal"
-              value={option.value}
-              checked={goal === option.value}
+              value={value}
+              checked={goal === value}
               onChange={() => {
-                setGoal(option.value);
+                setGoal(value);
                 clear('primary_objective');
               }}
-              title={option.title}
-              description={option.description}
+              title={card(value, 'title')}
+              description={card(value, 'description')}
             />
           ))}
         </div>
       </FieldGroup>
 
-      <FieldGroup legend={track === 'business' ? 'Where are your customers?' : 'Where is your audience?'} error={fieldErrors.customer_reach}>
+      <FieldGroup legend={track === 'business' ? t('reachBusiness') : t('reachCreator')} error={fieldErrors.customer_reach}>
         <SegmentedControl
-          label="Where your customers are"
-          options={CUSTOMER_REACH}
+          label={t('reachAria')}
+          options={CUSTOMER_REACH.map((o) => ({ value: o.value, label: words.option('reach', o) }))}
           value={reach}
           onChange={setReach}
           className="grid h-auto w-full grid-cols-2 rounded-lg p-1 md:grid-cols-4 [&>button]:min-h-touch [&>button]:rounded-md [&>button]:text-body [&>button]:font-semibold"
         />
-        <p className="text-body text-ink-tertiary">{REACH_HELP[reach]}</p>
+        <p className="text-body text-ink-tertiary">{t(`reachHelp.${reach as 'local'}`)}</p>
       </FieldGroup>
 
-      <FieldGroup legend="Where should we post?" error={fieldErrors.preferred_channels}>
+      <FieldGroup legend={t('channels')} error={fieldErrors.preferred_channels}>
         <div className="grid gap-3 md:grid-cols-3">
           {CHANNELS.map((channel) => {
             const Icon = channelIcons[channel.value] ?? MessageCircle;
@@ -127,14 +134,14 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
             );
           })}
         </div>
-        <p className="text-body text-ink-tertiary">YouTube, LinkedIn and Google Business Profile are coming soon.</p>
+        <p className="text-body text-ink-tertiary">{t('channelsSoon')}</p>
       </FieldGroup>
 
-      <FieldGroup legend="Monthly budget for ads (optional)" error={fieldErrors.monthly_budget}>
+      <FieldGroup legend={t('budget')} error={fieldErrors.monthly_budget}>
         <PillToggle
-          label="Monthly budget for ads"
+          label={t('budgetAria')}
           layout="chips"
-          options={BUDGET_CHIPS.map((chip) => ({ value: chip.value, label: chip.label }))}
+          options={BUDGET_CHIPS.map((chip) => ({ value: chip.value, label: t(`budgetChips.${chip.value}`) }))}
           value={budget}
           onChange={(value) => {
             setBudget(value);
@@ -145,7 +152,7 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
           <div className="flex h-control-lg max-w-xs items-center overflow-hidden rounded-lg border border-line-strong bg-surface focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 focus-within:ring-offset-canvas">
             <span className="flex h-full items-center border-r border-line px-4 text-lead font-semibold">₹</span>
             <Input
-              aria-label="Monthly ad budget in rupees"
+              aria-label={t('budgetRupees')}
               inputMode="numeric"
               value={customAmount}
               onChange={(event) => {
@@ -159,7 +166,7 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
         ) : null}
         <p className="flex items-start gap-3 rounded-lg bg-subtle p-4 text-body text-ink-secondary">
           <ShieldCheck className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-          This is only for paid ads. Your posts do not need it, and we never spend anything without your approval.
+          {t('budgetNote')}
         </p>
       </FieldGroup>
     </StepFrame>

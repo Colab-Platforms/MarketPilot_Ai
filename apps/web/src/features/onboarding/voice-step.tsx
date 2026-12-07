@@ -2,10 +2,12 @@
 
 import { useState, type KeyboardEvent } from 'react';
 import { Check, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { LANGUAGES, questionsFor, questionStepSchema, type OnboardingState } from '@marketpilot/contracts';
 import { ChoiceCard, FieldGroup, cn } from '@marketpilot/ui';
+import { useOnboardingText } from './onboarding-text';
 import { QuestionField, type AnswerValue } from './question-field';
-import { AVOID_SUGGESTIONS, TONE_CARDS } from './setup-copy';
+import { AVOID_SUGGESTIONS, TONE_VALUES } from './setup-copy';
 import { StepFrame } from './step-frame';
 import { useStepSubmit } from './use-step-submit';
 import { VoicePreview } from './voice-preview';
@@ -16,6 +18,8 @@ const pill = 'flex min-h-touch items-center gap-2 rounded-full px-4 text-body fo
 type Saved = Record<string, unknown> & { postLanguages?: string[]; topics_to_avoid?: string[]; tone_of_voice?: string };
 
 export function VoiceStep({ state }: { state: OnboardingState }) {
+  const t = useTranslations('onboarding.voice');
+  const words = useOnboardingText();
   const saved = (state.answers.about ?? {}) as Saved;
   const track = state.track;
   const { submit, saving, fieldErrors, setFieldErrors, formError } = useStepSubmit('about');
@@ -26,13 +30,12 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
     Object.fromEntries(required.map((q) => [q.id, String(saved[q.id] ?? state.known[q.field] ?? '')])),
   );
   const [languages, setLanguages] = useState<string[]>(saved.postLanguages ?? [state.brand.language]);
-  const tones = TONE_CARDS[track];
-  const [tone, setTone] = useState(saved.tone_of_voice ?? state.known.toneOfVoice ?? tones[0]?.value ?? '');
+  const [tone, setTone] = useState<string>(saved.tone_of_voice ?? state.known.toneOfVoice ?? TONE_VALUES[0]);
   const [avoid, setAvoid] = useState<string[]>(saved.topics_to_avoid ?? []);
   const [avoidDraft, setAvoidDraft] = useState('');
   const [languageError, setLanguageError] = useState<string>();
 
-  const preview = tones.find((t) => t.value === tone) ?? tones[0];
+  const previewTone = TONE_VALUES.find((value) => value === tone) ?? TONE_VALUES[0];
 
   function toggleLanguage(value: string) {
     setLanguageError(undefined);
@@ -59,22 +62,28 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
     if (avoid.length > 0) answers.topics_to_avoid = avoid;
     const parsed = questionStepSchema('about', track).safeParse(answers);
     const errors: Record<string, string> = {};
-    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= words.error(issue.message);
     setFieldErrors(errors);
     if (languages.length === 0) {
-      setLanguageError('Pick at least one language');
+      setLanguageError(t('languageError'));
       return;
     }
     if (Object.keys(errors).length === 0) submit({ ...answers, postLanguages: languages });
   }
 
-  const previewCard = preview ? <VoicePreview brandName={state.brand.name} headline={preview.headline} caption={preview.caption} /> : null;
+  const previewCard = (
+    <VoicePreview
+      brandName={state.brand.name}
+      headline={t(`tones.${track}.${previewTone}.headline`)}
+      caption={t(`tones.${track}.${previewTone}.caption`)}
+    />
+  );
 
   return (
     <StepFrame
       step="about"
-      title="How should your posts sound?"
-      description="Pick a language and a tone. The preview shows an example."
+      title={t('title')}
+      description={t('description')}
       error={formError}
       saving={saving}
       onSubmit={onSubmit}
@@ -82,7 +91,7 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
     >
       {toAsk.length > 0 ? (
         <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-          <h2 className="text-heading font-semibold">{track === 'business' ? 'First, what does your business do?' : 'First, what do you post about?'}</h2>
+          <h2 className="text-heading font-semibold">{track === 'business' ? t('firstBusiness') : t('firstCreator')}</h2>
           {toAsk.map((question) => (
             <QuestionField
               key={question.id}
@@ -98,7 +107,7 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
         </div>
       ) : null}
 
-      <FieldGroup legend="Post language" helper="Pick up to 3. The first one you pick is your main language." error={languageError}>
+      <FieldGroup legend={t('languageLegend')} helper={t('languageHelper')} error={languageError}>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((language) => {
             const on = languages.includes(language.value);
@@ -112,35 +121,35 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
                 className={cn(pill, on ? 'bg-ink text-surface' : 'border border-line-strong bg-surface text-ink hover:bg-subtle')}
               >
                 {on ? <Check className="size-4" strokeWidth={2.6} aria-hidden="true" /> : null}
-                {language.label}
-                {main ? <span className="rounded-full bg-highlight px-2 text-caption font-medium text-highlight-on">Main</span> : null}
+                {words.option('languages', language)}
+                {main ? <span className="rounded-full bg-highlight px-2 text-caption font-medium text-highlight-on">{t('main')}</span> : null}
               </button>
             );
           })}
         </div>
       </FieldGroup>
 
-      <FieldGroup legend="Tone" error={fieldErrors.tone_of_voice}>
+      <FieldGroup legend={t('toneLegend')} error={fieldErrors.tone_of_voice}>
         <div className="grid gap-3 md:grid-cols-2">
-          {tones.map((option) => (
+          {TONE_VALUES.map((value) => (
             <ChoiceCard
-              key={option.value}
+              key={value}
               size="lg"
               type="radio"
               name="tone"
-              value={option.value}
-              checked={tone === option.value}
-              onChange={() => setTone(option.value)}
-              title={option.title}
-              description={option.sample}
+              value={value}
+              checked={tone === value}
+              onChange={() => setTone(value)}
+              title={t(`tones.${track}.${value}.title`)}
+              description={t(`tones.${track}.${value}.sample`)}
             />
           ))}
         </div>
       </FieldGroup>
 
-      {previewCard ? <div className="lg:hidden">{previewCard}</div> : null}
+      <div className="lg:hidden">{previewCard}</div>
 
-      <FieldGroup legend="Never post about (optional)" error={fieldErrors.topics_to_avoid}>
+      <FieldGroup legend={t('avoidLegend')} error={fieldErrors.topics_to_avoid}>
         <div className="flex min-h-touch flex-wrap items-center gap-2 rounded-lg border border-line-strong bg-surface px-2 py-1 focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 focus-within:ring-offset-canvas">
           {avoid.map((word) => (
             <span key={word} className="inline-flex items-center rounded-full bg-subtle pl-3 text-body">
@@ -148,7 +157,7 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
               <button
                 type="button"
                 onClick={() => setAvoid((current) => current.filter((w) => w !== word))}
-                aria-label={`Remove ${word}`}
+                aria-label={t('remove', { word })}
                 className="flex min-h-touch w-8 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="size-4" strokeWidth={2.4} aria-hidden="true" />
@@ -156,20 +165,22 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
             </span>
           ))}
           <input
-            aria-label="Add a word or topic to avoid"
+            aria-label={t('avoidAria')}
             value={avoidDraft}
             onChange={(event) => setAvoidDraft(event.target.value)}
             onKeyDown={onAvoidKey}
             onBlur={() => addAvoid(avoidDraft)}
-            placeholder="Type a word and press Enter"
+            placeholder={t('avoidPlaceholder')}
             className="h-control min-w-0 flex-1 bg-transparent px-2 text-lead outline-none placeholder:text-ink-tertiary"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-body text-ink-tertiary">Common picks:</span>
-          {AVOID_SUGGESTIONS.filter((s) => !avoid.includes(s)).map((word) => (
+          <span className="text-body text-ink-tertiary">{t('common')}</span>
+          {AVOID_SUGGESTIONS.map((key) => ({ key, word: t(`avoid.${key}`) }))
+            .filter(({ word }) => !avoid.includes(word))
+            .map(({ key, word }) => (
             <button
-              key={word}
+              key={key}
               type="button"
               onClick={() => addAvoid(word)}
               className="min-h-touch rounded-full border border-dashed border-line-strong px-3 text-body font-medium hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

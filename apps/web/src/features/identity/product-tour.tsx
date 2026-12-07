@@ -2,34 +2,15 @@
 
 import { useEffect, useState, type ComponentType } from 'react';
 import { Send } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@marketpilot/ui';
 import { ApproveCard, CreateCard, PlanCard, ResultsCard } from './tour-slides';
 
-const slides: { tab: string; title: string; body: string; Visual: ComponentType<{ compact?: boolean }> }[] = [
-  {
-    tab: 'Plan',
-    title: 'A month of posts, planned for you',
-    body: 'Paste your website or Instagram. MarketPilot plans 30 days around festivals, wedding season and your busy days.',
-    Visual: PlanCard,
-  },
-  {
-    tab: 'Create',
-    title: 'Posts in your voice, in Hindi or English',
-    body: 'Captions, posts and short reels made from your own products and offers, ready in minutes.',
-    Visual: CreateCard,
-  },
-  {
-    tab: 'Approve',
-    title: 'Nothing goes live without your yes',
-    body: 'Every post waits for you. Approve, edit or skip from your computer or phone.',
-    Visual: ApproveCard,
-  },
-  {
-    tab: 'Results',
-    title: 'Results in plain words, every week',
-    body: 'A short note on what worked, and next week’s plan changes to match.',
-    Visual: ResultsCard,
-  },
+const slides: { id: 'plan' | 'create' | 'approve' | 'results'; Visual: ComponentType<{ compact?: boolean }> }[] = [
+  { id: 'plan', Visual: PlanCard },
+  { id: 'create', Visual: CreateCard },
+  { id: 'approve', Visual: ApproveCard },
+  { id: 'results', Visual: ResultsCard },
 ];
 
 const ROTATE_MS = 4500;
@@ -78,12 +59,13 @@ export function Hills({ className }: { className?: string }) {
 const onDarkFocus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight';
 
 export function TourPanel({ tour }: { tour: Tour }) {
+  const t = useTranslations('auth.tour');
   const slide = slides[tour.index] ?? slides[0];
   if (!slide) return null;
   const { Visual } = slide;
   return (
     <aside
-      aria-label="What MarketPilot does"
+      aria-label={t('aria')}
       {...tour.pauseProps}
       className="mk-tour-backdrop relative hidden w-1/2 max-w-tour shrink-0 flex-col justify-between gap-6 overflow-hidden rounded-xl p-12 lg:flex"
     >
@@ -95,10 +77,10 @@ export function TourPanel({ tour }: { tour: Tour }) {
         </div>
       </div>
       <div className="relative flex max-w-xl flex-col gap-3">
-        <div role="group" aria-label="Choose a part of the tour" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('choose')} className="flex flex-wrap gap-2">
           {slides.map((s, i) => (
             <button
-              key={s.tab}
+              key={s.id}
               type="button"
               aria-pressed={i === tour.index}
               onClick={() => tour.pick(i)}
@@ -108,12 +90,12 @@ export function TourPanel({ tour }: { tour: Tour }) {
                 onDarkFocus,
               )}
             >
-              {s.tab}
+              {t(`slides.${s.id}.tab`)}
             </button>
           ))}
         </div>
-        <h2 className="text-balance font-display text-stat font-bold">{slide.title}</h2>
-        <p className="text-lead opacity-80">{slide.body}</p>
+        <h2 className="text-balance font-display text-stat font-bold">{t(`slides.${slide.id}.title`)}</h2>
+        <p className="text-lead opacity-80">{t(`slides.${slide.id}.body`)}</p>
       </div>
     </aside>
   );
@@ -121,6 +103,7 @@ export function TourPanel({ tour }: { tour: Tour }) {
 
 // Phone version: a compact card, the slide title and dots that double as slide pickers.
 export function TourHeader({ tour }: { tour: Tour }) {
+  const t = useTranslations('auth.tour');
   const slide = slides[tour.index] ?? slides[0];
   if (!slide) return null;
   const { Visual } = slide;
@@ -131,13 +114,13 @@ export function TourHeader({ tour }: { tour: Tour }) {
           <Visual compact />
         </div>
       </div>
-      <p className="max-w-xs text-balance text-heading font-semibold">{slide.title}</p>
-      <div role="group" aria-label="Choose a part of the tour" className="flex">
+      <p className="max-w-xs text-balance text-heading font-semibold">{t(`slides.${slide.id}.title`)}</p>
+      <div role="group" aria-label={t('choose')} className="flex">
         {slides.map((s, i) => (
           <button
-            key={s.tab}
+            key={s.id}
             type="button"
-            aria-label={s.tab}
+            aria-label={t(`slides.${s.id}.tab`)}
             aria-pressed={i === tour.index}
             onClick={() => tour.pick(i)}
             className={cn('flex min-h-touch items-center rounded-sm px-1', onDarkFocus)}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Clock, Languages, NotebookPen, Package, PenLine, Target, Users } from 'lucide-react';
 import {
   REEL_AUDIENCE_MAX_CHARS,
@@ -24,21 +25,6 @@ import {
 } from '@/features/studio/settings-panel';
 import { IdeaSeedNote, type IdeaSeed } from '@/features/studio/idea-seed';
 
-const GOAL_ITEMS = REEL_GOALS.map((g) => ({ value: g.value, label: g.label, hint: g.hint }));
-const LANGUAGE_ITEMS = REEL_LANGUAGES.map((l) => ({
-  value: l.value,
-  label: l.label,
-  hint: 'On-screen text and voiceover',
-}));
-const LENGTH_HINTS: Record<string, string> = {
-  '15': 'About 4 scenes. Best for getting noticed.',
-  '30': 'About 7 scenes. Room for a short story.',
-};
-const LENGTH_ITEMS = REEL_LENGTHS.map((s) => ({
-  value: String(s) as `${typeof s}`,
-  label: `${s} seconds`,
-  hint: LENGTH_HINTS[String(s)],
-}));
 
 type RowId = 'product' | 'goal' | 'length' | 'language' | 'audience' | 'notes';
 
@@ -64,6 +50,23 @@ export function ReelBriefForm({
   seed = null,
   onClearSeed,
 }: ReelBriefFormProps) {
+  const t = useTranslations('reels.brief');
+  const tr = useTranslations('reels');
+  const goalItems = REEL_GOALS.map((g) => ({
+    value: g.value,
+    label: tr(`goals.${g.value}.label`),
+    hint: tr(`goals.${g.value}.hint`),
+  }));
+  const languageItems = REEL_LANGUAGES.map((l) => ({
+    value: l.value,
+    label: tr(`languages.${l.value}`),
+    hint: t('languageHint'),
+  }));
+  const lengthItems = REEL_LENGTHS.map((s) => ({
+    value: String(s) as `${typeof s}`,
+    label: t('seconds', { count: s }),
+    hint: t(`lengthHint.${s}`),
+  }));
   const [open, setOpen] = useState<RowId | null>(null);
   const [productId, setProductId] = useState(products[0]?.id ?? '');
   const [goal, setGoal] = useState<ReelGoal>('awareness');
@@ -114,11 +117,11 @@ export function ReelBriefForm({
 
   return (
     <SettingsPanel
-      title="Reel settings"
-      description="We write three ideas from these."
+      title={t('title')}
+      description={t('description')}
       onReset={reset}
       onSubmit={submit}
-      note="You get three ideas to choose from, then shape the storyboard scene by scene."
+      note={t('note')}
       action={
         <>
           {error ? <Alert tone="danger">{error}</Alert> : null}
@@ -130,24 +133,24 @@ export function ReelBriefForm({
             className="w-full"
           >
             <PenLine className="size-5" strokeWidth={2} aria-hidden="true" />
-            Write my reel
+            {t('write')}
           </Button>
         </>
       }
     >
       {seed ? <IdeaSeedNote title={seed.title} onClear={onClearSeed} /> : null}
-      <SettingsGroup label="Basics">
+      <SettingsGroup label={t('basics')}>
         <SettingRow
           icon={Package}
-          label="Product"
-          value={product?.name ?? 'Pick a product'}
+          label={t('product')}
+          value={product?.name ?? t('pickProduct')}
           error={fieldErrors.productId}
           open={open === 'product'}
           onToggle={() => toggle('product')}
           floating
         >
           <ChoiceList
-            label="Product"
+            label={t('product')}
             value={productId}
             onChange={(id) => {
               setProductId(id);
@@ -162,58 +165,58 @@ export function ReelBriefForm({
         </SettingRow>
         <SettingRow
           icon={Target}
-          label="Goal"
-          value={REEL_GOALS.find((g) => g.value === goal)?.label ?? goal}
+          label={t('goal')}
+          value={tr(`goals.${goal}.label`)}
           open={open === 'goal'}
           onToggle={() => toggle('goal')}
         >
-          <ChoiceList label="Goal" items={GOAL_ITEMS} value={goal} onChange={setGoal} />
+          <ChoiceList label={t('goal')} items={goalItems} value={goal} onChange={setGoal} />
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup label="Format">
+      <SettingsGroup label={t('format')}>
         <SettingRow
           icon={Clock}
-          label="Length"
-          value={`${length} seconds`}
+          label={t('length')}
+          value={t('seconds', { count: Number(length) })}
           open={open === 'length'}
           onToggle={() => toggle('length')}
         >
-          <ChoiceList label="Length" items={LENGTH_ITEMS} value={length} onChange={setLength} />
+          <ChoiceList label={t('length')} items={lengthItems} value={length} onChange={setLength} />
         </SettingRow>
         <SettingRow
           icon={Languages}
-          label="Language"
-          value={REEL_LANGUAGES.find((l) => l.value === language)?.label ?? language}
+          label={t('language')}
+          value={tr(`languages.${language}`)}
           open={open === 'language'}
           onToggle={() => toggle('language')}
         >
           <ChoiceList
-            label="Language"
-            items={LANGUAGE_ITEMS}
+            label={t('language')}
+            items={languageItems}
             value={language}
             onChange={setLanguage}
           />
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup label="Details (optional)">
+      <SettingsGroup label={t('details')}>
         <SettingRow
           icon={Users}
-          label="Who it is for"
-          value={audience.trim() || 'From your brand profile'}
+          label={t('audience')}
+          value={audience.trim() || t('audienceFromProfile')}
           placeholder={!audience.trim()}
           error={fieldErrors.audience}
           open={open === 'audience'}
           onToggle={() => toggle('audience')}
         >
           <Field
-            label="Who is it for?"
+            label={t('audienceLabel')}
             hideLabel
             helper={
               defaults.audience
-                ? `Leave empty to use your profile: ${defaults.audience}`
-                : 'For example: college students in Pune who care about natural hair care.'
+                ? t('audienceHelperProfile', { audience: defaults.audience })
+                : t('audienceHelperExample')
             }
             error={fieldErrors.audience}
           >
@@ -227,17 +230,17 @@ export function ReelBriefForm({
         </SettingRow>
         <SettingRow
           icon={NotebookPen}
-          label="Anything else"
-          value={notes.trim() || 'An offer, an occasion, a feeling'}
+          label={t('anything')}
+          value={notes.trim() || t('anythingPlaceholder')}
           placeholder={!notes.trim()}
           error={fieldErrors.notes}
           open={open === 'notes'}
           onToggle={() => toggle('notes')}
         >
           <Field
-            label="Anything else?"
+            label={t('anythingLabel')}
             hideLabel
-            helper="An offer, an occasion, a feeling you want, or something to avoid."
+            helper={t('anythingHelper')}
             error={fieldErrors.notes}
           >
             <Textarea

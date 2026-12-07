@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { classifyLink, type OnboardingState } from '@marketpilot/contracts';
 import { BuyScreen, LinkScreen, ManualScreen } from './basics-screens';
 import { StepFrame } from './step-frame';
@@ -16,19 +17,6 @@ interface SavedBasics {
 }
 
 type Screen = 'buy' | 'link' | 'manual';
-
-const COPY = {
-  business: {
-    buy: ['How do customers buy from you?', 'Pick all that apply. This decides what your posts ask people to do.'],
-    link: ['Where can we learn about your business?', 'Paste your website, Instagram, Facebook or Google Maps link. We read it and fill in your profile, so you type less.'],
-    offline: ['Where can we find your shop online?', 'Paste your Google Maps listing, Instagram or Facebook page. Most shops are on Google Maps even without a website.'],
-    manual: ['Tell us about your business', 'Just the essentials. You can add a website or page any time later.'],
-  },
-  creator: {
-    link: ['Where do people follow you?', 'Paste your Instagram or YouTube profile. We save it to your profile and use it to learn your style.'],
-    manual: ['Tell us about yourself', 'Just the essentials. You can add your profiles any time later.'],
-  },
-} as const;
 
 function initialLinks(saved: SavedBasics): string[] {
   const links = [saved.websiteUrl, ...(saved.socialLinks ?? [])].filter((l): l is string => Boolean(l));
@@ -47,6 +35,7 @@ function contactLink(isBusiness: boolean, raw: string): string | null | undefine
 }
 
 export function BasicsStep({ state }: { state: OnboardingState }) {
+  const t = useTranslations('onboarding.basics');
   const saved = (state.answers.basics ?? {}) as SavedBasics;
   const isBusiness = state.track === 'business';
   const { submit, saving, fieldErrors, setFieldErrors, formError } = useStepSubmit('basics');
@@ -69,16 +58,14 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
     setFieldErrors(({ [key]: _b, ...rest }) => rest);
   };
 
-  const [title, description] =
+  const copyKey =
     screen === 'buy'
-      ? COPY.business.buy
+      ? 'buy'
       : screen === 'manual'
-        ? COPY[state.track].manual
-        : isBusiness
-          ? offline
-            ? COPY.business.offline
-            : COPY.business.link
-          : COPY.creator.link;
+        ? isBusiness ? 'copy.businessManual' : 'copy.creatorManual'
+        : !isBusiness ? 'copy.creatorLink' : offline ? 'copy.businessOffline' : 'copy.businessLink';
+  const title = t(`${copyKey}.title` as 'buy.title');
+  const description = t(`${copyKey}.description` as 'buy.description');
 
   function save(websiteUrl: string | undefined, socialLinks: string[]) {
     submit({
@@ -92,19 +79,19 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
 
   function submitLinks() {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.brandName = 'Enter a name';
+    if (!name.trim()) next.brandName = t('errors.name');
     let websiteUrl: string | undefined;
     const socialLinks: string[] = [];
     links.forEach((link, index) => {
       if (!link.trim()) {
-        if (index === 0) next.link0 = 'Paste a link, or choose the option below if you have none';
+        if (index === 0) next.link0 = t('errors.link0');
         return;
       }
       const kind = classifyLink(link);
-      if (!kind) next[`link${index}`] = 'Enter a valid link, like yourshop.com';
+      if (!kind) next[`link${index}`] = t('errors.link');
       else if (kind.kind !== 'website') socialLinks.push(kind.url);
       else if (!websiteUrl) websiteUrl = kind.url;
-      else next[`link${index}`] = 'Add only one website. Use this box for a social page.';
+      else next[`link${index}`] = t('errors.oneWebsite');
     });
     setErrors(next);
     if (Object.keys(next).length === 0) save(websiteUrl, socialLinks);
@@ -112,16 +99,16 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
 
   function submitManual() {
     const next: Record<string, string> = {};
-    if (!name.trim()) next.brandName = 'Enter a name';
+    if (!name.trim()) next.brandName = t('errors.name');
     const link = contactLink(isBusiness, contact);
-    if (link === null) next.contact = isBusiness ? 'Enter a 10-digit mobile number' : 'Enter an Instagram handle, like @yourname';
+    if (link === null) next.contact = isBusiness ? t('errors.whatsapp') : t('errors.instagram');
     setErrors(next);
     if (Object.keys(next).length === 0) save(undefined, link ? [link] : []);
   }
 
   function onSubmit() {
     if (screen === 'buy') {
-      if (buys.length === 0) return setErrors({ buys: 'Pick at least one' });
+      if (buys.length === 0) return setErrors({ buys: t('buy.pickOne') });
       setErrors({});
       return setScreen('link');
     }
@@ -138,7 +125,7 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
       description={description}
       error={formError}
       saving={saving}
-      submitLabel={screen === 'link' ? (isBusiness ? 'Read my links' : 'Continue') : 'Continue'}
+      submitLabel={screen === 'link' && isBusiness ? t('readLinks') : undefined}
       onSubmit={onSubmit}
       onBack={onBack}
     >

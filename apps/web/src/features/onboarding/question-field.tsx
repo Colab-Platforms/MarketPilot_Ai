@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl';
 import type { QuestionDef } from '@marketpilot/contracts';
 import { ChoiceCard, Field, FieldGroup, Input, Select, Textarea } from '@marketpilot/ui';
+import { useOnboardingText } from './onboarding-text';
 
 // Setup sizing: larger text and stronger borders, as in the approved design.
 const controlClass = 'rounded-lg border-line-strong text-lead';
@@ -14,8 +16,12 @@ interface QuestionFieldProps {
 }
 
 export function QuestionField({ question, value, error, onChange }: QuestionFieldProps) {
+  const words = useOnboardingText();
+  const t = useTranslations('onboarding.question');
   const text = typeof value === 'string' ? value : '';
-  const common = { label: question.label, helper: question.helper, error, optional: !question.required };
+  const label = words.questionLabel(question);
+  const helper = words.questionHelper(question);
+  const common = { label, helper, error, optional: !question.required };
 
   switch (question.kind) {
     case 'text':
@@ -47,10 +53,10 @@ export function QuestionField({ question, value, error, onChange }: QuestionFiel
       return (
         <Field {...common}>
           <Select className={`h-control-lg pl-4 ${controlClass}`} value={text} onChange={(event) => onChange(event.target.value)}>
-            <option value="">Choose one</option>
+            <option value="">{t('choose')}</option>
             {question.options?.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {words.questionOption(question, option)}
               </option>
             ))}
           </Select>
@@ -59,7 +65,7 @@ export function QuestionField({ question, value, error, onChange }: QuestionFiel
     case 'multiselect': {
       const selected = Array.isArray(value) ? value : [];
       return (
-        <FieldGroup legend={question.label} helper={question.helper} error={error}>
+        <FieldGroup legend={label} helper={helper} error={error}>
           <div className="grid gap-3 md:grid-cols-3">
             {question.options?.map((option) => (
               <ChoiceCard
@@ -67,7 +73,7 @@ export function QuestionField({ question, value, error, onChange }: QuestionFiel
                 type="checkbox"
                 name={question.id}
                 value={option.value}
-                title={option.label}
+                title={words.questionOption(question, option)}
                 checked={selected.includes(option.value)}
                 onChange={(event) =>
                   onChange(

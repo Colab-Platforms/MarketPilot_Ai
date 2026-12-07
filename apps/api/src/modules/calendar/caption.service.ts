@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
-import { ErrorCode, type CaptionSuggestions, type SuggestCaption } from '@marketpilot/contracts';
+import { ErrorCode, contentLanguageFromCode, type CaptionSuggestions, type SuggestCaption } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { REDIS } from '@/infra/redis';
@@ -49,6 +49,7 @@ export class CaptionService {
         format,
         media,
         note: input.note,
+        language: input.language ?? contentLanguageFromCode(context.facts.find((f) => f.key === 'brand.language')?.value),
         wordsToAvoid: context.facts.filter((f) => f.key === 'wordsToAvoid').flatMap((f) => f.value.split(',')),
       });
       return { options };

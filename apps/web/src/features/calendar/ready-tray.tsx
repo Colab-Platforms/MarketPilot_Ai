@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Post, ReadyToSchedule } from '@marketpilot/contracts';
 import { Alert, SegmentedControl, Skeleton } from '@marketpilot/ui';
 import { useReadyToSchedule } from './calendar-api';
@@ -12,6 +13,7 @@ interface ReadyTrayProps {
 }
 
 function Files({ assets, onPickAsset }: { assets: ReadyToSchedule['assets']; onPickAsset: (id: string) => void }) {
+  const t = useTranslations('calendar');
   return (
     <ul className="grid grid-cols-4 gap-2 lg:grid-cols-3">
       {assets.map((asset) => (
@@ -21,7 +23,7 @@ function Files({ assets, onPickAsset }: { assets: ReadyToSchedule['assets']; onP
             draggable
             onDragStart={(event) => event.dataTransfer.setData('text/asset', asset.assetId)}
             onClick={() => onPickAsset(asset.assetId)}
-            aria-label={`Schedule ${asset.name ?? asset.kind}`}
+            aria-label={t('tray.scheduleFile', { name: asset.name ?? t(`kind.${asset.kind}`) })}
             className="relative block aspect-square w-full overflow-hidden rounded-md border border-line bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <MediaThumb media={asset} />
@@ -32,16 +34,14 @@ function Files({ assets, onPickAsset }: { assets: ReadyToSchedule['assets']; onP
   );
 }
 
-const KINDS = [
-  { value: 'posts', label: 'Posts' },
-  { value: 'reels', label: 'Reels' },
-] as const;
-type Kind = (typeof KINDS)[number]['value'];
+const KINDS = ['posts', 'reels'] as const;
+type Kind = (typeof KINDS)[number];
 
 const isReelPost = (post: Post) => post.format === 'reel';
 const isReelAsset = (asset: ReadyToSchedule['assets'][number]) => asset.kind === 'video';
 
 export function ReadyTray({ onOpenPost, onPickAsset }: ReadyTrayProps) {
+  const t = useTranslations('calendar.tray');
   const ready = useReadyToSchedule();
   const [kind, setKind] = useState<Kind>('posts');
   const reels = kind === 'reels';
@@ -53,11 +53,11 @@ export function ReadyTray({ onOpenPost, onPickAsset }: ReadyTrayProps) {
   return (
     <aside aria-labelledby="ready-title" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3">
       <h2 id="ready-title" className="font-display text-title font-bold">
-        Ready to schedule
+        {t('title')}
       </h2>
       <SegmentedControl
-        label="Show"
-        options={KINDS.map((option) => ({ ...option, label: `${option.label} ${count(option.value === 'reels')}` }))}
+        label={t('show')}
+        options={KINDS.map((value) => ({ value, label: `${t(value)} ${count(value === 'reels')}` }))}
         value={kind}
         onChange={setKind}
         className="w-full [&>button]:flex-1 [&>button]:justify-center"
@@ -65,10 +65,10 @@ export function ReadyTray({ onOpenPost, onPickAsset }: ReadyTrayProps) {
       {ready.isPending ? (
         <Skeleton className="h-thumb w-full" />
       ) : ready.isError ? (
-        <Alert tone="danger">We could not load this list.</Alert>
+        <Alert tone="danger">{t('loadError')}</Alert>
       ) : posts.length + assets.length === 0 ? (
         <p className="text-body text-ink-secondary">
-          {reels ? 'No reels waiting to be scheduled.' : 'No posts waiting to be scheduled.'}
+          {reels ? t('noReels') : t('noPosts')}
         </p>
       ) : (
         <>

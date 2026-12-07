@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
   ArrowUp,
@@ -13,8 +14,6 @@ import {
 } from 'lucide-react';
 import {
   MIN_SCENES,
-  REEL_CAMERAS,
-  REEL_SHOTS,
   type ReelCharacter,
   type ReelScene,
   type ReelVisual,
@@ -46,9 +45,6 @@ import {
 } from './reel-api';
 import { VisualFrame } from './visual-frame';
 
-const SHOT_LABELS = new Map<string, string>(REEL_SHOTS.map((s) => [s.value, s.label]));
-const CAMERA_LABELS = new Map<string, string>(REEL_CAMERAS.map((c) => [c.value, c.label]));
-
 interface SceneCardProps {
   reelId: string;
   scene: ReelScene;
@@ -77,6 +73,7 @@ export function SceneCard({
   canDraw,
   canRender,
 }: SceneCardProps) {
+  const t = useTranslations('reels');
   const [editing, setEditing] = useState(false);
   const [rewriteOpen, setRewriteOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -109,14 +106,14 @@ export function SceneCard({
   if (editing) {
     return (
       <Card className="flex flex-col gap-4">
-        <h3 className="text-label text-ink">Scene {number}</h3>
+        <h3 className="text-label text-ink">{t('scene.title', { number })}</h3>
         <SceneForm
           scene={scene}
           cast={cast}
           saving={update.isPending}
           error={
             update.isError
-              ? errorText(update.error, 'We could not save this scene. Try again.')
+              ? errorText(update.error, t('scene.saveFailed'))
               : null
           }
           onSave={(changes) =>
@@ -135,7 +132,7 @@ export function SceneCard({
           <VisualFrame
             visual={keyframe}
             shape="story"
-            alt={`Keyframe for scene ${number}: ${scene.action}`}
+            alt={t('scene.keyframeAlt', { number, action: scene.action })}
             onRedraw={
               canDraw
                 ? () =>
@@ -155,7 +152,7 @@ export function SceneCard({
               visual={clip}
               shape="story"
               media="video"
-              alt={`Clip for scene ${number}: ${scene.action}`}
+              alt={t('scene.clipAlt', { number, action: scene.action })}
               onRedraw={
                 canRender && !keyframe.outdated
                   ? () =>
@@ -174,10 +171,13 @@ export function SceneCard({
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <h3 className="text-label text-ink">Scene {number}</h3>
+            <h3 className="text-label text-ink">{t('scene.title', { number })}</h3>
             <span className="text-caption text-ink-secondary">
-              {scene.durationSeconds} s · {SHOT_LABELS.get(scene.shot)} ·{' '}
-              {CAMERA_LABELS.get(scene.camera)}
+              {t('scene.meta', {
+                seconds: scene.durationSeconds,
+                shot: t(`shots.${scene.shot}`),
+                camera: t(`cameras.${scene.camera}`),
+              })}
             </span>
           </div>
           <DropdownMenu>
@@ -185,7 +185,7 @@ export function SceneCard({
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={`Scene ${number} actions`}
+                aria-label={t('scene.actions', { number })}
                 className="w-control-sm px-0"
               >
                 <EllipsisVertical className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -194,24 +194,24 @@ export function SceneCard({
             <DropdownMenuContent align="end" className="w-menu">
               <DropdownMenuItem onSelect={() => setEditing(true)}>
                 <Pencil className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Edit
+                {t('scene.edit')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setRewriteOpen(true)}>
                 <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Rewrite with AI
+                {t('scene.rewrite')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
                 <ArrowUp className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Move up
+                {t('scene.up')}
               </DropdownMenuItem>
               <DropdownMenuItem disabled={index === order.length - 1} onSelect={() => move(1)}>
                 <ArrowDown className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Move down
+                {t('scene.down')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => add.mutate({ afterSceneId: scene.id })}>
                 <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Add a scene after
+                {t('scene.addAfter')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -220,7 +220,7 @@ export function SceneCard({
                 onSelect={() => setDeleteOpen(true)}
               >
                 <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Delete
+                {t('scene.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -236,7 +236,7 @@ export function SceneCard({
           {scene.showsProduct ? (
             <Badge tone="accent">
               <Package className="size-3" strokeWidth={1.5} aria-hidden="true" />
-              Product
+              {t('scene.product')}
             </Badge>
           ) : null}
         </div>
@@ -245,13 +245,13 @@ export function SceneCard({
           <dl className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2">
             {scene.onScreenText ? (
               <div className="flex gap-2 text-caption">
-                <dt className="text-ink-tertiary">Text</dt>
+                <dt className="text-ink-tertiary">{t('scene.text')}</dt>
                 <dd className="text-ink">{scene.onScreenText}</dd>
               </div>
             ) : null}
             {scene.voiceover ? (
               <div className="flex gap-2 text-caption">
-                <dt className="text-ink-tertiary">Voice</dt>
+                <dt className="text-ink-tertiary">{t('scene.voice')}</dt>
                 <dd className="text-ink">{scene.voiceover}</dd>
               </div>
             ) : null}
@@ -260,7 +260,7 @@ export function SceneCard({
 
         {moveError ? (
           <Alert tone="danger">
-            {errorText(moveError, 'That change did not save. Try again.')}
+            {errorText(moveError, t('scene.changeFailed'))}
           </Alert>
         ) : null}
 
@@ -272,7 +272,7 @@ export function SceneCard({
           rewriting={rewrite.isPending}
           error={
             rewrite.isError
-              ? errorText(rewrite.error, 'We could not rewrite this scene. Try again.')
+              ? errorText(rewrite.error, t('scene.rewriteFailed'))
               : null
           }
           onSubmit={(instruction) =>
@@ -285,9 +285,9 @@ export function SceneCard({
         <ConfirmDialog
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          title={`Delete scene ${number}?`}
-          description="The scene and its text are removed from the storyboard."
-          confirmLabel="Delete scene"
+          title={t('scene.deleteTitle', { number })}
+          description={t('scene.deleteBody')}
+          confirmLabel={t('scene.deleteLabel')}
           tone="danger"
           onConfirm={() => remove.mutate(scene.id)}
         />

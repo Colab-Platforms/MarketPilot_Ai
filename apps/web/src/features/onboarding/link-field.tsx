@@ -1,25 +1,18 @@
 import { useId } from 'react';
 import { Check, Link2, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { classifyLink, type LinkKind } from '@marketpilot/contracts';
 import { cn } from '@marketpilot/ui';
 
-const PROVIDER_NAMES: Record<string, string> = {
-  instagram: 'Instagram page',
-  facebook: 'Facebook page',
-  youtube: 'YouTube channel',
-  linkedin: 'LinkedIn page',
-  x: 'X profile',
-  tiktok: 'TikTok profile',
-  pinterest: 'Pinterest profile',
-  whatsapp: 'WhatsApp link',
-};
-
-export function describeLink(kind: LinkKind | null): string | null {
+// A key under `onboarding.link.kinds`.
+export function linkKindOf(kind: LinkKind | null): string | null {
   if (!kind) return null;
-  if (kind.kind === 'website') return 'Website';
-  if (kind.kind === 'maps') return 'Google Maps listing';
-  return PROVIDER_NAMES[kind.provider] ?? 'Social page';
+  if (kind.kind === 'website') return 'website';
+  if (kind.kind === 'maps') return 'maps';
+  return KNOWN_PROVIDERS.includes(kind.provider) ? kind.provider : 'social';
 }
+
+const KNOWN_PROVIDERS = ['instagram', 'facebook', 'youtube', 'linkedin', 'x', 'tiktok', 'pinterest', 'whatsapp'];
 
 interface LinkFieldProps {
   label: string;
@@ -33,8 +26,10 @@ interface LinkFieldProps {
 
 // A link box with a live "Instagram page found" hint, as in the setup design.
 export function LinkField({ label, value, placeholder, error, autoFocus, onChange, onRemove }: LinkFieldProps) {
+  const t = useTranslations('onboarding.link');
   const id = useId();
-  const found = describeLink(classifyLink(value));
+  const foundKind = linkKindOf(classifyLink(value));
+  const found = foundKind ? t(`kinds.${foundKind}` as 'kinds.website') : null;
   const messageId = `${id}-message`;
   return (
     <div className="flex flex-col gap-2">
@@ -67,7 +62,7 @@ export function LinkField({ label, value, placeholder, error, autoFocus, onChang
           <button
             type="button"
             onClick={onRemove}
-            aria-label={`Remove ${label.toLowerCase()}`}
+            aria-label={t('remove', { label: label.toLowerCase() })}
             className="flex size-12 items-center justify-center rounded-md text-ink-tertiary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="size-5" strokeWidth={2.2} aria-hidden="true" />
@@ -81,7 +76,7 @@ export function LinkField({ label, value, placeholder, error, autoFocus, onChang
       ) : found ? (
         <p id={messageId} className="flex items-center gap-2 text-body font-medium text-success">
           <Check className="size-4" strokeWidth={2.4} aria-hidden="true" />
-          {found} found
+          {t('found', { kind: found })}
         </p>
       ) : null}
     </div>

@@ -2,20 +2,21 @@
 
 import Image from 'next/image';
 import { Check, Clock, PencilLine, TriangleAlert, type LucideIcon } from 'lucide-react';
-import type { Post, PostMedia, PostPlatform, PostStatus } from '@marketpilot/contracts';
+import type { Post, PostMedia, PostStatus } from '@marketpilot/contracts';
 import { Badge, cn } from '@marketpilot/ui';
-import { timeLabel } from './dates';
+import { useDayFormat } from './dates';
+import { usePostText } from './post-text';
 
-export const STATUS: Record<PostStatus, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
-  ready: { label: 'Ready to schedule', tone: 'neutral' },
-  needs_approval: { label: 'Needs approval', tone: 'warning' },
-  rejected: { label: 'Not approved', tone: 'danger' },
-  scheduled: { label: 'Scheduled', tone: 'info' },
-  publishing: { label: 'Publishing', tone: 'info' },
-  published: { label: 'Posted', tone: 'success' },
-  partial: { label: 'Partly posted', tone: 'warning' },
-  failed: { label: 'Failed', tone: 'danger' },
-  missed: { label: 'Missed', tone: 'danger' },
+export const STATUS_TONE: Record<PostStatus, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = {
+  ready: 'neutral',
+  needs_approval: 'warning',
+  rejected: 'danger',
+  scheduled: 'info',
+  publishing: 'info',
+  published: 'success',
+  partial: 'warning',
+  failed: 'danger',
+  missed: 'danger',
 };
 
 export const STATUS_ICON: Record<PostStatus, LucideIcon> = {
@@ -33,27 +34,15 @@ export const STATUS_ICON: Record<PostStatus, LucideIcon> = {
 // Cards on the calendar: an approval that is waiting is dashed, anything that did not go out is red.
 export function postCardClasses(status: PostStatus): string {
   if (status === 'needs_approval') return 'border-dashed border-warning bg-warning-subtle';
-  if (STATUS[status].tone === 'danger') return 'border-danger bg-danger-subtle';
+  if (STATUS_TONE[status] === 'danger') return 'border-danger bg-danger-subtle';
   return 'border-line bg-surface';
 }
-
-export const PLATFORM_LABEL: Record<PostPlatform, string> = { instagram: 'Instagram', facebook: 'Facebook' };
-export const FORMAT_LABEL = { image: 'Image', carousel: 'Carousel', reel: 'Reel' } as const;
-
-export function mediaSummary(kinds: (string | undefined)[], max: number): string {
-  if (kinds.length === 0) return `Pick up to ${max} images for a carousel, or one video for a reel`;
-  if (kinds.includes('video')) return 'Reel · 1 video';
-  if (kinds.length === 1) return `Single image · add more for a carousel (up to ${max})`;
-  return `Carousel · ${kinds.length} of ${max} images`;
-}
-
-export const postName = (post: Post): string =>
-  post.title || post.caption.split('\n')[0] || `Untitled ${FORMAT_LABEL[post.format].toLowerCase()}`;
 
 export const isFrozen = (post: Post): boolean => ['publishing', 'published', 'partial'].includes(post.status);
 
 export function StatusBadge({ status }: { status: PostStatus }) {
-  return <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>;
+  const text = usePostText();
+  return <Badge tone={STATUS_TONE[status]}>{text.status(status)}</Badge>;
 }
 
 // The parent sets the size and must be `relative`.
@@ -66,6 +55,8 @@ export function MediaThumb({ media }: { media: PostMedia | undefined }) {
 }
 
 export function PostRow({ post, onOpen, className }: { post: Post; onOpen: (post: Post) => void; className?: string }) {
+  const text = usePostText();
+  const { timeLabel } = useDayFormat();
   return (
     <button
       type="button"
@@ -82,10 +73,10 @@ export function PostRow({ post, onOpen, className }: { post: Post; onOpen: (post
         <MediaThumb media={post.media[0]} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-label">{postName(post)}</span>
+        <span className="truncate text-label">{text.name(post)}</span>
         <span className="truncate text-caption text-ink-secondary">
           {post.time ? `${timeLabel(post.time)} · ` : ''}
-          {post.targets.map((t) => PLATFORM_LABEL[t.platform]).join(' + ')} · {FORMAT_LABEL[post.format]}
+          {text.platforms(post)} · {text.format(post.format)}
         </span>
         <span>
           <StatusBadge status={post.status} />

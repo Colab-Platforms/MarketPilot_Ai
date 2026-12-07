@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Clapperboard, Play } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CreateReelInput, DailyIdea, ReelPrefill, ReelSummary } from '@marketpilot/contracts';
 import { Alert, Skeleton, cn } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
+import { useFormatters } from '@/features/dashboard/format';
 import { useAuthStore } from '@/lib/auth-store';
 import { useProducts } from '@/features/profile/profile-api';
 import { CreateHeader } from '@/features/studio/create-tabs';
@@ -22,16 +24,16 @@ const THUMB_TONES = [
   'bg-highlight-subtle text-highlight-text',
   'bg-success-subtle text-success',
 ];
-const when = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 
 function PanelSkeleton() {
+  const t = useTranslations('reels.page');
   return (
     <div
       className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5"
       role="status"
       aria-live="polite"
     >
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('loading')}</span>
       <Skeleton className="h-control w-1/2" />
       <Skeleton className="h-tile w-full" />
     </div>
@@ -39,12 +41,14 @@ function PanelSkeleton() {
 }
 
 function ReelCard({ reel, index }: { reel: ReelSummary; index: number }) {
-  const title = reel.title ?? `Reel for ${reel.productName}`;
+  const t = useTranslations('reels.page');
+  const format = useFormatters();
+  const title = reel.title ?? t('reelFor', { product: reel.productName });
   return (
     <li>
       <Link
         href={`/create/reels/${reel.id}`}
-        aria-label={`Open ${title}`}
+        aria-label={t('open', { title })}
         className="flex items-center gap-4 rounded-xl border border-line bg-surface p-3 transition-colors duration-fast ease-standard hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span
@@ -60,8 +64,8 @@ function ReelCard({ reel, index }: { reel: ReelSummary; index: number }) {
           <span className="truncate text-body font-semibold">{title}</span>
           <span className="truncate text-caption text-ink-tertiary">
             {reel.productName}
-            {reel.sceneCount > 0 ? ` · ${reel.sceneCount} scenes` : ''} ·{' '}
-            {when.format(new Date(reel.createdAt))}
+            {reel.sceneCount > 0 ? ` · ${t('scenes', { count: reel.sceneCount })}` : ''} ·{' '}
+            {format.shortDate(new Date(reel.createdAt))}
           </span>
           <span>
             <ReelStatusChip status={reel.status} />
@@ -78,6 +82,7 @@ function ReelCard({ reel, index }: { reel: ReelSummary; index: number }) {
 }
 
 export function ReelsPage() {
+  const t = useTranslations('reels.page');
   const router = useRouter();
   const role = useAuthStore((state) => state.context?.role);
   const canPlan = role ? PLAN_ROLES.has(role) : false;
@@ -106,20 +111,22 @@ export function ReelsPage() {
     if (!canPlan)
       return (
         <Alert tone="info">
-          Your role can view reels but not plan them. Ask an owner or manager.
+          {t('roleCannotPlan')}
         </Alert>
       );
     if (reels.data && !reels.data.available)
-      return <Alert tone="info">Reel planning is not set up for this workspace yet.</Alert>;
+      return <Alert tone="info">{t('notSetUp')}</Alert>;
     if (!reels.data || products.isPending) return <PanelSkeleton />;
     if (productList.length === 0) {
       return (
         <Alert tone="info">
-          Reels are built around a product.{' '}
-          <Link href="/brand#products" className="underline underline-offset-2">
-            Add a product to your brand profile
-          </Link>{' '}
-          first.
+          {t.rich('needProduct', {
+            link: (chunks) => (
+              <Link href="/brand#products" className="underline underline-offset-2">
+                {chunks}
+              </Link>
+            ),
+          })}
         </Alert>
       );
     }
@@ -130,7 +137,7 @@ export function ReelsPage() {
         submitting={create.isPending}
         error={
           create.isError
-            ? (error?.message ?? 'We could not start planning your reel. Try again.')
+            ? (error?.message ?? t('startFailed'))
             : null
         }
         fieldErrors={error?.fields ?? {}}
@@ -145,7 +152,7 @@ export function ReelsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-wide flex-col gap-6">
-      <CreateHeader description="Short product reels. Start from an idea, then shape the storyboard scene by scene." />
+      <CreateHeader description={t('description')} />
 
       <IdeasRow
         kind="reel"
@@ -165,7 +172,7 @@ export function ReelsPage() {
         >
           <div className="flex items-baseline gap-2">
             <h2 id="your-reels" className="font-display text-title font-bold">
-              Your reels
+              {t('yourReels')}
             </h2>
             {list.length > 0 ? (
               <span className="text-body text-ink-tertiary">{list.length}</span>
@@ -175,13 +182,13 @@ export function ReelsPage() {
             <PanelSkeleton />
           ) : reels.isError ? (
             <Alert tone="danger">
-              We could not load your reels.{' '}
+              {t('loadError')}{' '}
               <button
                 type="button"
                 className="underline underline-offset-2"
                 onClick={() => void reels.refetch()}
               >
-                Try again
+                {t('tryAgain')}
               </button>
             </Alert>
           ) : list.length === 0 ? (
@@ -192,10 +199,9 @@ export function ReelsPage() {
               >
                 <Clapperboard className="size-6" strokeWidth={2} />
               </span>
-              <span className="text-heading">Your reels will show up here</span>
+              <span className="text-heading">{t('emptyTitle')}</span>
               <span className="max-w-prose text-body text-ink-secondary">
-                Pick a product and a goal, then press Write my reel. You get three ideas to choose
-                from.
+                {t('emptyBody')}
               </span>
             </div>
           ) : (

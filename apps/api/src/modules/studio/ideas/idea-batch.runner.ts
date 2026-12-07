@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { IdeaBatch as BatchRow, Prisma } from '@prisma/client';
-import { DAILY_IDEAS_PER_KIND, type IdeaKind, type IdeaPrefill } from '@marketpilot/contracts';
+import { DAILY_IDEAS_PER_KIND, DEFAULT_LOCALE, toLocale, type IdeaKind, type IdeaPrefill, type Locale } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { AiService, type DailyIdeaDraft, type IdeaSlot } from '@/modules/ai';
 import { MemoryService, type IdeaContext, type IdeaProduct } from '@/modules/memory';
@@ -47,6 +47,8 @@ export class IdeaBatchRunner {
         brandName: context.brandName,
         contextText: context.contextText,
         today,
+        language: context.defaultLanguage,
+        displayLanguage: await this.ownerLocale(batch.workspaceId),
         slots,
         signals,
         recentTitles: history.recentTitles,
@@ -84,6 +86,18 @@ export class IdeaBatchRunner {
         }),
       );
     }
+  }
+
+  // Ideas are shared by everyone in the workspace, so the cards follow the owner's app language.
+  private async ownerLocale(workspaceId: string): Promise<Locale> {
+    const owner = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.membership.findFirst({
+        where: { workspaceId, role: 'owner' },
+        orderBy: { createdAt: 'asc' },
+        select: { user: { select: { locale: true } } },
+      }),
+    );
+    return owner ? toLocale(owner.user.locale) : DEFAULT_LOCALE;
   }
 
   private async history(batch: BatchRow, today: string): Promise<History> {

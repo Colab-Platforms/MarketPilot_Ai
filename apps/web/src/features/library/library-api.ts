@@ -45,11 +45,13 @@ export function kindOf(file: File): AssetKind | null {
   return null;
 }
 
-export function fileProblem(file: File): string | null {
+export type FileProblem = { type: 'badType'; name: string } | { type: 'tooBig'; name: string; mb: number };
+
+export function fileProblem(file: File): FileProblem | null {
   const kind = kindOf(file);
-  if (!kind) return `${file.name} is not a JPG, PNG, WebP, MP4, MOV or WebM file`;
+  if (!kind) return { type: 'badType', name: file.name };
   const limit = kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
-  if (file.size > limit) return `${file.name} is over ${limit / (1024 * 1024)} MB`;
+  if (file.size > limit) return { type: 'tooBig', name: file.name, mb: limit / (1024 * 1024) };
   return null;
 }
 
@@ -90,7 +92,7 @@ export function useUploadAsset() {
   return useMutation({
     mutationFn: async (file: File): Promise<Asset> => {
       const kind = kindOf(file);
-      if (!kind) throw new Error(fileProblem(file) ?? 'Unsupported file');
+      if (!kind) throw new Error('Unsupported file');
       const [ticket, info] = await Promise.all([
         apiRequest('/assets/upload-ticket', { method: 'POST', body: { kind } }).then((t) => mediaUploadTicketSchema.parse(t)),
         readMediaInfo(file, kind),

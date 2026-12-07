@@ -52,8 +52,13 @@ export type Built = { command: PostCommand } | { errors: Record<string, string> 
 
 // Validates with the same schemas the API uses, and sends only what changed: moving the
 // time alone must not touch the content, or the post would need approving again.
-export function buildCommand(values: ComposerValues, post: Post | undefined, idempotencyKey: string): Built {
-  if (post?.day && !values.day) return { errors: { day: 'Pick a day, or use Unschedule on the post' } };
+export function buildCommand(
+  values: ComposerValues,
+  post: Post | undefined,
+  idempotencyKey: string,
+  dayRequiredMessage: string,
+): Built {
+  if (post?.day && !values.day) return { errors: { day: dayRequiredMessage } };
   const schedule = values.day ? { day: values.day, time: values.time } : null;
   const content = contentOf(values);
   const parsed = post

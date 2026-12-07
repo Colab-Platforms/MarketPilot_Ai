@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { FolderOpen, Upload, X } from 'lucide-react';
 import type { Asset, AssetKind, AssetSource } from '@marketpilot/contracts';
 import { Alert, Button, SegmentedControl, Skeleton, Spinner, cn } from '@marketpilot/ui';
@@ -15,24 +16,17 @@ import { useLibraryUploads, type PendingUpload } from './use-library-uploads';
 const MANAGE_ROLES = new Set(['owner', 'admin', 'manager', 'creator']);
 const GRID = 'grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
 
-const KIND_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'image', label: 'Images' },
-  { value: 'video', label: 'Videos' },
-] as const;
-const SOURCE_OPTIONS = [
-  { value: 'all', label: 'All sources' },
-  { value: 'upload', label: 'Uploaded' },
-  { value: 'generated', label: 'Made with AI' },
-] as const;
+const KINDS = ['all', 'image', 'video'] as const;
+const SOURCES = ['all', 'upload', 'generated'] as const;
 
 type KindFilter = AssetKind | 'all';
 type SourceFilter = AssetSource | 'all';
 
 function GridSkeleton() {
+  const t = useTranslations('library.page');
   return (
     <div className={GRID} role="status" aria-live="polite">
-      <span className="sr-only">Loading your library</span>
+      <span className="sr-only">{t('loading')}</span>
       {Array.from({ length: 12 }, (_, i) => (
         <Skeleton key={i} className="aspect-square w-full" />
       ))}
@@ -41,9 +35,10 @@ function GridSkeleton() {
 }
 
 function UploadList({ pending, onDismiss }: { pending: PendingUpload[]; onDismiss: (key: string) => void }) {
+  const t = useTranslations('library.uploads');
   if (pending.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-2" aria-label="Uploads" aria-live="polite">
+    <ul className="flex flex-col gap-2" aria-label={t('list')} aria-live="polite">
       {pending.map((upload) =>
         upload.error ? (
           <li key={upload.key}>
@@ -53,7 +48,7 @@ function UploadList({ pending, onDismiss }: { pending: PendingUpload[]; onDismis
                 <button
                   type="button"
                   onClick={() => onDismiss(upload.key)}
-                  aria-label={`Dismiss the error for ${upload.name}`}
+                  aria-label={t('dismiss', { name: upload.name })}
                   className="inline-flex min-h-touch w-control shrink-0 items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:min-h-0"
                 >
                   <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -64,7 +59,7 @@ function UploadList({ pending, onDismiss }: { pending: PendingUpload[]; onDismis
         ) : (
           <li key={upload.key} className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-body">
             <Spinner className="size-4" />
-            <span className="min-w-0 truncate">Uploading {upload.name}</span>
+            <span className="min-w-0 truncate">{t('uploading', { name: upload.name })}</span>
           </li>
         ),
       )}
@@ -73,6 +68,7 @@ function UploadList({ pending, onDismiss }: { pending: PendingUpload[]; onDismis
 }
 
 export function LibraryPage() {
+  const t = useTranslations('library.page');
   const role = useAuthStore((state) => state.context?.role);
   const canManage = role ? MANAGE_ROLES.has(role) : false;
   const [kind, setKind] = useState<KindFilter>('all');
@@ -108,21 +104,21 @@ export function LibraryPage() {
   const uploadButton = canUpload ? (
     <Button onClick={openPicker}>
       <Upload className="size-4" strokeWidth={1.5} aria-hidden="true" />
-      Upload files
+      {t('upload')}
     </Button>
   ) : null;
 
   return (
     <div className="flex w-full flex-col">
       <PageHeader
-        title="Library"
-        description="Your uploads and generated assets in one place."
+        title={t('title')}
+        description={t('description')}
         actions={uploadButton}
       />
       <input ref={fileInput} type="file" accept={LIBRARY_ACCEPT} multiple hidden onChange={onPick} />
 
       <section
-        aria-label="Files"
+        aria-label={t('files')}
         onDragOver={onDragOver}
         onDragLeave={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
@@ -134,12 +130,22 @@ export function LibraryPage() {
         )}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl label="File type" options={KIND_OPTIONS} value={kind} onChange={setKind} />
-          <SegmentedControl label="Source" options={SOURCE_OPTIONS} value={source} onChange={setSource} />
+          <SegmentedControl
+            label={t('fileType')}
+            options={KINDS.map((value) => ({ value, label: t(`kind.${value}`) }))}
+            value={kind}
+            onChange={setKind}
+          />
+          <SegmentedControl
+            label={t('source')}
+            options={SOURCES.map((value) => ({ value, label: t(`sources.${value}`) }))}
+            value={source}
+            onChange={setSource}
+          />
         </div>
 
         {canManage && assets.data && !canUpload ? (
-          <Alert tone="info">Uploading is not set up for this workspace yet.</Alert>
+          <Alert tone="info">{t('notSetUp')}</Alert>
         ) : null}
         {uploads.notice ? <Alert tone="info">{uploads.notice}</Alert> : null}
         <UploadList pending={uploads.pending} onDismiss={uploads.dismiss} />
@@ -148,9 +154,9 @@ export function LibraryPage() {
           <GridSkeleton />
         ) : assets.isError ? (
           <Alert tone="danger">
-            We could not load your library.{' '}
+            {t('loadError')}{' '}
             <button type="button" className="underline underline-offset-2" onClick={() => void assets.refetch()}>
-              Try again
+              {t('tryAgain')}
             </button>
           </Alert>
         ) : items.length === 0 ? (
@@ -158,7 +164,7 @@ export function LibraryPage() {
             <FolderOpen className="size-5 text-ink-tertiary" strokeWidth={1.5} aria-hidden="true" />
             {filtered ? (
               <>
-                <p className="text-body text-ink-secondary">Nothing here matches these filters.</p>
+                <p className="text-body text-ink-secondary">{t('noMatch')}</p>
                 <Button
                   variant="secondary"
                   onClick={() => {
@@ -166,17 +172,20 @@ export function LibraryPage() {
                     setSource('all');
                   }}
                 >
-                  Show everything
+                  {t('showAll')}
                 </Button>
               </>
             ) : (
               <>
                 <p className="text-body text-ink-secondary">
-                  {canUpload ? 'Upload photos and videos, or drop them here. ' : ''}Images you make on the{' '}
-                  <Link href="/create" className="text-accent underline underline-offset-2">
-                    Create page
-                  </Link>{' '}
-                  appear here too.
+                  {canUpload ? `${t('emptyUpload')} ` : ''}
+                  {t.rich('emptyLinked', {
+                    link: (chunks) => (
+                      <Link href="/create" className="text-accent underline underline-offset-2">
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
                 {uploadButton}
               </>
@@ -184,7 +193,7 @@ export function LibraryPage() {
           </div>
         ) : (
           <>
-            <ul className={GRID} aria-label="Library files">
+            <ul className={GRID} aria-label={t('libraryFiles')}>
               {items.map((asset) => (
                 <li key={asset.id}>
                   <AssetTile asset={asset} onOpen={setSelected} />
@@ -198,7 +207,7 @@ export function LibraryPage() {
                 loading={assets.isFetchingNextPage}
                 onClick={() => void assets.fetchNextPage()}
               >
-                Show more
+                {t('showMore')}
               </Button>
             ) : null}
           </>

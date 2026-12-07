@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Alert, Skeleton, cn } from '@marketpilot/ui';
 import { useProfile } from '@/features/profile/profile-api';
 import { SECTION_GROUPS, sectionsOf, tally } from '@/features/profile/section-groups';
 
 export function BrandProfileCard({ className }: { className?: string }) {
+  const t = useTranslations('dashboard.brandProfile');
   const query = useProfile();
   const shell = cn('flex min-w-0 flex-col gap-4 rounded-xl bg-accent-subtle p-5 md:p-6', className);
 
@@ -22,7 +24,7 @@ export function BrandProfileCard({ className }: { className?: string }) {
   if (query.isError || !query.data) {
     return (
       <div className={shell}>
-        <Alert tone="danger">We could not load your brand profile. Refresh to try again.</Alert>
+        <Alert tone="danger">{t('error')}</Alert>
       </div>
     );
   }
@@ -42,21 +44,21 @@ export function BrandProfileCard({ className }: { className?: string }) {
       <div className="flex flex-wrap items-end gap-3">
         <span className="flex flex-1 flex-col gap-0.5">
           <h3 id="bp-title" className="text-body font-semibold text-ink-secondary">
-            Brand profile
+            {t('title')}
           </h3>
           <span className="flex items-baseline gap-2">
             <span className="font-display text-stat font-bold tabular-nums">{percent}%</span>
-            <span className="text-heading">complete</span>
+            <span className="text-heading">{t('complete')}</span>
           </span>
         </span>
         <span className="text-body tabular-nums text-ink-secondary">
-          {filled} of {total} details
+          {t('details', { filled, total })}
         </span>
       </div>
 
       <div
         role="img"
-        aria-label={`Brand profile ${percent} percent complete. ${groups.map((g) => `${g.name} ${g.filled} of ${g.total}`).join(', ')}.`}
+        aria-label={t('chartAria', { percent, groups: groups.map((g) => `${g.name} ${t('count', { filled: g.filled, total: g.total })}`).join(', ') })}
         className="flex gap-1"
       >
         {groups.map((g) => (
@@ -72,7 +74,7 @@ export function BrandProfileCard({ className }: { className?: string }) {
             <span className={cn('size-3 shrink-0 rounded-sm', g.bar)} />
             <span className="flex-1 font-medium">{g.name}</span>
             <span className={cn('font-semibold tabular-nums', g.filled / g.total < 0.2 ? 'text-highlight-text' : 'text-ink-tertiary')}>
-              {g.filled} of {g.total}
+              {t('count', { filled: g.filled, total: g.total })}
             </span>
           </li>
         ))}
@@ -84,7 +86,7 @@ export function BrandProfileCard({ className }: { className?: string }) {
           className="flex flex-1 items-center gap-3 rounded-lg bg-surface px-4 py-3 transition-colors duration-fast hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-caption font-semibold text-accent">Next best step</span>
+            <span className="text-caption font-semibold text-accent">{t('nextStep')}</span>
             <span className="text-heading">{next.title}</span>
             <span className="text-body text-ink-secondary">{next.description}</span>
           </span>
@@ -98,7 +100,7 @@ export function BrandProfileCard({ className }: { className?: string }) {
         href="/brand"
         className="flex min-h-touch items-center justify-center gap-2 rounded-lg bg-accent text-body font-semibold text-accent-on transition-colors duration-fast hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
-        {next ? 'Complete profile' : 'Review profile'}
+        {next ? t('completeCta') : t('reviewCta')}
         <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
       </Link>
     </section>

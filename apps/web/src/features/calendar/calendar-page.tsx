@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, Columns3, Inbox, LayoutGrid, List, ListFilter, Plus } from 'lucide-react';
 import { upcomingOccasions, type Occasion, type Post } from '@marketpilot/contracts';
 import { Alert, Button, SegmentedControl, Skeleton, cn } from '@marketpilot/ui';
@@ -11,7 +12,7 @@ import { useCalendar, usePostCommand, useReadyToSchedule } from './calendar-api'
 import { FilterPanel, NO_FILTERS, StatusChips, activeFilterCount, applyFilters, type CalendarFilters } from './calendar-filters';
 import type { ComposerSeed } from './composer-form';
 import { ComposerDialog } from './composer-dialog';
-import { addDays, addMonths, daysFrom, guessToday, mondayOf, monthGrid, monthLabel, shortDay, weekRange } from './dates';
+import { addDays, addMonths, daysFrom, guessToday, mondayOf, monthGrid, useDayFormat } from './dates';
 import { DayDialog } from './day-dialog';
 import { EmptyCalendar } from './empty-calendar';
 import { EmptyWeekHint, firstEmptyWeek } from './empty-week-hint';
@@ -21,13 +22,13 @@ import { ReadyTray } from './ready-tray';
 
 const EDIT_ROLES = new Set(['owner', 'admin', 'manager', 'creator']);
 const APPROVE_ROLES = new Set(['owner', 'admin', 'manager', 'approver']);
-const VIEWS = [
-  { value: 'month', label: 'Month', icon: <LayoutGrid className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  { value: 'week', label: 'Week', icon: <Columns3 className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-  { value: 'list', label: 'List', icon: <List className="size-4" strokeWidth={1.5} aria-hidden="true" /> },
-] as const;
+const VIEW_ICONS = {
+  month: <LayoutGrid className="size-4" strokeWidth={1.5} aria-hidden="true" />,
+  week: <Columns3 className="size-4" strokeWidth={1.5} aria-hidden="true" />,
+  list: <List className="size-4" strokeWidth={1.5} aria-hidden="true" />,
+};
 
-type View = (typeof VIEWS)[number]['value'];
+type View = keyof typeof VIEW_ICONS;
 type Panel = { kind: 'day'; day: string } | { kind: 'post'; post: Post } | { kind: 'compose'; seed: ComposerSeed } | null;
 
 function groupBy<T>(items: T[], key: (item: T) => string | null): Map<string, T[]> {
@@ -40,6 +41,8 @@ function groupBy<T>(items: T[], key: (item: T) => string | null): Map<string, T[
 }
 
 export function CalendarPage() {
+  const t = useTranslations('calendar.page');
+  const { monthLabel, shortDay, weekRange } = useDayFormat();
   const role = useAuthStore((state) => state.context?.role) ?? '';
   const canEdit = EDIT_ROLES.has(role);
   const [view, setView] = useState<View>('month');
@@ -85,7 +88,12 @@ export function CalendarPage() {
     onOpenDay: (day) => setPanel({ kind: 'day', day }),
     onOpenPost: (post) => setPanel({ kind: 'post', post }),
   };
-  const label = view === 'week' ? `${shortDay(from)} – ${shortDay(to)}` : monthLabel(anchor);
+  const rangeLabel = view === 'week' ? `${shortDay(from)} – ${shortDay(to)}` : monthLabel(anchor);
+  const viewOptions = (Object.keys(VIEW_ICONS) as View[]).map((value) => ({
+    value,
+    label: t(`views.${value}`),
+    icon: VIEW_ICONS[value],
+  }));
   const unit = view === 'week' ? 'week' : 'month';
   const emptyWeek = isEmpty ? null : firstEmptyWeek(mondayOf(today) > from ? mondayOf(today) : from, to, new Set(posts.map((p) => p.day ?? '')));
   const readyCount = ready.data ? ready.data.posts.length + ready.data.assets.length : 0;
@@ -94,19 +102,19 @@ export function CalendarPage() {
     <div className="mx-auto flex w-full max-w-wide flex-col gap-6">
       <PageHeader
         size="large"
-        title="Calendar"
-        description="Everything you've posted and planned, day by day. Open any post to approve, move or edit it."
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex flex-wrap gap-3">
             <Button variant="secondary" size="lg" aria-pressed={showReady} aria-controls="ready-tray" onClick={() => setShowReady(!showReady)}>
               <Inbox className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              Ready to schedule
+              {t('ready')}
               <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-subtle px-2 text-caption">{readyCount}</span>
             </Button>
             {canEdit ? (
               <Button size="lg" onClick={() => compose({})}>
                 <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Schedule a post
+                {t('schedulePost')}
               </Button>
             ) : null}
           </div>
@@ -114,7 +122,7 @@ export function CalendarPage() {
       />
       {calendar.data && !calendar.data.publishingAvailable ? (
         <Alert tone="info">
-          Instagram and Facebook are not connected yet. You can plan and approve, but nothing goes out by itself.
+          {t('notConnected')}
         </Alert>
       ) : null}
       {move.isError ? <Alert tone="danger">{move.error.message}</Alert> : null}
@@ -123,22 +131,22 @@ export function CalendarPage() {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-4">
-        <section aria-label="Planned posts" className={cn('min-w-0', showReady ? 'lg:col-span-3' : 'lg:col-span-4')}>
+        <section aria-label={t('plannedAria')} className={cn('min-w-0', showReady ? 'lg:col-span-3' : 'lg:col-span-4')}>
           <div className="overflow-hidden rounded-lg border border-line bg-surface">
             <div className="flex flex-wrap items-center gap-2 p-4">
-              <Button variant="secondary" size="lg" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
+              <Button variant="secondary" size="lg" aria-label={t('previous', { unit })} onClick={() => step(-1)}>
                 <ChevronLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
               <h2 className="px-2 font-display text-title font-bold" aria-live="polite">
-                {label}
+                {rangeLabel}
               </h2>
-              <Button variant="secondary" size="lg" aria-label={`Next ${unit}`} onClick={() => step(1)}>
+              <Button variant="secondary" size="lg" aria-label={t('next', { unit })} onClick={() => step(1)}>
                 <ChevronRight className="size-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
               <Button variant="secondary" size="lg" onClick={() => setAnchor(today)}>
-                Today
+                {t('today')}
               </Button>
-              <SegmentedControl label="View" options={VIEWS} value={view} onChange={setView} className="ml-auto" />
+              <SegmentedControl label={t('view')} options={viewOptions} value={view} onChange={setView} className="ml-auto" />
               <Button
                 variant="secondary"
                 size="lg"
@@ -147,7 +155,7 @@ export function CalendarPage() {
                 onClick={() => setFiltersOpen(!filtersOpen)}
               >
                 <ListFilter className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                Filter{activeFilterCount(filters) > 0 ? ` (${activeFilterCount(filters)})` : ''}
+                {activeFilterCount(filters) > 0 ? t('filterCount', { count: activeFilterCount(filters) }) : t('filter')}
               </Button>
             </div>
             {filtersOpen ? <FilterPanel posts={posts} filters={filters} onChange={setFilters} /> : null}
@@ -159,15 +167,15 @@ export function CalendarPage() {
 
             {calendar.isPending ? (
               <div role="status" className="p-4">
-                <span className="sr-only">Loading your calendar</span>
+                <span className="sr-only">{t('loading')}</span>
                 <Skeleton className="h-tile w-full" />
               </div>
             ) : calendar.isError ? (
               <div className="p-4">
                 <Alert tone="danger">
-                  We could not load your calendar.{' '}
+                  {t('loadError')}{' '}
                   <button type="button" className="underline underline-offset-2" onClick={() => void calendar.refetch()}>
-                    Try again
+                    {t('tryAgain')}
                   </button>
                 </Alert>
               </div>
@@ -181,7 +189,7 @@ export function CalendarPage() {
                 {view === 'month' ? (
                   <MonthView month={month} {...days} />
                 ) : days.days.length === 0 ? (
-                  isEmpty ? null : <p className="p-4 text-body text-ink-secondary">No posts match these filters.</p>
+                  isEmpty ? null : <p className="p-4 text-body text-ink-secondary">{t('noMatch')}</p>
                 ) : (
                   <div className="p-4">
                     <AgendaView columns={view === 'week'} {...days} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   ArrowRight,
   CalendarHeart,
@@ -13,7 +14,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
-  IDEA_REASON_LABELS,
   type DailyIdea,
   type IdeaKind,
   type IdeaReasonType,
@@ -39,6 +39,7 @@ const REASON_TONES: Record<IdeaReasonType, string> = {
 };
 
 function ReasonTag({ idea }: { idea: DailyIdea }) {
+  const t = useTranslations('create.ideas');
   const Icon = REASON_ICONS[idea.whyNow.type];
   return (
     <span
@@ -46,10 +47,10 @@ function ReasonTag({ idea }: { idea: DailyIdea }) {
         'inline-flex h-6 items-center gap-1 rounded-full px-2 text-caption font-semibold',
         REASON_TONES[idea.whyNow.type],
       )}
-      title={IDEA_REASON_LABELS[idea.whyNow.type]}
+      title={t(`reason.${idea.whyNow.type}`)}
     >
       <Icon className="size-3" strokeWidth={2.2} aria-hidden="true" />
-      {idea.whyNow.label || IDEA_REASON_LABELS[idea.whyNow.type]}
+      {idea.whyNow.label || t(`reason.${idea.whyNow.type}`)}
     </span>
   );
 }
@@ -63,9 +64,10 @@ interface IdeaCardProps {
 }
 
 function IdeaCard({ idea, picked, canUse, onUse, onDetails }: IdeaCardProps) {
+  const t = useTranslations('create.ideas');
   const used = idea.status === 'used';
   const marked = picked || used;
-  const label = picked ? 'In use' : used ? 'Used' : 'Use';
+  const label = picked ? t('inUse') : used ? t('used') : t('use');
   return (
     <li
       className={cn(
@@ -90,16 +92,16 @@ function IdeaCard({ idea, picked, canUse, onUse, onDetails }: IdeaCardProps) {
           variant="ghost"
           className="min-h-touch flex-1 px-2 font-semibold text-accent"
           aria-haspopup="dialog"
-          aria-label={`Details: ${idea.title}`}
+          aria-label={t('detailsAria', { title: idea.title })}
           onClick={onDetails}
         >
-          Details
+          {t('details')}
         </Button>
         {canUse ? (
           <Button
             variant={marked ? 'secondary' : 'primary'}
             className="min-h-touch flex-1"
-            aria-label={`${used ? 'Used, use again' : 'Use idea'}: ${idea.title}`}
+            aria-label={t('useAria', { state: used ? 'used' : 'new', title: idea.title })}
             aria-pressed={picked}
             onClick={onUse}
           >
@@ -126,6 +128,7 @@ function IdeaDetails({
   onClose: () => void;
   onUse: (idea: DailyIdea) => void;
 }) {
+  const t = useTranslations('create.ideas');
   const dismiss = useDismissIdea(kind);
   const what =
     idea?.prefill.kind === 'post'
@@ -147,27 +150,27 @@ function IdeaDetails({
             {idea.productName ? (
               <Badge className="font-medium">{idea.productName}</Badge>
             ) : (
-              <Badge>About your brand</Badge>
+              <Badge>{t('aboutBrand')}</Badge>
             )}
           </div>
           <section className="flex flex-col gap-1">
-            <h3 className="text-label text-ink-secondary">Why people will stop</h3>
+            <h3 className="text-label text-ink-secondary">{t('whyStop')}</h3>
             <p className="text-body">{idea.hook}</p>
           </section>
           <section className="flex flex-col gap-1">
             <h3 className="text-label text-ink-secondary">
-              {kind === 'post' ? 'What the image shows' : 'The reel'}
+              {kind === 'post' ? t('whatImageShows') : t('theReel')}
             </h3>
             <p className="text-body">{what}</p>
           </section>
           {idea.prefill.kind === 'post' && idea.prefill.headline ? (
             <section className="flex flex-col gap-1">
-              <h3 className="text-label text-ink-secondary">Words on the image</h3>
+              <h3 className="text-label text-ink-secondary">{t('wordsOnImage')}</h3>
               <p className="text-body">“{idea.prefill.headline}”</p>
             </section>
           ) : null}
           {dismiss.isError ? (
-            <p className="text-caption text-danger">We could not hide this idea. Try again.</p>
+            <p className="text-caption text-danger">{t('hideError')}</p>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
             {canUse ? (
@@ -177,7 +180,7 @@ function IdeaDetails({
                 loading={dismiss.isPending}
                 onClick={() => dismiss.mutate(idea.id, { onSuccess: onClose })}
               >
-                Not for me
+                {t('notForMe')}
               </Button>
             ) : (
               <span />
@@ -190,7 +193,7 @@ function IdeaDetails({
                   onClose();
                 }}
               >
-                Use this idea
+                {t('useThis')}
                 <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
               </Button>
             ) : null}
@@ -211,6 +214,7 @@ interface IdeasRowProps {
 
 // "Post ideas for today" / "Reel ideas for today" (docs/DAILY_IDEAS.md).
 export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
+  const t = useTranslations('create.ideas');
   const query = useIdeas(kind);
   const markUsed = useUseIdea(kind);
   const rebuild = useRebuildIdeas(kind);
@@ -225,7 +229,7 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
   const batch = data?.batch ?? null;
   const building = !data || !batch || batch.status === 'queued' || batch.status === 'running';
   const ideas = batch?.ideas ?? [];
-  const title = kind === 'post' ? 'Post ideas for today' : 'Reel ideas for today';
+  const title = kind === 'post' ? t('titlePost') : t('titleReel');
 
   function use(idea: DailyIdea) {
     onUse(idea);
@@ -240,15 +244,14 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
       >
         {title}
         <span className="font-sans text-body font-medium text-ink-tertiary">
-          · new ideas every morning
+          {t('everyMorning')}
         </span>
       </h2>
 
       {building ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span className="text-body text-ink-secondary">
-            Writing today’s ideas from your products, what’s trending and what’s coming up. This
-            takes about a minute.
+            {t('building')}
           </span>
           <ul
             className="-mx-4 flex list-none gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:px-0 xl:grid-cols-4"
@@ -266,12 +269,12 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
           <p className="min-w-0 flex-1 text-body text-ink-secondary">
             {batch?.message ??
               (ideas.length === 0 && batch?.status === 'ready'
-                ? 'You’ve gone through today’s ideas. New ones arrive tomorrow morning.'
-                : 'No ideas today. New ones arrive tomorrow morning.')}
+                ? t('allUsed')
+                : t('none'))}
           </p>
           {batch?.status === 'failed' && canRebuild ? (
             <Button variant="secondary" size="sm" loading={rebuild.isPending} onClick={() => rebuild.mutate()}>
-              Try again now
+              {t('retryNow')}
             </Button>
           ) : null}
         </div>

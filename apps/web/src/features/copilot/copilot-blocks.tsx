@@ -1,13 +1,15 @@
 import { Check, Clock, ExternalLink, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Badge, Button } from '@marketpilot/ui';
 import type { ApprovalBlock, ApprovalStatus, SourcesBlock, UiBlock } from '@marketpilot/contracts';
 import { AttachedImage } from './copilot-selected-image';
 import { ImageGenerationBlockView } from '@/features/studio/image-generation-block';
 
 export function SourcesList({ block }: { block: SourcesBlock }) {
+  const t = useTranslations('copilot.blocks');
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-caption text-ink-tertiary">From your business</span>
+      <span className="text-caption text-ink-tertiary">{t('fromBusiness')}</span>
       <ul className="flex flex-wrap gap-1">
         {block.items.map((item) => (
           <li key={`${item.title}|${item.url ?? ''}`}>
@@ -33,12 +35,12 @@ export function SourcesList({ block }: { block: SourcesBlock }) {
   );
 }
 
-const STATUS: Record<ApprovalStatus, { label: string; tone: 'neutral' | 'info' | 'accent' | 'success' | 'warning'; Icon: typeof Check }> = {
-  pending: { label: 'Waiting for you', tone: 'info', Icon: Clock },
-  approved: { label: 'Approved', tone: 'accent', Icon: Check },
-  executed: { label: 'Done', tone: 'success', Icon: Check },
-  rejected: { label: 'Rejected', tone: 'neutral', Icon: X },
-  failed: { label: 'Failed', tone: 'warning', Icon: X },
+const STATUS: Record<ApprovalStatus, { tone: 'neutral' | 'info' | 'accent' | 'success' | 'warning'; Icon: typeof Check }> = {
+  pending: { tone: 'info', Icon: Clock },
+  approved: { tone: 'accent', Icon: Check },
+  executed: { tone: 'success', Icon: Check },
+  rejected: { tone: 'neutral', Icon: X },
+  failed: { tone: 'warning', Icon: X },
 };
 
 interface ApprovalCardProps {
@@ -49,6 +51,7 @@ interface ApprovalCardProps {
 
 // DESIGN.md "Approval card": what will change, what it costs, then the decision.
 export function ApprovalCard({ block, busy, onDecide }: ApprovalCardProps) {
+  const t = useTranslations('copilot.blocks');
   const status = STATUS[block.status];
   return (
     <section aria-label={block.title} className="flex flex-col gap-3 rounded-md border border-accent-line bg-surface p-4">
@@ -59,7 +62,7 @@ export function ApprovalCard({ block, busy, onDecide }: ApprovalCardProps) {
         </div>
         <Badge tone={status.tone}>
           <status.Icon className="size-3" strokeWidth={1.5} aria-hidden="true" />
-          {status.label}
+          {t(`status.${block.status}`)}
         </Badge>
       </div>
       {block.changes.length > 0 && (
@@ -69,26 +72,26 @@ export function ApprovalCard({ block, busy, onDecide }: ApprovalCardProps) {
               <dt className="text-ink-tertiary">{change.label}</dt>
               {change.before && (
                 <dd className="text-ink-tertiary line-through">
-                  <span className="sr-only">Before: </span>
+                  <span className="sr-only">{t('before')}</span>
                   {change.before}
                 </dd>
               )}
               <dd className="text-ink">
-                <span className="sr-only">After: </span>
-                {change.after ?? 'Cleared'}
+                <span className="sr-only">{t('after')}</span>
+                {change.after ?? t('cleared')}
               </dd>
             </div>
           ))}
         </dl>
       )}
-      {block.credits > 0 && <p className="text-caption text-ink-secondary">Uses {block.credits} credits</p>}
+      {block.credits > 0 && <p className="text-caption text-ink-secondary">{t('credits', { count: block.credits })}</p>}
       {block.status === 'pending' && (
         <div className="flex gap-2">
           <Button size="sm" disabled={busy} onClick={() => onDecide(block.actionId, 'approve')}>
-            Approve
+            {t('approve')}
           </Button>
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(block.actionId, 'reject')}>
-            Reject
+            {t('reject')}
           </Button>
         </div>
       )}

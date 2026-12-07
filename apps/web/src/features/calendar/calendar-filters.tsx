@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { Post, PostFormat, PostPlatform, PostStatus } from '@marketpilot/contracts';
 import { Button, cn } from '@marketpilot/ui';
-import { FORMAT_LABEL, PLATFORM_LABEL, STATUS, STATUS_ICON } from './post-display';
+import { STATUS_ICON, STATUS_TONE } from './post-display';
+import { usePostText } from './post-text';
 
 export interface CalendarFilters {
   channel: PostPlatform | 'all';
@@ -40,10 +42,12 @@ interface FilterProps {
 
 // One chip per status that exists in the range; pressing the active one shows everything again.
 export function StatusChips({ posts, filters, onChange }: FilterProps) {
+  const t = useTranslations('calendar.filters');
+  const text = usePostText();
   const statuses = [...new Set(posts.map((post) => post.status))];
   if (statuses.length === 0) return null;
   return (
-    <div role="group" aria-label="Show posts by status" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('statusGroup')} className="flex flex-wrap gap-2">
       {statuses.map((status) => {
         const Icon = STATUS_ICON[status];
         const pressed = filters.status === status;
@@ -56,12 +60,12 @@ export function StatusChips({ posts, filters, onChange }: FilterProps) {
             className={cn(
               'inline-flex min-h-touch items-center gap-2 rounded-full border px-4 text-label',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              CHIP_TONE[STATUS[status].tone],
+              CHIP_TONE[STATUS_TONE[status]],
               pressed && 'ring-2 ring-ink',
             )}
           >
             <Icon className="size-4" strokeWidth={1.5} aria-hidden="true" />
-            {STATUS[status].label} {posts.filter((post) => post.status === status).length}
+            {text.status(status)} {posts.filter((post) => post.status === status).length}
           </button>
         );
       })}
@@ -77,7 +81,8 @@ interface ChoiceProps<T extends string> {
 }
 
 function Choices<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
-  const all = [{ value: 'all' as const, label: 'All' }, ...options];
+  const t = useTranslations('calendar.filters');
+  const all = [{ value: 'all' as const, label: t('all') }, ...options];
   return (
     <div className="flex flex-col gap-2">
       <p className="text-label text-ink-secondary">{label}</p>
@@ -104,27 +109,29 @@ function Choices<T extends string>({ label, value, options, onChange }: ChoicePr
 
 // Only the choices that exist in the visible range are offered, so no chip leads to an empty calendar.
 export function FilterPanel({ posts, filters, onChange }: FilterProps) {
+  const t = useTranslations('calendar.filters');
+  const text = usePostText();
   const channels = [...new Set(posts.flatMap((post) => post.targets.map((target) => target.platform)))];
   const formats = [...new Set(posts.map((post) => post.format))];
   const count = activeFilterCount(filters);
   return (
     <div id="calendar-filters" className="flex flex-col gap-4 border-b border-line bg-subtle p-4">
       <Choices
-        label="Channel"
+        label={t('channel')}
         value={filters.channel}
         onChange={(channel) => onChange({ ...filters, channel })}
-        options={channels.map((value) => ({ value, label: PLATFORM_LABEL[value] }))}
+        options={channels.map((value) => ({ value, label: text.platform(value) }))}
       />
       <Choices
-        label="Type"
+        label={t('type')}
         value={filters.format}
         onChange={(format) => onChange({ ...filters, format })}
-        options={formats.map((value) => ({ value, label: FORMAT_LABEL[value] }))}
+        options={formats.map((value) => ({ value, label: text.format(value) }))}
       />
       {count > 0 ? (
         <div>
           <Button variant="ghost" size="sm" onClick={() => onChange(NO_FILTERS)}>
-            Clear all
+            {t('clearAll')}
           </Button>
         </div>
       ) : null}

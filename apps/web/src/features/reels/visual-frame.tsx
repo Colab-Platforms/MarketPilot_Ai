@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { Film, ImageIcon, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ReelVisual } from '@marketpilot/contracts';
 import { Badge, Button, Spinner, cn } from '@marketpilot/ui';
 
@@ -18,11 +19,6 @@ interface VisualFrameProps {
   media?: 'image' | 'video';
 }
 
-const WORDS = {
-  image: { empty: 'Not drawn yet', working: 'Drawing', make: 'Draw', remake: 'Redraw' },
-  video: { empty: 'Not rendered yet', working: 'Rendering', make: 'Render', remake: 'Re-render' },
-} as const;
-
 export function VisualFrame({
   visual,
   shape,
@@ -32,10 +28,16 @@ export function VisualFrame({
   onSelect,
   media = 'image',
 }: VisualFrameProps) {
+  const t = useTranslations('reels.frame');
   const current = visual?.current ?? null;
   const drawing = (visual?.drawing ?? false) || redrawing;
   const earlier = visual?.takes ?? [];
-  const words = WORDS[media];
+  const words = {
+    empty: t(`${media}.empty`),
+    working: t(`${media}.working`),
+    make: t(`${media}.make`),
+    remake: t(`${media}.remake`),
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -77,7 +79,7 @@ export function VisualFrame({
         )}
         {current && visual?.outdated && !drawing ? (
           <Badge tone="warning" className="absolute left-2 top-2">
-            Outdated
+            {t('outdated')}
           </Badge>
         ) : null}
         {drawing ? (
@@ -98,7 +100,7 @@ export function VisualFrame({
       ) : null}
 
       {earlier.length > 1 ? (
-        <ul className="flex flex-wrap gap-1" aria-label="Earlier versions">
+        <ul className="flex flex-wrap gap-1" aria-label={t('earlier')}>
           {earlier.map((take, i) => {
             const selected = take.id === current?.id;
             return (
@@ -106,7 +108,7 @@ export function VisualFrame({
                 <button
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`Use version ${earlier.length - i}`}
+                  aria-label={t('useVersion', { number: earlier.length - i })}
                   onClick={() => !selected && onSelect(take.id)}
                   className={cn(
                     'relative flex h-control-sm w-control-sm items-center justify-center overflow-hidden rounded-sm border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',

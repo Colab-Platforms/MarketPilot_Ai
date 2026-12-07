@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import Image from 'next/image';
 import { ImageIcon, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button, FieldGroup, Input, Spinner } from '@marketpilot/ui';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB, imageFileProblem, useImageUpload } from '@/features/media/use-image-upload';
 
@@ -25,6 +26,7 @@ function isWebUrl(value: string): boolean {
 
 // Upload a logo, or paste a link to one. Either way the field holds a URL, saved with the form.
 export function LogoInput({ label, value, error, onChange, onUploadingChange }: LogoInputProps) {
+  const t = useTranslations('brand.logo');
   const linkId = useId();
   const input = useRef<HTMLInputElement>(null);
   const upload = useImageUpload('brand_logo');
@@ -42,7 +44,7 @@ export function LogoInput({ label, value, error, onChange, onUploadingChange }: 
     try {
       onChange(await upload.mutateAsync(file));
     } catch {
-      setProblem('Your logo could not be uploaded. Try again.');
+      setProblem(t('uploadFailed'));
     } finally {
       onUploadingChange(false);
     }
@@ -55,10 +57,10 @@ export function LogoInput({ label, value, error, onChange, onUploadingChange }: 
           {upload.isPending ? (
             <>
               <Spinner />
-              <span className="sr-only">Uploading your logo</span>
+              <span className="sr-only">{t('uploading')}</span>
             </>
           ) : isWebUrl(value) ? (
-            <Image src={value} alt="Your logo" fill unoptimized className="object-contain p-2" />
+            <Image src={value} alt={t('alt')} fill unoptimized className="object-contain p-2" />
           ) : (
             <ImageIcon className="size-6 text-ink-tertiary" strokeWidth={1.5} aria-hidden="true" />
           )}
@@ -67,15 +69,15 @@ export function LogoInput({ label, value, error, onChange, onUploadingChange }: 
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
               <Upload className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              {value ? 'Upload a new logo' : 'Upload logo'}
+              {value ? t('uploadNew') : t('upload')}
             </Button>
             {value ? (
               <Button variant="ghost" size="sm" onClick={() => onChange('')} disabled={upload.isPending}>
-                Remove
+                {t('remove')}
               </Button>
             ) : null}
           </div>
-          <span className="text-caption text-ink-secondary">JPG, PNG or WebP, up to {MAX_IMAGE_MB} MB.</span>
+          <span className="text-caption text-ink-secondary">{t('hint', { max: MAX_IMAGE_MB })}</span>
         </div>
       </div>
       <input
@@ -88,7 +90,7 @@ export function LogoInput({ label, value, error, onChange, onUploadingChange }: 
         onChange={(event) => void onPick(event)}
       />
       <label htmlFor={linkId} className="mt-2 block text-caption text-ink-secondary">
-        Or paste a link to your logo
+        {t('paste')}
       </label>
       <Input
         id={linkId}

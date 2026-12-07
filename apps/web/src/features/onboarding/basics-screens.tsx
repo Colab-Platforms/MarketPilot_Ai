@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Globe, Lock, MapPin, MessageCircle, Plus, Store } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { ChoiceCard, Field, FieldGroup, Input, cn } from '@marketpilot/ui';
 import { entryInput } from '@/features/identity/entry-styles';
 import { LinkField } from './link-field';
@@ -10,9 +11,10 @@ import { BUY_OPTIONS, type BuyOption } from './setup-copy';
 const buyIcons: Record<BuyOption, typeof Globe> = { online: Globe, shop: Store, whatsapp: MessageCircle };
 
 export function BuyScreen({ buys, error, onToggle }: { buys: BuyOption[]; error?: string; onToggle: (id: BuyOption) => void }) {
+  const t = useTranslations('onboarding.basics.buy');
   const chosen = BUY_OPTIONS.filter((o) => buys.includes(o.id));
   return (
-    <FieldGroup legend="How customers buy from you" error={error}>
+    <FieldGroup legend={t('legend')} error={error}>
       <div className="grid gap-4 md:grid-cols-2">
         {BUY_OPTIONS.map((option, index) => {
           const Icon = buyIcons[option.id];
@@ -27,12 +29,12 @@ export function BuyScreen({ buys, error, onToggle }: { buys: BuyOption[]; error?
               onChange={() => onToggle(option.id)}
               className={index === 0 ? 'md:col-span-2' : undefined}
               icon={<Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />}
-              title={option.title}
-              description={option.description}
+              title={t(`options.${option.id}.title`)}
+              description={t(`options.${option.id}.description`)}
               footer={
                 <span className="mt-3 flex flex-col gap-1 border-t border-line pt-3">
-                  <span className="text-caption font-semibold text-ink-tertiary">Your posts will ask people to</span>
-                  <span className="text-body font-semibold text-accent">{option.cta}</span>
+                  <span className="text-caption font-semibold text-ink-tertiary">{t('askPeople')}</span>
+                  <span className="text-body font-semibold text-accent">{t(`options.${option.id}.cta`)}</span>
                 </span>
               }
             />
@@ -40,9 +42,7 @@ export function BuyScreen({ buys, error, onToggle }: { buys: BuyOption[]; error?
         })}
       </div>
       <p aria-live="polite" className="text-body text-ink-tertiary">
-        {chosen.length === 0
-          ? 'Pick all that apply.'
-          : `Your posts will say: ${chosen.map((o) => `“${o.cta}”`).join(', ')}.`}
+        {chosen.length === 0 ? t('pickAll') : t('willSay', { ctas: chosen.map((o) => `“${t(`options.${o.id}.cta`)}”`).join(', ') })}
       </p>
     </FieldGroup>
   );
@@ -66,22 +66,20 @@ interface LinkScreenProps {
 const MAX_LINKS = 3;
 
 export function LinkScreen(props: LinkScreenProps) {
+  const t = useTranslations('onboarding.basics');
   const { isBusiness, offline, links, errors } = props;
   const [tipOpen, setTipOpen] = useState(false);
-  const mainLabel = !isBusiness
-    ? 'Instagram or YouTube profile link'
-    : offline
-      ? 'Google Maps, Instagram or Facebook link'
-      : 'Website, social page or Google Maps link';
-  const mainPlaceholder = !isBusiness ? 'instagram.com/yourname' : offline ? 'A Google Maps link or instagram.com/yourshop' : 'yourshop.com or a Google Maps link';
+  const variant = !isBusiness ? 'creator' : offline ? 'offline' : 'online';
+  const mainLabel = t(`linkLabels.${variant}`);
+  const mainPlaceholder = t(`placeholders.${variant}`);
 
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label={isBusiness ? 'Business name' : 'Your name or creator name'} error={errors.brandName}>
+        <Field label={isBusiness ? t('fields.businessName') : t('fields.creatorName')} error={errors.brandName}>
           <Input value={props.name} onChange={(e) => props.onName(e.target.value)} autoComplete="organization" autoFocus className={entryInput} />
         </Field>
-        <Field label="City" optional error={errors.city}>
+        <Field label={t('fields.city')} optional error={errors.city}>
           <Input value={props.city} onChange={(e) => props.onCity(e.target.value)} autoComplete="address-level2" className={entryInput} />
         </Field>
       </div>
@@ -89,9 +87,9 @@ export function LinkScreen(props: LinkScreenProps) {
       {links.map((link, index) => (
         <LinkField
           key={index}
-          label={index === 0 ? mainLabel : 'Another social page'}
+          label={index === 0 ? mainLabel : t('linkLabels.another')}
           value={link}
-          placeholder={index === 0 ? mainPlaceholder : 'instagram.com/yourshop'}
+          placeholder={index === 0 ? mainPlaceholder : t('placeholders.another')}
           error={errors[`link${index}`]}
           onChange={(value) => props.onLink(index, value)}
           onRemove={index > 0 ? () => props.onRemoveLink(index) : undefined}
@@ -101,7 +99,7 @@ export function LinkScreen(props: LinkScreenProps) {
       {links.length < MAX_LINKS ? (
         <button type="button" onClick={props.onAddLink} className="flex min-h-touch items-center gap-2 self-start rounded-sm text-body font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <Plus className="size-5" strokeWidth={2.2} aria-hidden="true" />
-          {isBusiness ? 'Add your social links' : 'Add your other links'}
+          {isBusiness ? t('addLinks.business') : t('addLinks.creator')}
         </button>
       ) : null}
 
@@ -114,17 +112,13 @@ export function LinkScreen(props: LinkScreenProps) {
             className="flex min-h-touch items-center gap-2 self-start rounded-sm text-body font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <MapPin className="size-5" strokeWidth={2} aria-hidden="true" />
-            Where do I find my Google Maps link?
+            {t('maps.toggle')}
           </button>
           {tipOpen ? (
             <ol className="m-0 flex flex-col gap-2 rounded-lg border border-line bg-surface py-4 pl-12 pr-4 text-body text-ink-secondary">
-              <li>Open Google Maps and search for your shop’s name.</li>
-              <li>
-                Tap your shop, then tap <b className="text-ink">Share</b>.
-              </li>
-              <li>
-                Tap <b className="text-ink">Copy link</b> and paste it above.
-              </li>
+              <li>{t('maps.step1')}</li>
+              <li>{t.rich('maps.step2', { b: (chunks) => <b className="text-ink">{chunks}</b> })}</li>
+              <li>{t.rich('maps.step3', { b: (chunks) => <b className="text-ink">{chunks}</b> })}</li>
             </ol>
           ) : null}
         </div>
@@ -132,12 +126,12 @@ export function LinkScreen(props: LinkScreenProps) {
 
       <p className="flex items-start gap-3 rounded-lg bg-subtle p-4 text-body text-ink-secondary">
         <Lock className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-        We only read public pages. Nothing is posted until you approve it. Today we can read websites; social pages and Google Maps are saved to your profile.
+        {t('privacy')}
       </p>
 
-      <div className="flex items-center gap-3 text-body text-ink-tertiary" role="separator" aria-label="or">
+      <div className="flex items-center gap-3 text-body text-ink-tertiary" role="separator" aria-label={t('or')}>
         <span className="h-px flex-1 bg-line" />
-        or
+        {t('or')}
         <span className="h-px flex-1 bg-line" />
       </div>
       <button
@@ -145,7 +139,7 @@ export function LinkScreen(props: LinkScreenProps) {
         onClick={props.onManual}
         className="h-control-lg rounded-lg border border-line-strong text-heading font-semibold transition-colors duration-fast ease-standard hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       >
-        {!isBusiness ? 'I am just starting out' : offline ? 'My shop is not online anywhere' : 'I don’t have a website or page'}
+        {t(`none.${variant === 'online' ? 'business' : variant}`)}
       </button>
     </>
   );
@@ -163,18 +157,19 @@ interface ManualScreenProps {
 }
 
 export function ManualScreen(props: ManualScreenProps) {
+  const t = useTranslations('onboarding.basics');
   const { isBusiness, errors } = props;
   return (
     <>
-      <Field label={isBusiness ? 'Business name' : 'Your name or creator name'} error={errors.brandName}>
+      <Field label={isBusiness ? t('fields.businessName') : t('fields.creatorName')} error={errors.brandName}>
         <Input value={props.name} onChange={(e) => props.onName(e.target.value)} autoComplete="organization" autoFocus className={entryInput} />
       </Field>
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="City" optional error={errors.city}>
+        <Field label={t('fields.city')} optional error={errors.city}>
           <Input value={props.city} onChange={(e) => props.onCity(e.target.value)} autoComplete="address-level2" className={entryInput} />
         </Field>
         <Field
-          label={isBusiness ? 'WhatsApp number' : 'Instagram handle'}
+          label={isBusiness ? t('fields.whatsapp') : t('fields.instagram')}
           optional
           error={errors.contact}
         >
@@ -188,7 +183,7 @@ export function ManualScreen(props: ManualScreenProps) {
         </Field>
       </div>
       <p className="text-body text-ink-tertiary">
-        You can add a website or page any time later. We will ask what you sell in a moment.
+        {t('manualHint')}
       </p>
     </>
   );

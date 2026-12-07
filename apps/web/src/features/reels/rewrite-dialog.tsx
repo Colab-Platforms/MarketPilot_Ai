@@ -2,18 +2,14 @@
 
 import { useState, type FormEvent } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import {
   REWRITE_INSTRUCTION_MAX_CHARS,
   REWRITE_INSTRUCTION_MIN_CHARS,
 } from '@marketpilot/contracts';
 import { Alert, Button, Dialog, Field, Textarea } from '@marketpilot/ui';
 
-const SUGGESTIONS = [
-  'Make it more fun',
-  'Show the product closer',
-  'Make the hook stronger',
-  'Simpler action',
-];
+const SUGGESTIONS = ['fun', 'closer', 'hook', 'simpler'] as const;
 
 interface RewriteDialogProps {
   open: boolean;
@@ -32,6 +28,7 @@ export function RewriteDialog({
   error,
   onSubmit,
 }: RewriteDialogProps) {
+  const t = useTranslations('reels.rewrite');
   const [instruction, setInstruction] = useState('');
   const tooShort = instruction.trim().length < REWRITE_INSTRUCTION_MIN_CHARS;
 
@@ -44,11 +41,11 @@ export function RewriteDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Rewrite scene ${sceneNumber}`}
-      description="Say what to change. Only this scene is rewritten; the rest stays as it is."
+      title={t('title', { number: sceneNumber })}
+      description={t('description')}
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Field label="What should change?">
+        <Field label={t('label')}>
           <Textarea
             value={instruction}
             maxLength={REWRITE_INSTRUCTION_MAX_CHARS}
@@ -58,15 +55,15 @@ export function RewriteDialog({
         </Field>
         <div className="flex flex-wrap gap-2">
           {SUGGESTIONS.map((s) => (
-            <Button key={s} variant="secondary" size="sm" onClick={() => setInstruction(s)}>
-              {s}
+            <Button key={s} variant="secondary" size="sm" onClick={() => setInstruction(t(`suggestions.${s}`))}>
+              {t(`suggestions.${s}`)}
             </Button>
           ))}
         </div>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <Button type="submit" loading={rewriting} disabled={tooShort} className="self-start">
           <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
-          Rewrite scene
+          {t('submit')}
         </Button>
       </form>
     </Dialog>

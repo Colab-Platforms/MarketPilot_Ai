@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { localeSchema } from '../common/locale';
 import { uiBlockSchema } from './blocks';
 
 export const MAX_COPILOT_MESSAGE_LENGTH = 4000;
@@ -6,6 +7,8 @@ export const MAX_COPILOT_MESSAGE_LENGTH = 4000;
 // Where the owner is when they ask, so "make this shorter" knows what "this" is.
 export const pageContextSchema = z.object({
   route: z.string().max(200),
+  // The language the owner has the app in; used only to pick a reply language when the message does not show one.
+  locale: localeSchema.optional(),
   selection: z
     .object({
       kind: z.string().max(40),

@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "workspace": "Workspace",
+    "grow": "Grow",
+    "home": "Home",
+    "create": "Create",
+    "calendar": "Calendar",
+    "library": "Library",
+    "analytics": "Analytics",
+    "brandProfile": "Brand profile",
+    "brandShort": "Brand",
+    "settings": "Settings",
+    "secondary": "Secondary",
+    "main": "Main"
+  },
+  "topbar": {
+    "createPost": "Create post",
+    "brandWorkspace": "Brand workspace",
+    "yourWorkspace": "Your workspace",
+    "switchThemeAria": "Switch between light and dark theme",
+    "switchTheme": "Switch theme"
+  },
+  "copilot": {
+    "ask": "Ask copilot",
+    "askWithShortcut": "Ask copilot (Ctrl+J)"
+  },
+  "credits": {
+    "left": "Credits left",
+    "topUpCredits": "Top up credits",
+    "topUp": "Top up",
+    "count": "{count} credits"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "caughtUp": "You are all caught up",
+    "hint": "Approvals, publishing results and tips will show up here."
+  },
+  "userMenu": {
+    "account": "Account",
+    "open": "Open account menu",
+    "yourProfile": "Your profile",
+    "brandProfile": "Brand profile",
+    "billing": "Billing and credits",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  }
+}

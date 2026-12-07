@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { Pencil } from 'lucide-react';
 import {
   CHARACTER_AGE_MAX_CHARS,
@@ -23,6 +24,7 @@ interface CastCardProps {
 }
 
 export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps) {
+  const t = useTranslations('reels.cast');
   const redraw = useRedrawPortrait(reelId);
   const select = useSelectTake(reelId);
   const [editing, setEditing] = useState(false);
@@ -63,14 +65,14 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
       <Card className="flex flex-col gap-4">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Name">
+            <Field label={t('name')}>
               <Input
                 value={name}
                 maxLength={CHARACTER_NAME_MAX_CHARS}
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Field label="Age">
+            <Field label={t('age')}>
               <Input
                 value={ageRange}
                 maxLength={CHARACTER_AGE_MAX_CHARS}
@@ -79,8 +81,8 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
             </Field>
           </div>
           <Field
-            label="Look"
-            helper="Face, hair, build and skin tone. Keeps the same person in every scene."
+            label={t('look')}
+            helper={t('lookHelper')}
           >
             <Textarea
               value={look}
@@ -89,7 +91,7 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
               onChange={(e) => setLook(e.target.value)}
             />
           </Field>
-          <Field label="Wardrobe">
+          <Field label={t('wardrobe')}>
             <Textarea
               value={wardrobe}
               maxLength={CHARACTER_WARDROBE_MAX_CHARS}
@@ -101,15 +103,15 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
             <Alert tone="danger">
               {update.error instanceof ApiError
                 ? update.error.message
-                : 'We could not save this person. Try again.'}
+                : t('saveFailed')}
             </Alert>
           ) : null}
           <div className="flex gap-2">
             <Button type="submit" loading={update.isPending} disabled={incomplete}>
-              Save
+              {t('save')}
             </Button>
             <Button variant="ghost" onClick={() => setEditing(false)} disabled={update.isPending}>
-              Cancel
+              {t('cancel')}
             </Button>
           </div>
         </form>
@@ -123,7 +125,7 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
         <VisualFrame
           visual={portrait}
           shape="portrait"
-          alt={`Portrait of ${character.name}`}
+          alt={t('portrait', { name: character.name })}
           onRedraw={
             canDraw
               ? () =>
@@ -143,7 +145,7 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Edit ${character.name}`}
+            aria-label={t('edit', { name: character.name })}
             className="w-control-sm px-0"
             onClick={startEditing}
           >
@@ -151,14 +153,14 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
           </Button>
         </div>
         <p className="text-caption text-ink">{character.look}</p>
-        <p className="text-caption text-ink-secondary">Wears: {character.wardrobe}</p>
+        <p className="text-caption text-ink-secondary">{t('wears', { wardrobe: character.wardrobe })}</p>
         {redraw.isError || select.isError ? (
-          <Alert tone="danger">{errorMessage(redraw.error ?? select.error)}</Alert>
+          <Alert tone="danger">{errorMessage(redraw.error ?? select.error, t('failed'))}</Alert>
         ) : null}
       </div>
     </Card>
   );
 }
 
-const errorMessage = (error: unknown) =>
-  error instanceof ApiError ? error.message : 'That did not work. Try again.';
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof ApiError ? error.message : fallback;

@@ -17,10 +17,8 @@ export function useReferenceSlots(): number {
 }
 
 export class ReferenceLimitError extends Error {
-  constructor(saved: number) {
-    super(
-      `Your brand profile already has ${saved} of ${MAX_FIELD_IMAGES} reference images. Remove some on the Brand page, then try again.`,
-    );
+  constructor(readonly saved: number) {
+    super(`Reference image limit reached (${saved} of ${MAX_FIELD_IMAGES})`);
   }
 }
 

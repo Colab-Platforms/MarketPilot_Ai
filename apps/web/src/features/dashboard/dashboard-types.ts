@@ -6,12 +6,10 @@ export type PostFormat = 'Reel' | 'Image' | 'Carousel' | 'Text';
 
 export interface Kpi {
   id: 'reach' | 'interactions' | 'followers' | 'posts';
-  label: string;
   value: number;
   // Change against the previous period of the same length, as a fraction (0.12 = +12%).
   delta: number;
   trend: number[];
-  hint: string;
 }
 
 export interface ChannelShare {

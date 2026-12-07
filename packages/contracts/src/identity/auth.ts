@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { localeSchema } from '../common/locale';
 import { workspaceRoleSchema } from './roles';
 
 export const PASSWORD_MIN_LENGTH = 10;
@@ -10,6 +11,8 @@ export const registerSchema = z.object({
     .string()
     .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
     .max(128),
+  // The screen language chosen before the account existed. Left out, the account starts in English.
+  locale: localeSchema.optional(),
 });
 
 export const loginSchema = z.object({
@@ -39,6 +42,7 @@ export const authContextSchema = z.object({
     email: z.string(),
     name: z.string(),
     emailVerified: z.boolean(),
+    locale: localeSchema,
   }),
   workspace: z.object({
     id: z.string().uuid(),

@@ -24,6 +24,8 @@ model User {
   name            String
   passwordHash    String?        @map("password_hash")
   phone           String?        @unique
+  // Language of the screens (en, hi). Posts are written in the brand's own languages.
+  locale          String         @default("en")
   // Google's stable account id (`sub`). Email can change; this cannot.
   googleSub       String?        @unique @map("google_sub")
   emailVerifiedAt DateTime?      @map("email_verified_at")

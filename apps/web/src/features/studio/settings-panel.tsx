@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, ChevronDown, Search, type LucideIcon } from 'lucide-react';
 import { Switch, cn } from '@marketpilot/ui';
@@ -25,6 +26,7 @@ export function SettingsPanel({
   action,
   children,
 }: SettingsPanelProps) {
+  const t = useTranslations('create.settings');
   const titleId = useId();
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function SettingsPanel({
             onClick={onReset}
             className="-my-2 min-h-touch shrink-0 rounded-md px-2 text-body font-semibold text-accent hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Reset
+            {t('reset')}
           </button>
         ) : null}
       </div>
@@ -218,6 +220,7 @@ export function ChoiceList<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const t = useTranslations('create.settings');
   const [query, setQuery] = useState('');
   const searchable = items.length > SEARCH_FROM;
   const needle = query.trim().toLowerCase();
@@ -236,8 +239,8 @@ export function ChoiceList<T extends string>({
           />
           <input
             type="search"
-            aria-label={`Search ${label.toLowerCase()}`}
-            placeholder={`Search ${label.toLowerCase()}`}
+            aria-label={t('search', { label: label.toLowerCase() })}
+            placeholder={t('search', { label: label.toLowerCase() })}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="h-control min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-tertiary"
@@ -251,7 +254,7 @@ export function ChoiceList<T extends string>({
       >
         {shown.length === 0 ? (
           <p role="status" className="px-1 py-2 text-body text-ink-secondary">
-            Nothing matches “{query.trim()}”.
+            {t('noMatch', { query: query.trim() })}
           </p>
         ) : null}
         {shown.map((item) => {

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   onboardingStepSchema,
   type OnboardingState,
@@ -16,9 +17,10 @@ import { TypeStep } from './type-step';
 import { VoiceStep } from './voice-step';
 
 export function OnboardingLoading() {
+  const t = useTranslations('onboarding.loading');
   return (
     <div className="flex flex-col gap-4" role="status" aria-live="polite">
-      <span className="sr-only">Loading your setup</span>
+      <span className="sr-only">{t('setup')}</span>
       <Skeleton className="h-1 w-full" />
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-control w-full" />
@@ -29,13 +31,14 @@ export function OnboardingLoading() {
 }
 
 export function OnboardingError({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations('onboarding.loading');
   return (
     <div className="flex flex-col items-start gap-4">
-      <Alert tone="danger" title="We could not load your setup">
-        Check your connection and try again.
+      <Alert tone="danger" title={t('errorTitle')}>
+        {t('errorHint')}
       </Alert>
       <Button variant="secondary" onClick={onRetry}>
-        Try again
+        {t('retry')}
       </Button>
     </div>
   );

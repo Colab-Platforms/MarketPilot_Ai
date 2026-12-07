@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Logo } from '@/features/marketing/logo';
+import { LocaleSwitcher } from './locale-switcher';
 import { Hills, TourHeader, TourPanel, useTour } from './product-tour';
 
 const homeLink =
@@ -12,6 +14,7 @@ const homeLink =
 // Sign-in and sign-up frame from the approved onboarding design: tour on the left (desktop) or on
 // top (phones), the form on a sheet that slides over it.
 export function EntryShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('auth.shell');
   const tour = useTour();
   return (
     <div className="flex min-h-screen bg-canvas lg:p-4 lg:pr-0">
@@ -19,20 +22,26 @@ export function EntryShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col lg:px-12 lg:py-4">
         <header className="hidden items-center justify-between gap-4 lg:flex">
-          <Link href="/" aria-label="MarketPilot home" className={homeLink}>
+          <Link href="/" aria-label={t('homeAria')} className={homeLink}>
             <Logo />
           </Link>
-          <ThemeToggle className="size-12 rounded-full border border-line bg-surface" />
+          <div className="flex items-center gap-2">
+            <LocaleSwitcher className="border border-line bg-surface" />
+            <ThemeToggle className="size-12 rounded-full border border-line bg-surface" />
+          </div>
         </header>
 
         <div className="mk-tour-backdrop relative overflow-hidden px-5 pb-12 pt-4 lg:hidden" {...tour.pauseProps}>
           <Hills className="h-1/2" />
           <div className="relative flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
-              <Link href="/" aria-label="MarketPilot home" className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight">
+              <Link href="/" aria-label={t('homeAria')} className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight">
                 <Logo />
               </Link>
-              <ThemeToggle className="size-12 rounded-full border border-glass text-tile-white hover:bg-glass hover:text-tile-white" />
+              <div className="flex items-center gap-2">
+                <LocaleSwitcher className="border border-glass text-tile-white hover:bg-glass hover:text-tile-white" />
+                <ThemeToggle className="size-12 rounded-full border border-glass text-tile-white hover:bg-glass hover:text-tile-white" />
+              </div>
             </div>
             <TourHeader tour={tour} />
           </div>

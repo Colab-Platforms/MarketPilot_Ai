@@ -1,12 +1,21 @@
 import type { DataPoint } from '@marketpilot/ui';
 import type { DashboardData, DashboardRange, Kpi } from './dashboard-types';
+import type { Formatters } from './format';
+
+export type SampleText = (
+  key:
+    | 'u1Title' | 'u2Title' | 'u3Title' | 'u4Title'
+    | 'a1Title' | 'a1Caption' | 'a1Headline'
+    | 'a2Title' | 'a2Caption' | 'a2Headline'
+    | 'a3Title' | 'a3Caption' | 'a3Headline'
+    | 't1Caption' | 't2Caption' | 't3Caption' | 't4Caption',
+) => string;
 
 // Illustrative numbers shown until a channel is connected and organic analytics (M9) report real
 // ones. Every surface that renders them carries a "Sample" label (DESIGN.md: honest numbers).
 
 const DAYS: Record<DashboardRange, number> = { '7d': 7, '30d': 30, '90d': 90 };
 const DAY_MS = 86_400_000;
-const dayLabel = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 
 // Deterministic so server and client renders agree and the charts do not jump on refetch.
 function wave(i: number, seed: number): number {
@@ -19,25 +28,23 @@ function series(length: number, base: number, seed: number): number[] {
 
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 
-function kpi(id: Kpi['id'], label: string, hint: string, days: number, base: number, seed: number): Kpi {
+function kpi(id: Kpi['id'], days: number, base: number, seed: number): Kpi {
   const both = series(days * 2, base, seed);
   const previous = both.slice(0, days);
   const current = both.slice(days);
   const prevTotal = sum(previous);
   return {
     id,
-    label,
-    hint,
     value: sum(current),
     delta: prevTotal > 0 ? (sum(current) - prevTotal) / prevTotal : 0,
     trend: current,
   };
 }
 
-function reachSeries(days: number, today: Date): DataPoint[] {
+function reachSeries(days: number, today: Date, format: Formatters): DataPoint[] {
   const values = series(days * 2, 1800, 1).slice(days);
   return values.map((value, i) => ({
-    label: dayLabel.format(new Date(today.getTime() - (days - 1 - i) * DAY_MS)),
+    label: format.shortDate(new Date(today.getTime() - (days - 1 - i) * DAY_MS)),
     value,
   }));
 }
@@ -48,23 +55,23 @@ function inDays(today: Date, days: number, hour: number): Date {
   return date;
 }
 
-export function sampleDashboard(range: DashboardRange, today = new Date()): DashboardData {
+export function sampleDashboard(range: DashboardRange, text: SampleText, format: Formatters, today = new Date()): DashboardData {
   const days = DAYS[range];
-  const reach = kpi('reach', 'People reached', 'Unique accounts that saw your posts', days, 1800, 1);
+  const reach = kpi('reach', days, 1800, 1);
   const postsPerDay = 0.6;
 
   return {
     isSample: true,
     kpis: [
       reach,
-      kpi('interactions', 'Interactions', 'Likes, comments, shares and saves', days, 140, 2),
-      kpi('followers', 'New followers', 'Followers gained across channels', days, 18, 3),
+      kpi('interactions', days, 140, 2),
+      kpi('followers', days, 18, 3),
       {
-        ...kpi('posts', 'Posts published', 'Across Instagram and Facebook', days, postsPerDay * 10, 4),
+        ...kpi('posts', days, postsPerDay * 10, 4),
         value: Math.round(days * postsPerDay),
       },
     ],
-    reach: reachSeries(days, today),
+    reach: reachSeries(days, today, format),
     bestDays: [
       { label: 'Mon', value: 210 },
       { label: 'Tue', value: 245 },
@@ -80,17 +87,17 @@ export function sampleDashboard(range: DashboardRange, today = new Date()): Dash
       { channel: 'whatsapp', reach: Math.round(reach.value * 0.09), posts: Math.round(days * 0.05) },
     ],
     upNext: [
-      { id: 'u1', title: 'Weekend offer: 20% off first visit', channel: 'instagram', format: 'Reel', scheduledFor: inDays(today, 0, 18) },
-      { id: 'u2', title: 'Meet the team behind the counter', channel: 'facebook', format: 'Image', scheduledFor: inDays(today, 1, 11) },
-      { id: 'u3', title: '3 tips to get the most from your visit', channel: 'instagram', format: 'Carousel', scheduledFor: inDays(today, 2, 19) },
-      { id: 'u4', title: 'New arrivals this week', channel: 'whatsapp', format: 'Text', scheduledFor: inDays(today, 3, 10) },
+      { id: 'u1', title: text('u1Title'), channel: 'instagram', format: 'Reel', scheduledFor: inDays(today, 0, 18) },
+      { id: 'u2', title: text('u2Title'), channel: 'facebook', format: 'Image', scheduledFor: inDays(today, 1, 11) },
+      { id: 'u3', title: text('u3Title'), channel: 'instagram', format: 'Carousel', scheduledFor: inDays(today, 2, 19) },
+      { id: 'u4', title: text('u4Title'), channel: 'whatsapp', format: 'Text', scheduledFor: inDays(today, 3, 10) },
     ],
     approvals: [
       {
         id: 'a1',
-        title: 'Festive season is here. Book early and skip the queue this week.',
-        caption: 'Festive rush is almost here. Book your slot this week and walk straight in, no waiting. Link in bio.',
-        headline: 'Book early, skip the queue',
+        title: text('a1Title'),
+        caption: text('a1Caption'),
+        headline: text('a1Headline'),
         channel: 'instagram',
         format: 'Image',
         shape: 'portrait',
@@ -98,9 +105,9 @@ export function sampleDashboard(range: DashboardRange, today = new Date()): Dash
       },
       {
         id: 'a2',
-        title: 'Behind the scenes: how we prepare every order by hand.',
-        caption: 'Every order is checked and packed by hand. Here is a quick look at how we do it.',
-        headline: 'Behind the scenes',
+        title: text('a2Title'),
+        caption: text('a2Caption'),
+        headline: text('a2Headline'),
         channel: 'facebook',
         format: 'Image',
         shape: 'landscape',
@@ -108,9 +115,9 @@ export function sampleDashboard(range: DashboardRange, today = new Date()): Dash
       },
       {
         id: 'a3',
-        title: 'Thank you for 1,000 happy customers this year.',
-        caption: 'A thousand thank yous. Swipe to see what some of you told us this year.',
-        headline: '1,000 thank yous',
+        title: text('a3Title'),
+        caption: text('a3Caption'),
+        headline: text('a3Headline'),
         channel: 'instagram',
         format: 'Carousel',
         shape: 'square',
@@ -118,10 +125,10 @@ export function sampleDashboard(range: DashboardRange, today = new Date()): Dash
       },
     ],
     topPosts: [
-      { id: 't1', caption: 'Before and after: a customer favourite', channel: 'instagram', format: 'Reel', reach: 8420, engagementRate: 0.072 },
-      { id: 't2', caption: 'Our Sunday special is back', channel: 'instagram', format: 'Image', reach: 5310, engagementRate: 0.054 },
-      { id: 't3', caption: 'Answering your 5 most asked questions', channel: 'facebook', format: 'Carousel', reach: 3980, engagementRate: 0.041 },
-      { id: 't4', caption: 'Store timings for the holiday week', channel: 'facebook', format: 'Text', reach: 2210, engagementRate: 0.023 },
+      { id: 't1', caption: text('t1Caption'), channel: 'instagram', format: 'Reel', reach: 8420, engagementRate: 0.072 },
+      { id: 't2', caption: text('t2Caption'), channel: 'instagram', format: 'Image', reach: 5310, engagementRate: 0.054 },
+      { id: 't3', caption: text('t3Caption'), channel: 'facebook', format: 'Carousel', reach: 3980, engagementRate: 0.041 },
+      { id: 't4', caption: text('t4Caption'), channel: 'facebook', format: 'Text', reach: 2210, engagementRate: 0.023 },
     ],
   };
 }

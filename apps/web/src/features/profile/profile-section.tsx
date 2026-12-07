@@ -1,17 +1,15 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import type { ProfileSectionState } from '@marketpilot/contracts';
 import { Alert, SegmentedControl, Switch, cn } from '@marketpilot/ui';
+import { useFieldText } from '@/features/fields/field-text';
 import { FieldRow } from './field-row';
 import { useSetSectionSkipped } from './profile-api';
 
-const FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'missing', label: 'Missing' },
-] as const;
-type Filter = (typeof FILTERS)[number]['value'];
+type Filter = 'all' | 'missing';
 
 interface ProfileSectionProps {
   section: ProfileSectionState;
@@ -29,14 +27,15 @@ const isEmpty = (field: ProfileSectionState['fields'][number]) => field.value ==
 // "Use in posts": off means the section does not apply to this business, so it stops
 // counting toward the profile. Values already in it are kept.
 function UseInPosts({ section }: { section: ProfileSectionState }) {
+  const t = useTranslations('brand.section');
   const labelId = useId();
   const toggle = useSetSectionSkipped();
   return (
     <div className="flex min-h-touch items-center gap-3">
       <span id={labelId} className="flex flex-col">
-        <span className="text-body font-semibold">Use in posts</span>
+        <span className="text-body font-semibold">{t('useInPosts')}</span>
         <span className="text-caption font-medium text-ink-tertiary">
-          {section.skipped ? 'Off. Not counted in your profile.' : 'On. We use these details in posts.'}
+          {section.skipped ? t('off') : t('on')}
         </span>
       </span>
       <Switch
@@ -47,7 +46,7 @@ function UseInPosts({ section }: { section: ProfileSectionState }) {
       />
       {toggle.isError ? (
         <span role="alert" className="text-caption text-danger">
-          Could not change this. Try again.
+          {t('toggleError')}
         </span>
       ) : null}
     </div>
@@ -55,6 +54,8 @@ function UseInPosts({ section }: { section: ProfileSectionState }) {
 }
 
 export function ProfileSection({ section, position, count, canEdit, focusKey, lead }: ProfileSectionProps) {
+  const t = useTranslations('brand.section');
+  const fieldText = useFieldText();
   const [filter, setFilter] = useState<Filter>('all');
   const visible = section.fields.filter((f) => !f.hidden);
   const missing = visible.filter(isEmpty);
@@ -71,38 +72,45 @@ export function ProfileSection({ section, position, count, canEdit, focusKey, le
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-caption font-semibold text-ink-tertiary">
-              Section {position} of {count}
+              {t('position', { position, count })}
             </span>
             <h2 id={`heading-${section.id}`} className="scroll-mt-24 font-display text-display font-bold">
-              {section.title}
+              {fieldText.sectionTitle(section)}
             </h2>
-            <p className="max-w-prose text-body text-ink-secondary md:text-lead">{section.description}</p>
+            <p className="max-w-prose text-body text-ink-secondary md:text-lead">{fieldText.sectionDescription(section)}</p>
           </div>
           {canEdit && section.canSkip ? <UseInPosts section={section} /> : null}
         </div>
 
         {counted ? (
           <div className="flex min-h-touch flex-wrap items-center gap-4">
-            <span role="img" aria-label={`${section.filled} of ${section.total} filled`} className="flex flex-1 items-center gap-3">
+            <span role="img" aria-label={t('filled', { filled: section.filled, total: section.total })} className="flex flex-1 items-center gap-3">
               <span aria-hidden="true" className="flex flex-1 gap-1">
                 {Array.from({ length: section.total }, (_, i) => (
                   <span key={i} className={cn('h-1 flex-1 rounded-full', i < section.filled ? 'bg-accent' : 'bg-subtle')} />
                 ))}
               </span>
               <span aria-hidden="true" className="whitespace-nowrap text-body font-semibold tabular-nums">
-                {section.filled} of {section.total} filled
+                {t('filled', { filled: section.filled, total: section.total })}
               </span>
             </span>
             {missing.length > 0 && missing.length < visible.length ? (
-              <SegmentedControl options={FILTERS} value={filter} onChange={setFilter} label="Show" />
+              <SegmentedControl
+                options={[
+                  { value: 'all', label: t('all') },
+                  { value: 'missing', label: t('missing') },
+                ]}
+                value={filter}
+                onChange={setFilter}
+                label={t('show')}
+              />
             ) : null}
           </div>
         ) : null}
 
         {section.skipped ? (
           <p role="status" className="rounded-lg bg-highlight-subtle px-4 py-3 text-body text-highlight-text">
-            This section is off, so it does not count toward your profile and we leave it out of posts. Turn it back on
-            any time.
+            {t('skippedNote')}
           </p>
         ) : null}
       </header>
@@ -112,7 +120,7 @@ export function ProfileSection({ section, position, count, canEdit, focusKey, le
       {section.skipped ? null : rows.length === 0 && filter === 'missing' ? (
         <p role="status" className="flex items-center gap-3 px-6 py-8 text-heading text-success">
           <Check className="size-5" strokeWidth={2.4} aria-hidden="true" />
-          Nothing missing here. Every detail in this section is filled.
+          {t('nothingMissing')}
         </p>
       ) : (
         <div className="flex flex-col">
@@ -124,7 +132,7 @@ export function ProfileSection({ section, position, count, canEdit, focusKey, le
 
       {!canEdit && !section.skipped ? (
         <div className="px-5 pb-5 md:px-6">
-          <Alert tone="info">Only owners, admins and managers can change the brand profile.</Alert>
+          <Alert tone="info">{t('readOnly')}</Alert>
         </div>
       ) : null}
     </section>

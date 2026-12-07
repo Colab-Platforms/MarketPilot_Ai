@@ -1,0 +1,11 @@
+{
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "manager": "Manager",
+    "creator": "Creator",
+    "approver": "Approver",
+    "analyst": "Analyst",
+    "client": "Client"
+  }
+}

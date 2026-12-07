@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Spinner, cn } from '@marketpilot/ui';
 import { SentImages } from './copilot-attachments';
 import { AttachedImage } from './copilot-selected-image';
@@ -7,6 +8,7 @@ import { RichText } from './rich-text';
 import type { ChatTurn, ToolStep } from './use-copilot-chat';
 
 function StepLine({ step }: { step: ToolStep }) {
+  const t = useTranslations('copilot.message');
   return (
     <li className="flex items-center gap-2 text-caption text-ink-tertiary">
       {step.state === 'running' ? (
@@ -18,7 +20,7 @@ function StepLine({ step }: { step: ToolStep }) {
       )}
       <span>
         {step.label}
-        {step.state === 'running' ? '...' : step.state === 'failed' ? ' (did not work)' : ''}
+        {step.state === 'running' ? '...' : step.state === 'failed' ? ` ${t('didNotWork')}` : ''}
       </span>
     </li>
   );
@@ -31,6 +33,7 @@ interface MessageProps {
 }
 
 export function CopilotMessage({ turn, busy, onDecide }: MessageProps) {
+  const t = useTranslations('copilot.message');
   if (turn.role === 'user') {
     return (
       <div className="flex flex-col items-end gap-2">
@@ -47,7 +50,7 @@ export function CopilotMessage({ turn, busy, onDecide }: MessageProps) {
   return (
     <article className="flex flex-col gap-2 text-body text-ink">
       {turn.steps.length > 0 && (
-        <ul className="flex flex-col gap-1" aria-label="What the copilot checked">
+        <ul className="flex flex-col gap-1" aria-label={t('checked')}>
           {turn.steps.map((step) => (
             <StepLine key={step.callId} step={step} />
           ))}
@@ -56,14 +59,14 @@ export function CopilotMessage({ turn, busy, onDecide }: MessageProps) {
       {thinking && (
         <p className="flex items-center gap-2 text-caption text-ink-tertiary">
           <Spinner className="size-3" />
-          Thinking...
+          {t('thinking')}
         </p>
       )}
       {turn.content && <RichText text={turn.content} />}
       {turn.blocks.map((block, i) => (
         <BlockView key={block.type === 'approval' ? block.actionId : i} block={block} busy={busy} onDecide={onDecide} />
       ))}
-      {turn.state === 'stopped' && <p className="text-caption text-ink-tertiary">Stopped.</p>}
+      {turn.state === 'stopped' && <p className="text-caption text-ink-tertiary">{t('stopped')}</p>}
       {turn.error && (
         <p role="alert" className={cn('rounded-sm bg-danger-subtle px-3 py-2 text-caption text-ink')}>
           {turn.error}

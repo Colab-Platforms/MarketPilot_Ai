@@ -1,0 +1,151 @@
+{
+  "page": {
+    "title": "Calendar",
+    "description": "Everything you've posted and planned, day by day. Open any post to approve, move or edit it.",
+    "ready": "Ready to schedule",
+    "schedulePost": "Schedule a post",
+    "notConnected": "Instagram and Facebook are not connected yet. You can plan and approve, but nothing goes out by itself.",
+    "plannedAria": "Planned posts",
+    "previous": "Previous {unit, select, week {week} other {month}}",
+    "next": "Next {unit, select, week {week} other {month}}",
+    "today": "Today",
+    "view": "View",
+    "views": { "month": "Month", "week": "Week", "list": "List" },
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "loading": "Loading your calendar",
+    "loadError": "We could not load your calendar.",
+    "tryAgain": "Try again",
+    "noMatch": "No posts match these filters."
+  },
+  "status": {
+    "ready": "Ready to schedule",
+    "needs_approval": "Needs approval",
+    "rejected": "Not approved",
+    "scheduled": "Scheduled",
+    "publishing": "Publishing",
+    "published": "Posted",
+    "partial": "Partly posted",
+    "failed": "Failed",
+    "missed": "Missed"
+  },
+  "platform": { "instagram": "Instagram", "facebook": "Facebook" },
+  "format": { "image": "Image", "carousel": "Carousel", "reel": "Reel" },
+  "kind": { "image": "Image", "video": "Video" },
+  "untitled": "Untitled {format}",
+  "count": {
+    "posts": "{count, plural, one {# post} other {# posts}}",
+    "postsOrNone": "{count, plural, =0 {no posts} one {# post} other {# posts}}"
+  },
+  "media": {
+    "none": "Pick up to {max} images for a carousel, or one video for a reel",
+    "video": "Reel · 1 video",
+    "single": "Single image · add more for a carousel (up to {max})",
+    "carousel": "Carousel · {count} of {max} images"
+  },
+  "filters": {
+    "statusGroup": "Show posts by status",
+    "channel": "Channel",
+    "type": "Type",
+    "all": "All",
+    "clearAll": "Clear all"
+  },
+  "agenda": { "days": "Days", "open": "Open {day}", "add": "Add" },
+  "month": {
+    "daysOfMonth": "Days of the month",
+    "openDay": "Open {day}, {posts}",
+    "noTime": "No time",
+    "more": "+{count} more"
+  },
+  "day": {
+    "schedule": "Schedule for this day",
+    "nothingPast": "Nothing was planned on this day.",
+    "nothingYet": "Nothing planned yet."
+  },
+  "empty": {
+    "title": "Your calendar is empty",
+    "body": "Schedule a post you already made, or create a new one. Nothing goes out until you approve it.",
+    "schedule": "Schedule a post",
+    "create": "Create a post",
+    "ideas": "See post ideas"
+  },
+  "emptyWeek": {
+    "message": "<b>{range} has nothing planned.</b> One or two posts that week keeps you visible.",
+    "ideas": "See post ideas",
+    "dismiss": "Dismiss"
+  },
+  "tray": {
+    "title": "Ready to schedule",
+    "show": "Show",
+    "posts": "Posts",
+    "reels": "Reels",
+    "loadError": "We could not load this list.",
+    "noReels": "No reels waiting to be scheduled.",
+    "noPosts": "No posts waiting to be scheduled.",
+    "scheduleFile": "Schedule {name}"
+  },
+  "post": {
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete this post",
+    "unschedule": "Unschedule",
+    "schedule": "Schedule",
+    "edit": "Edit",
+    "reject": "Reject",
+    "sendBack": "Send back",
+    "approve": "Approve",
+    "notOnCalendar": "Not on the calendar yet",
+    "dayAtTime": "{day} at {time}",
+    "needsApproval": "It cannot go out until it is approved.",
+    "notApproved": "Not approved",
+    "missed": "Its time has passed. Pick a new time.",
+    "didNotPost": "{platform} did not post",
+    "whatChange": "What should change?",
+    "files": "Files in this post",
+    "noCaption": "No caption yet.",
+    "link": "Link: {url}",
+    "firstComment": "First comment: {text}",
+    "viewOn": "View on {platform}"
+  },
+  "composer": {
+    "editTitle": "Edit post",
+    "newTitle": "New post",
+    "checkFields": "Check the highlighted fields.",
+    "cancel": "Cancel",
+    "saveToCalendar": "Save to calendar",
+    "saveWithoutDate": "Save without a date",
+    "whatToPost": "What to post",
+    "postOn": "Post on",
+    "caption": "Caption",
+    "hashtags": "Hashtags",
+    "hashtagsHelper": "Up to {max}, separated by spaces",
+    "link": "Link",
+    "linkHelper": "Clickable on Facebook, not in an Instagram caption",
+    "firstComment": "First comment",
+    "name": "Name on the calendar",
+    "day": "Day",
+    "time": "Time (India)",
+    "suggestedTimes": "Suggested times",
+    "dayRequired": "Pick a day, or use Unschedule on the post"
+  },
+  "caption": {
+    "label": "What is this post about?",
+    "helperReady": "AI cannot see your file, so a few words help",
+    "helperNotReady": "Pick a file and a place first",
+    "writeAgain": "Write again",
+    "write": "Write with AI",
+    "suggestions": "Caption suggestions",
+    "use": "Use this"
+  },
+  "chosen": { "files": "Chosen files", "addMore": "Add more images", "change": "Change" },
+  "picker": {
+    "loadError": "We could not load your library.",
+    "empty": "Your library is empty. <link>Make something first</link>.",
+    "limit": "A carousel holds up to {max} images. Unpick one to add another.",
+    "fileType": "File type",
+    "images": "Images {count}",
+    "videos": "Videos {count}",
+    "search": "Search your files",
+    "noMatch": "No files match that search.",
+    "more": "Show more files"
+  }
+}

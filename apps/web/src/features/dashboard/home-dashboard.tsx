@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SegmentedControl } from '@marketpilot/ui';
 import { CreditsStrip } from '@/features/billing/credits-card';
 import { useAuthStore } from '@/lib/auth-store';
@@ -15,32 +16,25 @@ import { ReachCard } from './reach-card';
 import { SampleNotice } from './sample-notice';
 import { TopPostsCard } from './top-posts-card';
 import { UpNextCard } from './up-next-card';
+import { useFormatters } from './format';
 import { useDashboard } from './use-dashboard';
 import './dashboard.css';
 
-const RANGES = [
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
-  { value: '90d', label: '90 days' },
-] as const;
-
+const RANGE_VALUES = ['7d', '30d', '90d'] as const;
 const DAYS: Record<DashboardRange, number> = { '7d': 7, '30d': 30, '90d': 90 };
-const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
-
-function periodNote(range: DashboardRange, now: Date): string {
-  const days = DAYS[range];
-  const start = new Date(now);
-  start.setDate(start.getDate() - (days - 1));
-  return `Last ${days} days · ${shortDate.format(start)} – ${shortDate.format(now)}, compared with the ${days} days before`;
-}
 
 export function HomeDashboard() {
+  const t = useTranslations('dashboard');
+  const format = useFormatters();
   const [range, setRange] = useState<DashboardRange>('30d');
   // Approving here is local until the approval flow (M8) ships; the drafts are samples.
   const [approved, setApproved] = useState<ReadonlySet<string>>(new Set());
   const data = useDashboard(range);
   const firstName = useAuthStore((state) => state.context?.user.name.split(' ')[0]);
   const now = new Date();
+  const ranges = RANGE_VALUES.map((value) => ({ value, label: t(`ranges.${value}`) }));
+  const periodStart = new Date(now);
+  periodStart.setDate(periodStart.getDate() - (DAYS[range] - 1));
 
   function onApprove(id: string, yes: boolean) {
     setApproved((current) => {
@@ -70,11 +64,11 @@ export function HomeDashboard() {
         <div className="col-span-12 mt-4 flex flex-col gap-3 md:flex-row md:items-end">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h2 id="perf-title" className="font-display text-title font-bold">
-              How you&apos;re doing
+              {t('performance.title')}
             </h2>
-            <span className="text-body text-ink-tertiary">{periodNote(range, now)}</span>
+            <span className="text-body text-ink-tertiary">{t('performance.period', { days: DAYS[range], start: format.shortDate(periodStart), end: format.shortDate(now) })}</span>
           </span>
-          <SegmentedControl options={RANGES} value={range} onChange={setRange} label="Time range" />
+          <SegmentedControl options={ranges} value={range} onChange={setRange} label={t('ranges.label')} />
         </div>
 
         {data.isSample ? <SampleNotice /> : null}
