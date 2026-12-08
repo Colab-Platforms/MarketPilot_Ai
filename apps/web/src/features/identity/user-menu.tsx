@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, CreditCard, IdCard, LogOut, Moon, Settings, UserRound } from 'lucide-react';
+import { ChevronDown, CreditCard, IdCard, Languages, LogOut, Moon, Settings, UserRound } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -16,7 +16,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@marketpilot/ui';
+import { LOCALES, type Locale } from '@marketpilot/contracts';
 import { useAuthStore } from '@/lib/auth-store';
+import { useChooseLocale } from './language-setting';
 import { signOut } from '@/lib/session';
 import { toggleTheme } from '@/lib/theme';
 
@@ -37,6 +39,9 @@ export function UserMenu() {
   const queryClient = useQueryClient();
   const context = useAuthStore((state) => state.context);
   const name = context?.user.name ?? t('account');
+  const { active, choose } = useChooseLocale();
+  const other: Locale = LOCALES.find((l) => l.value !== active)?.value ?? active;
+  const otherLabel = LOCALES.find((l) => l.value === other)?.label ?? other;
 
   async function onSignOut() {
     await signOut();
@@ -80,6 +85,13 @@ export function UserMenu() {
           <DropdownMenuItem onSelect={toggleTheme}>
             <Moon {...iconProps} />
             {tTheme('switchTheme')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void choose(other)}>
+            <Languages {...iconProps} />
+            <span className="flex-1">{t('language')}</span>
+            <span lang={other} className="text-caption text-ink-secondary">
+              {otherLabel}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

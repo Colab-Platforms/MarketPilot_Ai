@@ -14,8 +14,8 @@ export function setLocaleCookie(locale: Locale): void {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
 }
 
-export function LanguageSetting() {
-  const t = useTranslations('settings.language');
+// Applies at once and rolls back if the account could not be updated.
+export function useChooseLocale() {
   const router = useRouter();
   const active = toLocale(useLocale());
   const [failed, setFailed] = useState(false);
@@ -36,6 +36,13 @@ export function LanguageSetting() {
       setFailed(true);
     }
   }
+
+  return { active, choose, failed };
+}
+
+export function LanguageSetting() {
+  const t = useTranslations('settings.language');
+  const { active, choose, failed } = useChooseLocale();
 
   return (
     <div className="flex flex-col gap-2">
