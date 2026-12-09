@@ -96,6 +96,12 @@ const envSchema = z.object({
       .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64 encoded')
       .optional(),
   ),
+  // The scheduler that publishes due, approved posts to the connected accounts. Off by default
+  // because it posts to real accounts; turn it on only where that is meant to happen.
+  PUBLISHING_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Owner-uploaded images (ADR 0006): cloudinary://<api_key>:<api_secret>@<cloud_name>.
   // Without it, image upload is turned off.
   CLOUDINARY_URL: z.preprocess(
