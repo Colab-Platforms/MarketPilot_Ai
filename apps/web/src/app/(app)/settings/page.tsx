@@ -8,12 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ meta?: string }> }) {
   const t = await getTranslations('settings');
+  const { meta } = await searchParams;
   return (
     <div className="mx-auto w-full max-w-content">
       <PageHeader title={t('title')} description={t('description')} />
-      <AccountSettings />
+      <AccountSettings metaResult={meta} />
     </div>
   );
 }

@@ -79,6 +79,23 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   // Must exactly match an "Authorized redirect URI" in Google Cloud.
   GOOGLE_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/auth/google/callback'),
+  // Facebook and Instagram connection. Off until the app id, secret, login configuration and
+  // encryption key are all set. The redirect URI must exactly match "Valid OAuth Redirect URIs"
+  // in Facebook Login for Business, and points at this API's /v1/integrations/meta/callback.
+  META_APP_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  META_APP_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  // Facebook Login for Business sends this configuration in place of a scope list.
+  META_LOGIN_CONFIG_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  META_GRAPH_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v23.0'),
+  META_OAUTH_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/integrations/meta/callback'),
+  // 32 random bytes, base64. Encrypts stored page tokens; rotating it disconnects every account.
+  META_TOKEN_ENCRYPTION_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64 encoded')
+      .optional(),
+  ),
   // Owner-uploaded images (ADR 0006): cloudinary://<api_key>:<api_secret>@<cloud_name>.
   // Without it, image upload is turned off.
   CLOUDINARY_URL: z.preprocess(

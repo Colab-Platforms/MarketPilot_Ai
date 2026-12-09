@@ -1,10 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Coins, Facebook, Instagram, MessageCircle, type LucideIcon } from 'lucide-react';
+import { Coins, MessageCircle } from 'lucide-react';
 import { Avatar, Badge, Button, Card } from '@marketpilot/ui';
 import { CREDIT_BALANCE } from '@/features/billing/credits-card';
 import { useAuthStore } from '@/lib/auth-store';
+import { ChannelsPanel } from '@/features/publishing/channels-panel';
 import { LanguageSetting } from './language-setting';
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
@@ -19,13 +20,9 @@ function Section({ id, title, description, children }: { id: string; title: stri
   );
 }
 
-const CHANNELS: { label: string; icon: LucideIcon }[] = [
-  { label: 'Instagram', icon: Instagram },
-  { label: 'Facebook', icon: Facebook },
-  { label: 'WhatsApp', icon: MessageCircle },
-];
+const MANAGE_ROLES = new Set(['owner', 'admin', 'manager']);
 
-export function AccountSettings() {
+export function AccountSettings({ metaResult }: { metaResult?: string }) {
   const t = useTranslations('settings');
   const tc = useTranslations('common');
   const context = useAuthStore((state) => state.context);
@@ -60,17 +57,14 @@ export function AccountSettings() {
       </Section>
 
       <Section id="channels" title={t('channels.title')} description={t('channels.description')}>
-        <ul className="flex flex-col">
-          {CHANNELS.map(({ label, icon: Icon }) => (
-            <li key={label} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
-              <span className="flex size-8 items-center justify-center rounded-sm bg-subtle text-ink-secondary">
-                <Icon className="size-4" strokeWidth={1.5} aria-hidden="true" />
-              </span>
-              <span className="flex-1 text-label text-ink">{label}</span>
-              <Badge>{t('channels.comingSoon')}</Badge>
-            </li>
-          ))}
-        </ul>
+        <ChannelsPanel result={metaResult} canManage={MANAGE_ROLES.has(context.role)} />
+        <div className="flex items-center gap-3 border-t border-line pt-4">
+          <span className="flex size-8 items-center justify-center rounded-sm bg-subtle text-ink-secondary">
+            <MessageCircle className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          </span>
+          <span className="flex-1 text-label text-ink">WhatsApp</span>
+          <Badge>{t('channels.comingSoon')}</Badge>
+        </div>
       </Section>
 
       <Section id="billing" title={t('billing.title')} description={t('billing.description')}>

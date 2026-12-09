@@ -42,6 +42,7 @@ model Brand {
   faqs               BrandFaq[]
   audiences          BrandAudience[]
   socialAccounts     BrandSocialAccount[]
+  connections        SocialConnection[]
   competitors        BrandCompetitor[]
   competitorRuns     CompetitorDiscovery[]
   facts              MemoryFact[]

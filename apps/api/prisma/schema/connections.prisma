@@ -1,0 +1,37 @@
+// Connected Facebook Pages and Instagram accounts (docs/CALENDAR.md section 2).
+// One row per account we can publish to. Tokens are stored encrypted and never leave the API.
+
+enum PlatformConnectionStatus {
+  connected
+  expired
+  revoked
+}
+
+model SocialConnection {
+  id                String                   @id @default(uuid(7)) @db.Uuid
+  workspaceId       String                   @map("workspace_id") @db.Uuid
+  brandId           String                   @map("brand_id") @db.Uuid
+  platform          PostPlatform
+  // Page id for Facebook, Instagram business account id for Instagram.
+  externalId        String                   @map("external_id")
+  // The Facebook Page that owns the token. Equals externalId for Facebook.
+  pageId            String                   @map("page_id")
+  name              String
+  username          String?
+  pictureUrl        String?                  @map("picture_url")
+  encryptedToken    String                   @map("encrypted_token")
+  scopes            String[]                 @default([])
+  // Null for Page tokens drawn from a long-lived user token, which do not expire.
+  expiresAt         DateTime?                @map("expires_at")
+  status            PlatformConnectionStatus @default(connected)
+  connectedByUserId String                   @map("connected_by_user_id") @db.Uuid
+  createdAt         DateTime                 @default(now()) @map("created_at")
+  updatedAt         DateTime                 @updatedAt @map("updated_at")
+
+  brand Brand @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([id, workspaceId])
+  @@unique([brandId, platform, externalId])
+  @@index([workspaceId])
+  @@map("social_connection")
+}
