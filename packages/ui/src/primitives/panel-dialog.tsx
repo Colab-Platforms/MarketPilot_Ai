@@ -10,12 +10,15 @@ interface PanelDialogProps {
   leading?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  // The wide layout is for dialogs with media beside details; hiding the title leaves it to screen readers.
+  wide?: boolean;
+  showTitle?: boolean;
   children: ReactNode;
 }
 
 // A tall modal on the native <dialog>: header and footer stay put, only the body scrolls.
 // Mounted only while open.
-export function PanelDialog({ onClose, title, description, leading, actions, footer, children }: PanelDialogProps) {
+export function PanelDialog({ onClose, title, description, leading, actions, footer, wide = false, showTitle = true, children }: PanelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -34,17 +37,18 @@ export function PanelDialog({ onClose, title, description, leading, actions, foo
       onClose={onClose}
       onClick={onClick}
       className={cn(
-        'w-full max-w-tour flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-3 open:flex',
+        wide ? 'max-w-dialog' : 'max-w-tour',
+        'w-full flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-3 open:flex',
         'backdrop:bg-ink backdrop:opacity-20',
       )}
     >
       <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
         {leading}
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="truncate text-title">
+          <h2 id={titleId} className={showTitle ? 'truncate text-title' : 'sr-only'}>
             {title}
           </h2>
-          {description ? <p className="truncate text-label text-ink-secondary">{description}</p> : null}
+          {description ? <p className={showTitle ? 'truncate text-label text-ink-secondary' : 'sr-only'}>{description}</p> : null}
         </div>
         {actions}
         <button

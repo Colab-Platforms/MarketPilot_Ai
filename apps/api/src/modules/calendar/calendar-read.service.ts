@@ -36,10 +36,11 @@ export class CalendarReadService {
         orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }],
         include: postInclude,
       });
+      const connected = await tx.socialConnection.count({ where: { brandId, status: 'connected' } });
       return {
         today: toLocal(new Date(), timeZone).day,
         timeZone,
-        publishingAvailable: false,
+        publishingAvailable: connected > 0,
         posts: rows.map((row) => toPost(row)),
       };
     });

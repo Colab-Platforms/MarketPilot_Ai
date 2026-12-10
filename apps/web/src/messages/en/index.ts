@@ -1,3 +1,4 @@
+import analytics from './analytics.json';
 import auth from './auth.json';
 import brand from './brand.json';
 import calendar from './calendar.json';
@@ -11,5 +12,5 @@ import reels from './reels.json';
 import settings from './settings.json';
 import shell from './shell.json';
 
-const messages = { auth, brand, calendar, common, copilot, create, dashboard, library, onboarding, reels, settings, shell };
+const messages = { analytics, auth, brand, calendar, common, copilot, create, dashboard, library, onboarding, reels, settings, shell };
 export default messages;

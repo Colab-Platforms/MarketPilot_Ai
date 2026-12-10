@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, Columns3, Inbox, LayoutGrid, List, ListFilter, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Columns3, Inbox, LayoutGrid, List, Plus } from 'lucide-react';
 import { upcomingOccasions, type Occasion, type Post } from '@marketpilot/contracts';
 import { Alert, Button, SegmentedControl, Skeleton, cn } from '@marketpilot/ui';
 import { PageHeader } from '@/components/page-header';
 import { useAuthStore } from '@/lib/auth-store';
-import { AgendaView } from './agenda-view';
+import { ListView } from './list-view';
+import { WeekView } from './week-view';
 import { useCalendar, usePostCommand, useReadyToSchedule } from './calendar-api';
-import { FilterPanel, NO_FILTERS, StatusChips, activeFilterCount, applyFilters, type CalendarFilters } from './calendar-filters';
+import { FilterPopover, NO_FILTERS, applyFilters, type CalendarFilters } from './calendar-filters';
 import type { ComposerSeed } from './composer-form';
 import { ComposerDialog } from './composer-dialog';
 import { addDays, addMonths, daysFrom, guessToday, mondayOf, monthGrid, useDayFormat } from './dates';
@@ -40,6 +41,8 @@ function groupBy<T>(items: T[], key: (item: T) => string | null): Map<string, T[
   return groups;
 }
 
+const postPosition = (posts: Post[], post: Post) => ({ index: posts.findIndex((candidate) => candidate.id === post.id), total: posts.length });
+
 export function CalendarPage() {
   const t = useTranslations('calendar.page');
   const { monthLabel, shortDay, weekRange } = useDayFormat();
@@ -49,7 +52,6 @@ export function CalendarPage() {
   const [anchor, setAnchor] = useState(guessToday);
   const [filters, setFilters] = useState<CalendarFilters>(NO_FILTERS);
   const [showReady, setShowReady] = useState(true);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dismissedWeek, setDismissedWeek] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
 
@@ -67,6 +69,7 @@ export function CalendarPage() {
   const postsByDay = groupBy(visible, (post) => post.day);
   const occasions = groupBy<Occasion>(upcomingOccasions(from, grid.length - 1), (occasion) => occasion.date);
   const isEmpty = posts.length === 0;
+  const neighbour = (day: string, delta: -1 | 1) => grid[grid.indexOf(day) + delta] ?? null;
 
   const step = (direction: 1 | -1) => setAnchor(view === 'week' ? addDays(anchor, 7 * direction) : addMonths(anchor, direction));
   const compose = (seed: ComposerSeed) => setPanel({ kind: 'compose', seed });
@@ -146,24 +149,9 @@ export function CalendarPage() {
               <Button variant="secondary" size="lg" onClick={() => setAnchor(today)}>
                 {t('today')}
               </Button>
-              <SegmentedControl label={t('view')} options={viewOptions} value={view} onChange={setView} className="ml-auto" />
-              <Button
-                variant="secondary"
-                size="lg"
-                aria-expanded={filtersOpen}
-                aria-controls="calendar-filters"
-                onClick={() => setFiltersOpen(!filtersOpen)}
-              >
-                <ListFilter className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {activeFilterCount(filters) > 0 ? t('filterCount', { count: activeFilterCount(filters) }) : t('filter')}
-              </Button>
+              <SegmentedControl label={t('view')} options={viewOptions} value={view} onChange={setView} className="ml-auto h-12" />
+              <FilterPopover posts={posts} filters={filters} onChange={setFilters} />
             </div>
-            {filtersOpen ? <FilterPanel posts={posts} filters={filters} onChange={setFilters} /> : null}
-            {!isEmpty ? (
-              <div className="border-t border-line px-4 py-3">
-                <StatusChips posts={posts} filters={filters} onChange={setFilters} />
-              </div>
-            ) : null}
 
             {calendar.isPending ? (
               <div role="status" className="p-4">
@@ -192,7 +180,18 @@ export function CalendarPage() {
                   isEmpty ? null : <p className="p-4 text-body text-ink-secondary">{t('noMatch')}</p>
                 ) : (
                   <div className="p-4">
-                    <AgendaView columns={view === 'week'} {...days} />
+                    {view === 'week' ? (
+                      <>
+                        <div className="hidden lg:block">
+                          <WeekView {...days} />
+                        </div>
+                        <div className="lg:hidden">
+                          <ListView {...days} />
+                        </div>
+                      </>
+                    ) : (
+                      <ListView {...days} />
+                    )}
                   </div>
                 )}
               </div>
@@ -209,6 +208,10 @@ export function CalendarPage() {
       {panel?.kind === 'day' ? (
         <DayDialog
           day={panel.day}
+          today={today}
+          previousDay={neighbour(panel.day, -1)}
+          nextDay={neighbour(panel.day, 1)}
+          onStepDay={(day) => setPanel({ kind: 'day', day })}
           posts={postsByDay.get(panel.day) ?? []}
           occasions={occasions.get(panel.day) ?? []}
           canAdd={canEdit}
@@ -222,6 +225,11 @@ export function CalendarPage() {
         <PostDialog
           key={panel.post.id}
           post={panel.post}
+          position={postPosition(visible, panel.post)}
+          onStep={(delta) => {
+            const next = visible[visible.findIndex((post) => post.id === panel.post.id) + delta];
+            if (next) setPanel({ kind: 'post', post: next });
+          }}
           canEdit={canEdit}
           canApprove={APPROVE_ROLES.has(role)}
           onEdit={() => compose({ post: panel.post })}

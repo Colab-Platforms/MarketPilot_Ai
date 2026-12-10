@@ -11,8 +11,6 @@
     "today": "आज",
     "view": "व्यू",
     "views": { "month": "महीना", "week": "सप्ताह", "list": "सूची" },
-    "filter": "फ़िल्टर",
-    "filterCount": "फ़िल्टर ({count})",
     "loading": "आपका कैलेंडर लोड हो रहा है",
     "loadError": "हम आपका कैलेंडर लोड नहीं कर पाए।",
     "tryAgain": "फिर से कोशिश करें",
@@ -44,13 +42,15 @@
     "carousel": "कैरोसेल · {max} में से {count} इमेज"
   },
   "filters": {
-    "statusGroup": "स्थिति के हिसाब से पोस्ट देखें",
+    "trigger": "फ़िल्टर",
+    "triggerCount": "फ़िल्टर ({count})",
+    "status": "स्थिति",
+    "show": "{count} पोस्ट दिखाएँ",
     "channel": "चैनल",
     "type": "प्रकार",
-    "all": "सभी",
     "clearAll": "सब हटाएँ"
   },
-  "agenda": { "days": "दिन", "open": "{day} खोलें", "add": "जोड़ें" },
+  "agenda": { "nothingPlanned": "कुछ तय नहीं", "addPost": "पोस्ट जोड़ें", "days": "दिन", "open": "{day} खोलें", "add": "जोड़ें" },
   "month": {
     "daysOfMonth": "महीने के दिन",
     "openDay": "{day} खोलें, {posts}",
@@ -58,7 +58,11 @@
     "more": "+{count} और"
   },
   "day": {
-    "schedule": "इस दिन के लिए शेड्यूल करें",
+    "previous": "पिछला दिन",
+    "next": "अगला दिन",
+    "festival": "त्योहार",
+    "pastNote": "बीते दिनों के लिए शेड्यूल नहीं हो सकता।",
+    "schedule": "पोस्ट जोड़ें",
     "nothingPast": "इस दिन कुछ भी प्लान नहीं था।",
     "nothingYet": "अभी कुछ प्लान नहीं है।"
   },
@@ -76,6 +80,7 @@
   },
   "tray": {
     "title": "शेड्यूल के लिए तैयार",
+    "hint": "किसी भी को किसी दिन पर खींचकर प्लान करें।",
     "show": "दिखाएँ",
     "posts": "पोस्ट",
     "reels": "रील",
@@ -85,6 +90,9 @@
     "scheduleFile": "{name} शेड्यूल करें"
   },
   "post": {
+    "previousPost": "पिछली पोस्ट",
+    "nextPost": "अगली पोस्ट",
+    "caption": "कैप्शन",
     "delete": "हटाएँ",
     "confirmDelete": "हाँ, यह पोस्ट हटाएँ",
     "unschedule": "शेड्यूल हटाएँ",

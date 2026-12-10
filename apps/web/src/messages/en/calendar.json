@@ -11,8 +11,6 @@
     "today": "Today",
     "view": "View",
     "views": { "month": "Month", "week": "Week", "list": "List" },
-    "filter": "Filter",
-    "filterCount": "Filter ({count})",
     "loading": "Loading your calendar",
     "loadError": "We could not load your calendar.",
     "tryAgain": "Try again",
@@ -44,13 +42,15 @@
     "carousel": "Carousel · {count} of {max} images"
   },
   "filters": {
-    "statusGroup": "Show posts by status",
+    "trigger": "Filter",
+    "triggerCount": "Filter ({count})",
+    "status": "Status",
+    "show": "Show {count, plural, one {# post} other {# posts}}",
     "channel": "Channel",
     "type": "Type",
-    "all": "All",
     "clearAll": "Clear all"
   },
-  "agenda": { "days": "Days", "open": "Open {day}", "add": "Add" },
+  "agenda": { "nothingPlanned": "nothing planned", "addPost": "Add a post", "days": "Days", "open": "Open {day}", "add": "Add" },
   "month": {
     "daysOfMonth": "Days of the month",
     "openDay": "Open {day}, {posts}",
@@ -58,7 +58,11 @@
     "more": "+{count} more"
   },
   "day": {
-    "schedule": "Schedule for this day",
+    "previous": "Previous day",
+    "next": "Next day",
+    "festival": "Festival",
+    "pastNote": "Past days cannot be scheduled.",
+    "schedule": "Add a post",
     "nothingPast": "Nothing was planned on this day.",
     "nothingYet": "Nothing planned yet."
   },
@@ -76,6 +80,7 @@
   },
   "tray": {
     "title": "Ready to schedule",
+    "hint": "Drag any one onto a day to plan it.",
     "show": "Show",
     "posts": "Posts",
     "reels": "Reels",
@@ -85,6 +90,9 @@
     "scheduleFile": "Schedule {name}"
   },
   "post": {
+    "previousPost": "Previous post",
+    "nextPost": "Next post",
+    "caption": "Caption",
     "delete": "Delete",
     "confirmDelete": "Yes, delete this post",
     "unschedule": "Unschedule",

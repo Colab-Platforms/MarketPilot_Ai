@@ -140,7 +140,7 @@ module.exports = {
       },
       // tour: the product tour panel beside sign-in and setup.
       // wide: the Home bento grid, which uses the full width of large screens.
-      maxWidth: { page: '1200px', wide: '1560px', content: '720px', form: '400px', prose: '68ch', tour: '760px' },
+      maxWidth: { page: '1200px', wide: '1560px', content: '720px', form: '400px', prose: '68ch', tour: '760px', dialog: '920px' },
       // A full-size image or video in a dialog, leaving room for its details below.
       maxHeight: { preview: '60dvh' },
       width: {

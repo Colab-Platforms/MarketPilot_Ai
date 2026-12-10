@@ -35,6 +35,7 @@ export interface DayFormat {
   shortDay: (day: string) => string;
   longDay: (day: string) => string;
   weekRange: (monday: string) => string;
+  dayRange: (from: string, to: string) => string;
   timeLabel: (time: string) => string;
   weekdayNames: string[];
 }
@@ -51,6 +52,7 @@ export function dayFormatFor(locale: Locale): DayFormat {
     return (day: string) => formatter.format(asDate(day));
   };
   const monthShort = format({ month: 'short' });
+  const dayMonth = format({ day: 'numeric', month: 'short' });
   const weekday = format({ weekday: 'short' });
   const clock = new Intl.DateTimeFormat(tag, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
   const result: DayFormat = {
@@ -62,6 +64,8 @@ export function dayFormatFor(locale: Locale): DayFormat {
       const start = monday.slice(5, 7) === sunday.slice(5, 7) ? '' : ` ${monthShort(monday)}`;
       return `${Number(monday.slice(8))}${start}–${Number(sunday.slice(8))} ${monthShort(sunday)}`;
     },
+    dayRange: (from, to) =>
+      from === to ? dayMonth(from) : `${Number(from.slice(8))}${from.slice(5, 7) === to.slice(5, 7) ? '' : ` ${monthShort(from)}`}–${dayMonth(to)}`,
     timeLabel: (time) => clock.format(new Date(`1970-01-01T${time}:00Z`)),
     // 2024-01-01 was a Monday.
     weekdayNames: daysFrom('2024-01-01', 7).map(weekday),

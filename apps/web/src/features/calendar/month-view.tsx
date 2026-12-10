@@ -56,9 +56,10 @@ function DayCell({ day, month, ...props }: DaysProps & { day: string; month: str
   return (
     <li
       {...drop.props}
+      title={day < props.today ? t('day.pastNote') : undefined}
       className={cn(
         'group relative flex h-thumb min-w-0 flex-col gap-1 overflow-hidden border-b border-r border-line p-1 md:h-chart-sm',
-        day.startsWith(month) ? 'bg-surface' : 'bg-canvas',
+        day < props.today ? 'bg-subtle' : day.startsWith(month) ? 'bg-surface' : 'bg-canvas',
         drop.over && 'bg-accent-subtle',
       )}
     >
@@ -67,7 +68,7 @@ function DayCell({ day, month, ...props }: DaysProps & { day: string; month: str
         type="button"
         onClick={() => props.onOpenDay(day)}
         aria-label={t('month.openDay', { day: longDay(day), posts: t('count.postsOrNone', { count: posts.length }) })}
-        className="absolute inset-0 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        className="absolute inset-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       />
       <span className="pointer-events-none relative flex items-center gap-1">
         <span

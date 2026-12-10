@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/page-header';
+import { getTranslations } from 'next-intl/server';
+import { AnalyticsPage } from '@/features/analytics/analytics-page';
 
-export const metadata: Metadata = { title: 'Analytics' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('shell.nav');
+  return { title: t('analytics') };
+}
 
-export default function AnalyticsPage() {
-  return <PageHeader title="Analytics" description="See what is working across your channels." />;
+export default function Page() {
+  return <AnalyticsPage />;
 }

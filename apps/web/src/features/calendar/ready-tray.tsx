@@ -52,9 +52,12 @@ export function ReadyTray({ onOpenPost, onPickAsset }: ReadyTrayProps) {
     (ready.data?.assets.filter((asset) => isReelAsset(asset) === wantReels).length ?? 0);
   return (
     <aside aria-labelledby="ready-title" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3">
-      <h2 id="ready-title" className="font-display text-title font-bold">
-        {t('title')}
-      </h2>
+      <div className="flex flex-col gap-1">
+        <h2 id="ready-title" className="font-display text-title font-bold">
+          {t('title')}
+        </h2>
+        <p className="text-caption text-ink-secondary">{t('hint')}</p>
+      </div>
       <SegmentedControl
         label={t('show')}
         options={KINDS.map((value) => ({ value, label: `${t(value)} ${count(value === 'reels')}` }))}

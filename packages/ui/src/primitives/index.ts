@@ -12,6 +12,7 @@ export * from './dropdown-menu';
 export * from './field';
 export * from './input';
 export * from './password-input';
+export * from './popover';
 export * from './pill-toggle';
 export * from './progress';
 export * from './segmented-control';

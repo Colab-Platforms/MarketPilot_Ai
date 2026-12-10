@@ -1,4 +1,5 @@
 import type en from '../en';
+import analytics from './analytics.json';
 import auth from './auth.json';
 import brand from './brand.json';
 import calendar from './calendar.json';
@@ -13,5 +14,5 @@ import settings from './settings.json';
 import shell from './shell.json';
 
 // Typed as English: a missing or extra key is a compile error.
-const messages: typeof en = { auth, brand, calendar, common, copilot, create, dashboard, library, onboarding, reels, settings, shell };
+const messages: typeof en = { analytics, auth, brand, calendar, common, copilot, create, dashboard, library, onboarding, reels, settings, shell };
 export default messages;
