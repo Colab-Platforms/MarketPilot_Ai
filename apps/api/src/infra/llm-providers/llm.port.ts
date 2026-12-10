@@ -12,6 +12,8 @@ export interface StructuredRequest {
   model: string;
   system: string;
   user: string;
+  // Public https pictures sent with the user message, for models that can see.
+  imageUrls?: string[];
   schemaName: string;
   jsonSchema: Record<string, unknown>;
   maxOutputTokens: number;

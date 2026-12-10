@@ -138,6 +138,8 @@ Until Meta is connected a `FakeConnector` runs the same path in development. In 
 
 Changes send `version`; a stale one gets 409. Retry of a failed target comes with the scheduler.
 
+A caption is written about the post, not the business: the model is sent up to three of its pictures (a video's first frame), the brief and concept a generated file was made from, and only that product from the catalogue. The brand profile sets voice and audience.
+
 ## 6. Validation
 
 One rules file in `packages/contracts`, used by the form and again before publishing: caption length, hashtag count, media type, size, aspect ratio, duration, carousel count, targets that support the format, time in the future.

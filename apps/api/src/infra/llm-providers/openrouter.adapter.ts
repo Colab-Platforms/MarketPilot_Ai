@@ -47,7 +47,7 @@ export class OpenRouterAdapter extends LlmPort {
       model: request.model,
       messages: [
         { role: 'system', content: request.system },
-        { role: 'user', content: request.user },
+        { role: 'user', content: userContent(request) },
       ],
       // No temperature: with require_parameters, any parameter an endpoint does not list
       // (newer Claude endpoints omit temperature) removes that endpoint from routing entirely.
@@ -189,6 +189,11 @@ function toWireMessage(message: ChatMessage): Record<string, unknown> {
     default:
       return { role: message.role, content: message.content };
   }
+}
+
+function userContent({ user, imageUrls }: StructuredRequest): unknown {
+  if (!imageUrls?.length) return user;
+  return [{ type: 'text', text: user }, ...imageUrls.map((url) => ({ type: 'image_url', image_url: { url } }))];
 }
 
 function parseJson(content: string): unknown {

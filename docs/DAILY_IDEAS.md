@@ -61,5 +61,4 @@ The "Post ideas for today" / "Reel ideas for today" row on Create (design: `docs
 ## Not yet
 
 - Competitors' recent posts (needs Meta, see the deferred connection note).
-- Feeding the ideas into Home's "Needs your approval" drafts (the strategist agent, M8).
 - A refresh or a week view.

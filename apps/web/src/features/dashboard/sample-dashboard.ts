@@ -4,10 +4,6 @@ import type { Formatters } from './format';
 
 export type SampleText = (
   key:
-    | 'u1Title' | 'u2Title' | 'u3Title' | 'u4Title'
-    | 'a1Title' | 'a1Caption' | 'a1Headline'
-    | 'a2Title' | 'a2Caption' | 'a2Headline'
-    | 'a3Title' | 'a3Caption' | 'a3Headline'
     | 't1Caption' | 't2Caption' | 't3Caption' | 't4Caption',
 ) => string;
 
@@ -49,12 +45,6 @@ function reachSeries(days: number, today: Date, format: Formatters): DataPoint[]
   }));
 }
 
-function inDays(today: Date, days: number, hour: number): Date {
-  const date = new Date(today.getTime() + days * DAY_MS);
-  date.setHours(hour, 0, 0, 0);
-  return date;
-}
-
 export function sampleDashboard(range: DashboardRange, text: SampleText, format: Formatters, today = new Date()): DashboardData {
   const days = DAYS[range];
   const reach = kpi('reach', days, 1800, 1);
@@ -85,44 +75,6 @@ export function sampleDashboard(range: DashboardRange, text: SampleText, format:
       { channel: 'instagram', reach: Math.round(reach.value * 0.62), posts: Math.round(days * 0.35) },
       { channel: 'facebook', reach: Math.round(reach.value * 0.29), posts: Math.round(days * 0.2) },
       { channel: 'whatsapp', reach: Math.round(reach.value * 0.09), posts: Math.round(days * 0.05) },
-    ],
-    upNext: [
-      { id: 'u1', title: text('u1Title'), channel: 'instagram', format: 'Reel', scheduledFor: inDays(today, 0, 18) },
-      { id: 'u2', title: text('u2Title'), channel: 'facebook', format: 'Image', scheduledFor: inDays(today, 1, 11) },
-      { id: 'u3', title: text('u3Title'), channel: 'instagram', format: 'Carousel', scheduledFor: inDays(today, 2, 19) },
-      { id: 'u4', title: text('u4Title'), channel: 'whatsapp', format: 'Text', scheduledFor: inDays(today, 3, 10) },
-    ],
-    approvals: [
-      {
-        id: 'a1',
-        title: text('a1Title'),
-        caption: text('a1Caption'),
-        headline: text('a1Headline'),
-        channel: 'instagram',
-        format: 'Image',
-        shape: 'portrait',
-        proposedFor: inDays(today, 2, 12),
-      },
-      {
-        id: 'a2',
-        title: text('a2Title'),
-        caption: text('a2Caption'),
-        headline: text('a2Headline'),
-        channel: 'facebook',
-        format: 'Image',
-        shape: 'landscape',
-        proposedFor: inDays(today, 4, 18),
-      },
-      {
-        id: 'a3',
-        title: text('a3Title'),
-        caption: text('a3Caption'),
-        headline: text('a3Headline'),
-        channel: 'instagram',
-        format: 'Carousel',
-        shape: 'square',
-        proposedFor: inDays(today, 5, 17),
-      },
     ],
     topPosts: [
       { id: 't1', caption: text('t1Caption'), channel: 'instagram', format: 'Reel', reach: 8420, engagementRate: 0.072 },

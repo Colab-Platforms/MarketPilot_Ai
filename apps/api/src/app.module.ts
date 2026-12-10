@@ -22,6 +22,7 @@ import { PublishingModule } from '@/modules/publishing';
 import { AnalyticsModule } from '@/modules/analytics';
 import { AgentsModule } from '@/modules/agents';
 import { BillingModule } from '@/modules/billing';
+import { PlannerModule } from '@/modules/planner';
 import { NotificationsModule } from '@/modules/notifications';
 import { AdminModule } from '@/modules/admin';
 
@@ -44,6 +45,7 @@ import { AdminModule } from '@/modules/admin';
     StudioModule,
     AssetsModule,
     CalendarModule,
+    PlannerModule,
     PublishingModule,
     AnalyticsModule,
     AgentsModule,

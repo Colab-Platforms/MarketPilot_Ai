@@ -26,21 +26,6 @@ export interface UpcomingPost {
   scheduledFor: Date;
 }
 
-export type PostShape = 'portrait' | 'square' | 'landscape';
-
-export interface PendingApproval {
-  id: string;
-  // The post's one-line idea, shown as its title.
-  title: string;
-  caption: string;
-  // The words on the image, shown on the preview.
-  headline: string;
-  channel: Channel;
-  format: PostFormat;
-  shape: PostShape;
-  proposedFor: Date;
-}
-
 export interface TopPost {
   id: string;
   caption: string;
@@ -56,7 +41,5 @@ export interface DashboardData {
   reach: DataPoint[];
   bestDays: DataPoint[];
   channels: ChannelShare[];
-  upNext: UpcomingPost[];
-  approvals: PendingApproval[];
   topPosts: TopPost[];
 }

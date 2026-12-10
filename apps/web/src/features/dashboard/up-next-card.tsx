@@ -12,7 +12,7 @@ function isToday(date: Date, now: Date): boolean {
   return date.toDateString() === now.toDateString();
 }
 
-export function UpNextCard({ posts, sample, className }: { posts: UpcomingPost[]; sample: boolean; className?: string }) {
+export function UpNextCard({ posts, connected, className }: { posts: UpcomingPost[]; connected: boolean | undefined; className?: string }) {
   const t = useTranslations('dashboard.upNext');
   const tSample = useTranslations('dashboard.sample');
   const tFormats = useTranslations('dashboard.formats');
@@ -21,20 +21,20 @@ export function UpNextCard({ posts, sample, className }: { posts: UpcomingPost[]
   return (
     <DashboardCard
       title={t('title')}
-      description={posts.length > 0 ? t('description') : t('descriptionEmpty')}
-      sample={sample}
+      description={posts.length === 0 ? t('descriptionEmpty') : connected ? t('description') : t('descriptionNoChannel')}
+      sample={false}
       action={<CardLink href="/calendar">{t('calendar')}</CardLink>}
       className={className}
     >
       {posts.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-5 text-center">
           <span className="text-body font-semibold">{t('none')}</span>
-          <span className="text-body text-ink-secondary">{t('noneHint')}</span>
+          <span className="text-body text-ink-secondary">{connected === false ? t('noneHint') : t('noneHintConnected')}</span>
           <Link
-            href="/settings#channels"
+            href={connected === false ? '/settings#channels' : '/calendar'}
             className="mt-1 inline-flex min-h-touch items-center rounded-lg border border-line-strong bg-surface px-4 text-body font-semibold hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {tSample('connect')}
+            {connected === false ? tSample('connect') : t('schedule')}
           </Link>
         </div>
       ) : (

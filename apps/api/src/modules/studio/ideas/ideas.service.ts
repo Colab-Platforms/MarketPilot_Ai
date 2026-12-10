@@ -7,6 +7,8 @@ import {
   type DailyIdea,
   type IdeaKind,
   type IdeasResponse,
+  type PostPrefill,
+  upcomingOccasions,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
@@ -25,6 +27,17 @@ const MAX_ATTEMPTS = 3;
 
 type BatchWithIdeas = BatchRow & { ideas: IdeaRow[] };
 
+// What the weekly planner needs of a post idea.
+export interface PlanIdea {
+  id: string;
+  title: string;
+  hook: string;
+  reason: string;
+  prefill: PostPrefill;
+  // Set when the idea is about a dated occasion.
+  occasionDate: string | null;
+}
+
 @Injectable()
 export class IdeasService {
   constructor(
@@ -35,7 +48,7 @@ export class IdeasService {
   ) {}
 
   // Today's ideas of one kind. A missing batch is queued now (build on visit); the client polls.
-  async today(principal: AuthPrincipal, kind: IdeaKind): Promise<IdeasResponse> {
+  async today(principal: Pick<AuthPrincipal, 'workspaceId'>, kind: IdeaKind): Promise<IdeasResponse> {
     if (!this.ai.available) return { available: false, batch: null };
     const { workspaceId } = principal;
     const day = localDay();
@@ -57,6 +70,32 @@ export class IdeasService {
       ({ batch } = await read());
     }
     return { available: true, batch: batch ? present(batch) : null };
+  }
+
+  // Today's post ideas nobody has used or dismissed yet. Call after `today` says the batch is ready.
+  async unusedPostIdeas(workspaceId: string): Promise<PlanIdea[]> {
+    const day = localDay();
+    const rows = await this.prisma.withTenant(workspaceId, async (tx) => {
+      const brandId = await this.profiles.brandIdOf(tx, workspaceId);
+      return tx.dailyIdea.findMany({
+        where: { status: 'new', batch: { brandId, day: dayAsDate(day), kind: 'post' } },
+        orderBy: { position: 'asc' },
+      });
+    });
+    const occasions = upcomingOccasions(day, 14);
+    return rows.flatMap((row) => planIdea(row, occasions) ?? []);
+  }
+
+  async postIdea(workspaceId: string, id: string): Promise<PlanIdea | null> {
+    const row = await this.prisma.withTenant(workspaceId, (tx) => tx.dailyIdea.findUnique({ where: { id } }));
+    return row ? planIdea(row, []) : null;
+  }
+
+  // The planner has started an image from this idea, so Create stops offering it as new.
+  async markDrafted(workspaceId: string, id: string, generationId: string): Promise<void> {
+    await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.dailyIdea.updateMany({ where: { id }, data: { status: 'used', usedAt: new Date(), generationId } }),
+    );
   }
 
   // Puts today's failed batches back in the queue. Ready batches are left alone so used ideas stay.
@@ -111,6 +150,20 @@ function present(batch: BatchWithIdeas): NonNullable<IdeasResponse['batch']> {
       .filter((idea) => idea.status !== 'dismissed')
       .map(presentIdea)
       .filter((idea): idea is DailyIdea => idea !== null),
+  };
+}
+
+function planIdea(row: IdeaRow, occasions: { id: string; date: string }[]): PlanIdea | null {
+  const idea = presentIdea(row);
+  if (!idea || idea.prefill.kind !== 'post') return null;
+  const signal = (row.whyNow as { signalId?: unknown } | null)?.signalId;
+  return {
+    id: idea.id,
+    title: idea.title,
+    hook: idea.hook,
+    reason: idea.whyNow.label,
+    prefill: idea.prefill,
+    occasionDate: occasions.find((o) => signal === `occasion-${o.id}`)?.date ?? null,
   };
 }
 

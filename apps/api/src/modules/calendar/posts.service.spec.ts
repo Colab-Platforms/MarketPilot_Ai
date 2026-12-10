@@ -1,3 +1,4 @@
+import { createPostSchema } from '@marketpilot/contracts';
 import type { PrismaService, TenantTx } from '@/infra/prisma';
 import type { BrandProfileService } from '@/modules/brand';
 import { PostsService, type PostActor } from './posts.service';
@@ -91,5 +92,31 @@ describe('PostsService approval', () => {
     const { service } = setup();
     await expect(service.approve(creator, 'p1', 3)).rejects.toMatchObject({ status: 403 });
     await expect(service.update(approver, 'p1', content)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('PostsService drafts', () => {
+  it('never approves a planned draft, even one made in an owner\u2019s name', async () => {
+    const create = jest.fn().mockResolvedValue({ id: 'p1' });
+    const tx = {
+      post: { findUnique: jest.fn().mockResolvedValue(null), create, findFirst: jest.fn().mockResolvedValue(row()) },
+      brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'Asia/Kolkata' }) },
+      postMedia: { deleteMany: jest.fn(), createMany: jest.fn() },
+      postTarget: { deleteMany: jest.fn(), createMany: jest.fn() },
+      postEvent: { create: jest.fn() },
+      asset: { findMany: jest.fn().mockResolvedValue([{ id: 'a1', kind: 'image' }]) },
+    } as unknown as TenantTx;
+    const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx) } as unknown as PrismaService;
+    const profiles = { brandIdOf: jest.fn().mockResolvedValue('b1') } as unknown as BrandProfileService;
+    const input = createPostSchema.parse({
+      assetIds: ['00000000-0000-4000-8000-000000000001'],
+      platforms: ['instagram'],
+      schedule: { day: '2099-01-01', time: '18:00' },
+    });
+    (tx.asset.findMany as jest.Mock).mockResolvedValue([{ id: input.assetIds[0], kind: 'image' }]);
+
+    await new PostsService(prisma, profiles).create(owner, input, 'plan:1', { source: 'planner', sourceId: 's1' });
+
+    expect(create.mock.calls[0][0].data).toMatchObject({ approval: 'pending', source: 'planner', sourceId: 's1' });
   });
 });

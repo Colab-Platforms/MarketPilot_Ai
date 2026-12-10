@@ -11,6 +11,6 @@ import { PostsService } from './posts.service';
   imports: [AiModule, BrandModule, MemoryModule],
   controllers: [CalendarController],
   providers: [CalendarReadService, CaptionService, PostsService],
-  exports: [CalendarReadService, PostsService],
+  exports: [CalendarReadService, CaptionService, PostsService],
 })
 export class CalendarModule {}

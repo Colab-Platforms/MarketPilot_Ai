@@ -12,7 +12,9 @@ import { WeekView } from './week-view';
 import { useCalendar, usePostCommand, useReadyToSchedule } from './calendar-api';
 import { FilterPopover, NO_FILTERS, applyFilters, type CalendarFilters } from './calendar-filters';
 import type { ComposerSeed } from './composer-form';
+import { PlanWeekButton } from '@/features/planner/plan-week-button';
 import { ComposerDialog } from './composer-dialog';
+import { APPROVE_ROLES, EDIT_ROLES } from './roles';
 import { addDays, addMonths, daysFrom, guessToday, mondayOf, monthGrid, useDayFormat } from './dates';
 import { DayDialog } from './day-dialog';
 import { EmptyCalendar } from './empty-calendar';
@@ -21,8 +23,6 @@ import { MonthView, type DaysProps } from './month-view';
 import { PostDialog } from './post-dialog';
 import { ReadyTray } from './ready-tray';
 
-const EDIT_ROLES = new Set(['owner', 'admin', 'manager', 'creator']);
-const APPROVE_ROLES = new Set(['owner', 'admin', 'manager', 'approver']);
 const VIEW_ICONS = {
   month: <LayoutGrid className="size-4" strokeWidth={1.5} aria-hidden="true" />,
   week: <Columns3 className="size-4" strokeWidth={1.5} aria-hidden="true" />,
@@ -78,6 +78,8 @@ export function CalendarPage() {
   const onDrop: DaysProps['onDrop'] = (day, { postId, assetId }) => {
     if (!canEdit) return;
     if (assetId) return compose({ day, assetId });
+    const waiting = ready.data?.posts.find((p) => p.id === postId);
+    if (waiting) return compose({ post: waiting, day });
     const post = posts.find((p) => p.id === postId);
     if (post?.time && post.day !== day) move.mutate({ type: 'save', post, content: null, schedule: { day, time: post.time } });
   };
@@ -114,6 +116,7 @@ export function CalendarPage() {
               {t('ready')}
               <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-subtle px-2 text-caption">{readyCount}</span>
             </Button>
+            <PlanWeekButton />
             {canEdit ? (
               <Button size="lg" onClick={() => compose({})}>
                 <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />

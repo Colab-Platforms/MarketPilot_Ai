@@ -32,6 +32,12 @@ export interface PostActor {
   role: WorkspaceRole;
 }
 
+// A post the system drafted. It always waits for a person, whoever it was drafted for.
+export interface DraftOrigin {
+  source: 'planner';
+  sourceId: string;
+}
+
 type PostChange = Prisma.PostUncheckedUpdateManyInput;
 
 const stale = () => new DomainError(ErrorCode.Conflict, 'Someone else changed this post. Reload and try again', 409);
@@ -52,7 +58,7 @@ export class PostsService {
     private readonly profiles: BrandProfileService,
   ) {}
 
-  async create(actor: PostActor, input: CreatePost, idempotencyKey: string): Promise<Post> {
+  async create(actor: PostActor, input: CreatePost, idempotencyKey: string, origin?: DraftOrigin): Promise<Post> {
     assertCanEdit(actor.role);
     const { workspaceId, userId } = actor;
     return this.prisma.withTenant(workspaceId, async (tx) => {
@@ -66,7 +72,8 @@ export class PostsService {
       const { timeZone } = await tx.brand.findUniqueOrThrow({ where: { id: brandId }, select: { timeZone: true } });
       const format = await this.formatOf(tx, brandId, input.assetIds);
       const scheduledAt = input.schedule ? futureInstant(input.schedule.day, input.schedule.time, timeZone) : null;
-      const approval = scheduledAt && canApprove(actor.role) ? approvedBy(userId, 1, new Date()) : pendingApproval;
+      const ownersChoice = !origin && scheduledAt && canApprove(actor.role);
+      const approval = ownersChoice ? approvedBy(userId, 1, new Date()) : pendingApproval;
 
       const row = await tx.post.create({
         data: {
@@ -83,6 +90,7 @@ export class PostsService {
           scheduledAt,
           timeZone,
           ...approval,
+          ...origin,
         },
       });
       await this.replaceMedia(tx, workspaceId, row.id, input.assetIds);

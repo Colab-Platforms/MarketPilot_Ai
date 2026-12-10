@@ -77,6 +77,8 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
           </div>
         </FieldGroup>
         <CaptionHelper
+          // Suggestions written for other files must not stay on offer.
+          key={values.assetIds.join()}
           assetIds={values.assetIds}
           platforms={values.platforms}
           onPick={(caption, hashtags) => set({ caption, hashtags: hashtags.map((tag) => `#${tag}`).join(' ') })}

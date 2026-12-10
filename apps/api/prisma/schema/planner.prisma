@@ -1,0 +1,76 @@
+// Weekly auto planning (docs/AUTO_PLANNER.md): daily ideas turned into drafts that wait for approval.
+
+enum PostPlanStatus {
+  queued
+  running
+  ready
+  failed
+}
+
+enum PlanItemStatus {
+  waiting
+  making
+  done
+  failed
+}
+
+// Planning every week is off until someone turns it on.
+model PlannerSetting {
+  brandId         String   @id @map("brand_id") @db.Uuid
+  workspaceId     String   @map("workspace_id") @db.Uuid
+  enabled         Boolean  @default(false)
+  // Weekly drafts are made in this person's name; their role is checked again at every run.
+  enabledByUserId String   @map("enabled_by_user_id") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  brand Brand @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@unique([brandId, workspaceId])
+  @@map("planner_setting")
+}
+
+model PostPlan {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  workspaceId     String         @map("workspace_id") @db.Uuid
+  brandId         String         @map("brand_id") @db.Uuid
+  requestedByUserId String       @map("requested_by_user_id") @db.Uuid
+  status          PostPlanStatus @default(queued)
+  // Held while a server moves the plan one step; a lapsed lease means its holder died.
+  leaseUntil      DateTime?      @map("lease_until")
+  message         String?
+  createdAt       DateTime       @default(now()) @map("created_at")
+  finishedAt      DateTime?      @map("finished_at")
+
+  brand Brand          @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  items PostPlanItem[]
+
+  // One unfinished plan per brand is enforced by a partial unique index in the migration.
+  @@unique([id, workspaceId])
+  @@index([brandId, createdAt])
+  @@index([status, leaseUntil])
+  @@index([workspaceId])
+  @@map("post_plan")
+}
+
+model PostPlanItem {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  workspaceId  String         @map("workspace_id") @db.Uuid
+  planId       String         @map("plan_id") @db.Uuid
+  position     Int
+  // The brand's local day and time the draft is proposed for.
+  day          String
+  time         String
+  ideaId       String         @map("idea_id") @db.Uuid
+  status       PlanItemStatus @default(waiting)
+  generationId String?        @map("generation_id") @db.Uuid
+  postId       String?        @map("post_id") @db.Uuid
+  message      String?
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  plan PostPlan @relation(fields: [planId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([planId, position])
+  @@index([workspaceId])
+  @@map("post_plan_item")
+}
