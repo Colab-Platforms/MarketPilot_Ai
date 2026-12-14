@@ -11,6 +11,12 @@ const config: NextConfig = {
   devIndicators: { position: 'bottom-right' },
   // Lets a verification build run beside a live dev server without sharing `.next`.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  // When web and API live on unrelated domains, serve the API from the web's own origin:
+  // its SameSite=Lax cookies are otherwise not kept by the browser.
+  async rewrites() {
+    const target = process.env.API_PROXY_TARGET;
+    return target ? [{ source: '/v1/:path*', destination: `${target}/v1/:path*` }] : [];
+  },
 };
 
 export default withNextIntl(config);
