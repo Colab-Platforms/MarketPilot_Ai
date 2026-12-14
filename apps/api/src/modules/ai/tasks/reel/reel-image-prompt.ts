@@ -20,9 +20,16 @@ export interface ReelKeyframeBrief {
   shot: ReelShot;
   setting: string;
   action: string;
+  openingState?: string;
+  previousEndingState?: string;
   people: { look: string; wardrobe: string; portraitUrl: string }[];
   product: { name: string; imageUrls: string[] } | null;
 }
+
+export const keyframePromptVersion = (brief: ReelKeyframeBrief) =>
+  brief.openingState || brief.previousEndingState
+    ? 'reel.keyframe@2'
+    : REEL_KEYFRAME_PROMPT_VERSION;
 
 const SHOTS: Record<ReelShot, string> = {
   close_up: 'Close-up: the face and hands fill most of the frame',
@@ -85,6 +92,12 @@ export function composeKeyframePrompt(brief: ReelKeyframeBrief): ComposedImageRe
     'A single vertical 9:16 frame: the opening moment of one scene in a short product video.',
     SHOTS[brief.shot],
     `Where: ${brief.setting}`,
+    ...(brief.previousEndingState
+      ? [`Carry this visible state forward from the previous scene: ${brief.previousEndingState}`]
+      : []),
+    ...(brief.openingState
+      ? [`Show this clearly in the opening frame: ${brief.openingState}`]
+      : []),
     `What is about to happen: ${brief.action} Show the moment just as it begins, with a natural pose that can flow into that movement.`,
     people.length === 0
       ? 'No people appear, except hands if the action needs them.'
@@ -100,6 +113,6 @@ export function composeKeyframePrompt(brief: ReelKeyframeBrief): ComposedImageRe
     prompt,
     references,
     aspectRatio: '9:16',
-    promptVersion: REEL_KEYFRAME_PROMPT_VERSION,
+    promptVersion: keyframePromptVersion(brief),
   };
 }

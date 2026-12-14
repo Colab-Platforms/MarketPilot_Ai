@@ -45,6 +45,7 @@ import {
   type ReelStoryboardInput,
 } from './tasks/reel/reel-storyboard.task';
 import { findReelTrends, type ReelTrendsInput, type ReelTrendsResult } from './tasks/reel/reel-trends.task';
+import { loadStoryboardDirectorGuidance } from './tasks/reel/video-director-prompt';
 import { writeDailyIdeas, type DailyIdeasResult } from './tasks/ideas/daily-ideas.task';
 import type { DailyIdeasInput } from './tasks/ideas/daily-ideas-prompt';
 import { writeCaptions, type CaptionInput, type CaptionResult } from './tasks/caption/caption.task';
@@ -84,6 +85,7 @@ export class AiService {
   private readonly tierModels: Record<ModelTier, string | undefined>;
   private readonly search: { search: string; engine: WebSearchEngine };
   private readonly imageModels: readonly string[];
+  private readonly storyboardDirectorGuidance?: string;
 
   constructor(
     private readonly llm: LlmPort,
@@ -91,6 +93,9 @@ export class AiService {
     config: ConfigService<Env, true>,
   ) {
     this.imageModels = config.get('OPENROUTER_MODEL_IMAGE', { infer: true });
+    if (config.get('REEL_STORYBOARD_DIRECTOR_ENABLED', { infer: true })) {
+      this.storyboardDirectorGuidance = loadStoryboardDirectorGuidance();
+    }
     this.extractModel = config.get('OPENROUTER_MODEL_EXTRACT', { infer: true });
     this.embeddingModel = config.get('OPENROUTER_MODEL_EMBED', { infer: true });
     const reasoning = config.get('OPENROUTER_MODEL_REASONING', { infer: true });
@@ -180,8 +185,9 @@ export class AiService {
   }
 
   writeReelStoryboard(input: ReelStoryboardInput): ReturnType<typeof writeReelStoryboard> {
-    return this.timed('reel.storyboard', () =>
-      writeReelStoryboard(this.llm, this.modelFor(REEL_TASKS['reel.storyboard']), input),
+    const guidance = this.storyboardDirectorGuidance;
+    return this.timed(guidance ? 'reel.storyboard.director' : 'reel.storyboard', () =>
+      writeReelStoryboard(this.llm, this.modelFor(REEL_TASKS['reel.storyboard']), input, guidance),
     );
   }
 

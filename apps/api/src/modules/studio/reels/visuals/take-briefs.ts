@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import type { ReelCharacter, ReelSceneSpec } from '@marketpilot/contracts';
+import type { ReelCharacter, ReelLanguage, ReelSceneSpec } from '@marketpilot/contracts';
 import {
-  REEL_CLIP_PROMPT_VERSION,
-  REEL_KEYFRAME_PROMPT_VERSION,
+  clipPromptVersion,
+  keyframePromptVersion,
   REEL_PORTRAIT_PROMPT_VERSION,
   type ReelClipBrief,
   type ReelKeyframeBrief,
@@ -25,6 +25,7 @@ export function keyframeBrief(
   cast: ReelCharacter[],
   portraitUrls: ReadonlyMap<string, string>,
   product: ProductForPictures,
+  previousEndingState?: string | null,
 ): ReelKeyframeBrief | null {
   const people: ReelKeyframeBrief['people'] = [];
   for (const id of scene.characterIds) {
@@ -38,6 +39,8 @@ export function keyframeBrief(
     shot: scene.shot,
     setting: scene.setting,
     action: scene.action,
+    ...(scene.openingState && { openingState: scene.openingState }),
+    ...(scene.continuesPrevious && previousEndingState && { previousEndingState }),
     people,
     product: scene.showsProduct ? { name: product.name, imageUrls: product.imageUrls } : null,
   };
@@ -57,17 +60,34 @@ function stable(value: unknown): unknown {
 }
 
 // A clip animates the scene's selected keyframe; a new keyframe or a new move outdates it.
-export function clipBrief(scene: ReelSceneSpec, keyframeUrl: string): ReelClipBrief {
+export function clipBrief(
+  scene: ReelSceneSpec,
+  keyframeUrl: string,
+  language: ReelLanguage,
+): ReelClipBrief {
+  const requirements = scene.shotRequirements ?? null;
+  const shotRequirements = requirements
+    ? {
+        ...requirements,
+        dialogueTiming:
+          scene.generateClipAudio && scene.voiceover ? requirements.dialogueTiming : null,
+      }
+    : null;
   return {
     keyframeUrl,
     camera: scene.camera,
     action: scene.action,
     durationSeconds: scene.durationSeconds,
+    ...(scene.endingState && { endingState: scene.endingState }),
+    ...(shotRequirements && Object.values(shotRequirements).some(Boolean)
+      ? { shotRequirements }
+      : {}),
+    ...(scene.generateClipAudio ? { audio: { dialogue: scene.voiceover, language } } : {}),
   };
 }
 
 export function clipHash(brief: ReelClipBrief): string {
-  return hashOf(REEL_CLIP_PROMPT_VERSION, brief);
+  return hashOf(clipPromptVersion(brief), brief);
 }
 
 export function portraitHash(brief: ReelPortraitBrief): string {
@@ -75,7 +95,7 @@ export function portraitHash(brief: ReelPortraitBrief): string {
 }
 
 export function keyframeHash(brief: ReelKeyframeBrief): string {
-  return hashOf(REEL_KEYFRAME_PROMPT_VERSION, brief);
+  return hashOf(keyframePromptVersion(brief), brief);
 }
 
 export function hashOf(promptVersion: string, brief: unknown): string {

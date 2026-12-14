@@ -49,10 +49,19 @@ export function assemblyInputs(row: ProjectRow, available: SoundAvailability): A
   for (const scene of scenes) {
     const clip = selectedTake(clips.get(scene.id));
     if (!clip || clip.inputsHash !== expected.get(scene.id)) {
+      const hasReviewableClip = clips
+        .get(scene.id)
+        ?.some(
+          (take) =>
+            take.status === 'succeeded' && take.url && take.inputsHash === expected.get(scene.id),
+        );
+      if (hasReviewableClip)
+        return { blockedBy: 'Review the rendered clips and choose a take for each scene' };
       return { blockedBy: 'Render an up-to-date clip for every scene first' };
     }
     spec.scenes.push({
       clipUrl: clip.url,
+      ...(scene.generateClipAudio ? { useClipAudio: true } : {}),
       durationSeconds: scene.durationSeconds,
       text: scene.onScreenText,
     });
@@ -65,7 +74,9 @@ export function assemblyInputs(row: ProjectRow, available: SoundAvailability): A
     musicMood: available.music ? ((chosen && ideaOf(chosen)?.musicMood) ?? null) : null,
     language: brief.language,
     lengthSeconds: spec.scenes.reduce((sum, s) => sum + s.durationSeconds, 0),
-    voiceovers: scenes.map((s) => (available.voice ? s.voiceover?.trim() || null : null)),
+    voiceovers: scenes.map((s) =>
+      available.voice && !s.generateClipAudio ? s.voiceover?.trim() || null : null,
+    ),
   };
   const version = [CAPTION_STYLE_VERSION, REEL_MUSIC_PROMPT_VERSION, REEL_VOICE_VERSION].join('+');
   const inputs: RenderInputs = { ...spec, sound };

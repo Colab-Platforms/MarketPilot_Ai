@@ -40,6 +40,7 @@ export const MAX_CAST = 3;
 
 export const SCENE_SETTING_MAX_CHARS = 300;
 export const SCENE_ACTION_MAX_CHARS = 400;
+export const SHOT_REQUIREMENT_MAX_CHARS = 160;
 export const SCENE_TEXT_MAX_CHARS = 80;
 export const SCENE_VOICEOVER_MAX_CHARS = 200;
 export const CHARACTER_NAME_MAX_CHARS = 40;
@@ -60,6 +61,13 @@ const nullableText = (max: number) =>
     .nullable()
     .transform((v) => (v ? v : null));
 
+const shotRequirementsSchema = z.object({
+  motion: nullableText(SHOT_REQUIREMENT_MAX_CHARS),
+  dialogueTiming: nullableText(SHOT_REQUIREMENT_MAX_CHARS),
+  continuity: nullableText(SHOT_REQUIREMENT_MAX_CHARS),
+});
+export type ShotRequirements = z.infer<typeof shotRequirementsSchema>;
+
 export const reelCharacterSchema = z.object({
   id: characterIdSchema,
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX_CHARS),
@@ -76,12 +84,17 @@ export const reelSceneSpecSchema = z.object({
   camera: reelCameraSchema,
   setting: z.string().trim().min(1).max(SCENE_SETTING_MAX_CHARS),
   action: z.string().trim().min(1).max(SCENE_ACTION_MAX_CHARS),
+  shotRequirements: shotRequirementsSchema.nullable().optional(),
+  openingState: nullableText(SHOT_REQUIREMENT_MAX_CHARS).optional(),
+  endingState: nullableText(SHOT_REQUIREMENT_MAX_CHARS).optional(),
+  continuesPrevious: z.boolean().optional(),
   characterIds: z.array(characterIdSchema).max(MAX_CAST),
   showsProduct: z.boolean(),
   // Shown on screen at assembly, in the reel's language. Null means no text on this scene.
   onScreenText: nullableText(SCENE_TEXT_MAX_CHARS),
-  // Spoken over the scene at assembly when voiceover is set up (ADR 0013).
+  // Spoken inside the generated clip or added as voiceover during assembly.
   voiceover: nullableText(SCENE_VOICEOVER_MAX_CHARS),
+  generateClipAudio: z.boolean().optional(),
 });
 export type ReelSceneSpec = z.infer<typeof reelSceneSpecSchema>;
 

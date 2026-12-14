@@ -13,21 +13,39 @@ export interface TimedVoice {
   // Position in the input list.
   line: number;
   startSeconds: number;
+  durationSeconds?: number;
 }
 
-export function timeVoiceLines(sceneSeconds: number[], lines: VoiceSlot[]): TimedVoice[] {
-  const sceneStarts = sceneSeconds.map((_, i) => sceneSeconds.slice(0, i).reduce((a, b) => a + b, 0));
+export function timeVoiceLines(
+  sceneSeconds: number[],
+  lines: VoiceSlot[],
+  keepInsideScene = false,
+): TimedVoice[] {
+  const sceneStarts = sceneSeconds.map((_, i) =>
+    sceneSeconds.slice(0, i).reduce((a, b) => a + b, 0),
+  );
   const total = sceneSeconds.reduce((a, b) => a + b, 0);
-  const order = lines.map((line, index) => ({ ...line, index })).sort((a, b) => a.sceneIndex - b.sceneIndex);
+  const order = lines
+    .map((line, index) => ({ ...line, index }))
+    .sort((a, b) => a.sceneIndex - b.sceneIndex);
   const timed: TimedVoice[] = [];
   let previousEnd = 0;
   for (const line of order) {
     const sceneStart = sceneStarts[line.sceneIndex];
     if (sceneStart === undefined) continue;
-    const start = Math.max(sceneStart + LEAD_SECONDS, timed.length > 0 ? previousEnd + GAP_SECONDS : 0);
-    if (start + MIN_AUDIBLE_SECONDS > total) continue;
-    timed.push({ line: line.index, startSeconds: start });
-    previousEnd = start + line.durationSeconds;
+    const start = Math.max(
+      sceneStart + LEAD_SECONDS,
+      timed.length > 0 ? previousEnd + GAP_SECONDS : 0,
+    );
+    const end = keepInsideScene ? sceneStart + sceneSeconds[line.sceneIndex]! : total;
+    if (start + MIN_AUDIBLE_SECONDS > end) continue;
+    const durationSeconds = keepInsideScene ? end - start : undefined;
+    timed.push({
+      line: line.index,
+      startSeconds: start,
+      ...(durationSeconds === undefined ? {} : { durationSeconds }),
+    });
+    previousEnd = start + Math.min(line.durationSeconds, durationSeconds ?? Infinity);
   }
   return timed;
 }

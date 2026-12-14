@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Clock, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { MAX_SCENES, type ReelProject } from '@marketpilot/contracts';
@@ -9,6 +10,7 @@ import { CastCard } from './cast-card';
 import { FinalReelCard } from './final-reel-card';
 import { PicturesBar } from './pictures-bar';
 import { SceneCard } from './scene-card';
+import { TransitionPreview, type TransitionClip } from './transition-preview';
 import { useAddScene } from './reel-api';
 
 function StoryboardSkeleton() {
@@ -25,7 +27,13 @@ function StoryboardSkeleton() {
 }
 
 export function StoryboardSection({ reel }: { reel: ReelProject }) {
+<<<<<<< Updated upstream
   const t = useTranslations('reels.storyboard');
+=======
+  const [transition, setTransition] = useState<readonly [TransitionClip, TransitionClip] | null>(
+    null,
+  );
+>>>>>>> Stashed changes
   const addAtEnd = useAddScene(reel.id);
   const total = reel.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const order = reel.scenes.map((s) => s.id);
@@ -38,6 +46,13 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
   // A scene's keyframe follows its people's portraits, so each of them needs one first.
   const hasPortraits = (characterIds: string[]) =>
     characterIds.every((id) => portraits.get(id)?.current);
+  const transitionClips = reel.scenes.map((scene, index): TransitionClip | null => {
+    const visual = clips.get(scene.id);
+    const take = visual?.review ?? (visual?.outdated ? null : visual?.current);
+    return take
+      ? { url: take.url, durationSeconds: scene.durationSeconds, number: index + 1 }
+      : null;
+  });
 
   if (reel.status === 'storyboarding' && reel.scenes.length === 0) return <StoryboardSkeleton />;
 
@@ -97,6 +112,7 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
                 <SceneCard
                   reelId={reel.id}
                   scene={scene}
+                  previousScene={reel.scenes[index - 1]}
                   index={index}
                   order={order}
                   cast={reel.cast}
@@ -105,6 +121,20 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
                   canDraw={canDraw && hasPortraits(scene.characterIds)}
                   canRender={editable && reel.visuals.videoAvailable}
                 />
+                {transitionClips[index - 1] && transitionClips[index] ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-1"
+                    onClick={() => {
+                      const before = transitionClips[index - 1];
+                      const after = transitionClips[index];
+                      if (before && after) setTransition([before, after]);
+                    }}
+                  >
+                    Preview cut from scene {index}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -131,6 +161,9 @@ export function StoryboardSection({ reel }: { reel: ReelProject }) {
           </Alert>
         ) : null}
       </section>
+      {transition ? (
+        <TransitionPreview clips={transition} onClose={() => setTransition(null)} />
+      ) : null}
     </div>
   );
 }

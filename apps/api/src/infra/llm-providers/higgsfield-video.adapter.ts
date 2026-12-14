@@ -103,7 +103,7 @@ function bodyFor(request: VideoRequest): Record<string, unknown> {
       prompt: request.prompt,
       duration: Math.max(request.durationSeconds, 4),
       resolution: '720p',
-      generate_audio: false,
+      generate_audio: request.generateAudio ?? false,
     };
   }
   return {

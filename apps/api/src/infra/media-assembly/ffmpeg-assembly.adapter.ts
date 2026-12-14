@@ -16,7 +16,7 @@ const FPS = 30;
 const RUN_TIMEOUT_MS = 5 * 60_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const MAX_CLIP_BYTES = 100 * 1024 * 1024;
-const MAX_STDERR_CHARS = 2_000;
+const MAX_STDERR_CHARS = 8_000;
 const AUDIO_FORMAT = 'aformat=sample_rates=44100:channel_layouts=stereo';
 // Music sits well under speech when there is a voiceover, and carries the reel when there is not.
 const MUSIC_UNDER_VOICE = 0.22;
@@ -27,6 +27,8 @@ export interface SoundLayout {
   music: boolean;
   // Start time of each voice file, in file order.
   voiceStarts: number[];
+  voiceDurations?: (number | undefined)[];
+  clipAudio?: number[];
 }
 
 const SILENT: SoundLayout = { music: false, voiceStarts: [] };
@@ -56,6 +58,7 @@ export class FfmpegAssemblyAdapter extends AssemblyPort {
       await copyFile(this.fontFile, join(dir, 'fonts', 'caption.ttf'));
       const total = spec.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
       const layout = await writeSound(dir, spec, sound);
+      layout.clipAudio = await this.findClipAudio(dir, spec);
       await this.run(dir, argsFor(spec, total, layout));
       const bytes = await readFile(join(dir, 'reel.mp4'));
       return { bytes, mediaType: 'video/mp4', durationSeconds: total, ...FRAME };
@@ -64,7 +67,33 @@ export class FfmpegAssemblyAdapter extends AssemblyPort {
     }
   }
 
-  private run(cwd: string, args: string[]): Promise<void> {
+  private async findClipAudio(dir: string, spec: AssemblySpec): Promise<number[]> {
+    const audio = await Promise.all(
+      spec.scenes.map(async (scene, index) => {
+        if (!scene.useClipAudio) return [];
+        const streams = await this.run(dir, [
+          '-hide_banner',
+          '-i',
+          `clip${index}.mp4`,
+          '-map',
+          '0:v:0',
+          '-map',
+          '0:a:0?',
+          '-c',
+          'copy',
+          '-t',
+          '0',
+          '-f',
+          'null',
+          '-',
+        ]);
+        return /Stream #0:\d+[^\r\n]*:\s*Audio:/.test(streams) ? [index] : [];
+      }),
+    );
+    return audio.flat();
+  }
+
+  private run(cwd: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
       const child = spawn(this.ffmpegPath, args, { cwd, windowsHide: true });
       let stderr = '';
@@ -78,7 +107,7 @@ export class FfmpegAssemblyAdapter extends AssemblyPort {
       });
       child.on('close', (code) => {
         clearTimeout(timer);
-        if (code === 0) resolve();
+        if (code === 0) resolve(stderr);
         else
           reject(
             new Error(
@@ -91,16 +120,26 @@ export class FfmpegAssemblyAdapter extends AssemblyPort {
 }
 
 // Writes the music and the voice lines that fit, and says where each line starts.
-async function writeSound(dir: string, spec: AssemblySpec, sound: AssemblySound): Promise<SoundLayout> {
+async function writeSound(
+  dir: string,
+  spec: AssemblySpec,
+  sound: AssemblySound,
+): Promise<SoundLayout> {
+  const useClipAudio = spec.scenes.some((scene) => scene.useClipAudio);
   const timed = timeVoiceLines(
     spec.scenes.map((s) => s.durationSeconds),
     sound.voice,
+    useClipAudio,
   );
   if (sound.music) await writeFile(join(dir, 'music.mp3'), sound.music);
   await Promise.all(
     timed.map((t, k) => writeFile(join(dir, `voice${k}.wav`), sound.voice[t.line]!.bytes)),
   );
-  return { music: sound.music !== null, voiceStarts: timed.map((t) => t.startSeconds) };
+  return {
+    music: sound.music !== null,
+    voiceStarts: timed.map((t) => t.startSeconds),
+    ...(useClipAudio ? { voiceDurations: timed.map((t) => t.durationSeconds) } : {}),
+  };
 }
 
 // Each clip is cut to its scene, scaled to fill 9:16 and normalised so they join cleanly;
@@ -126,7 +165,7 @@ export function argsFor(
     ...(sound.music ? ['-i', 'music.mp3'] : []),
     ...sound.voiceStarts.flatMap((_, k) => ['-i', `voice${k}.wav`]),
   ];
-  const audio = audioFilters(n, musicInput, firstVoiceInput, totalSeconds, sound);
+  const audio = audioFilters(spec, musicInput, firstVoiceInput, totalSeconds, sound);
   const prepared = spec.scenes.map(
     (scene, i) =>
       `[${i}:v]trim=duration=${scene.durationSeconds.toFixed(3)},setpts=PTS-STARTPTS,` +
@@ -173,18 +212,32 @@ export function argsFor(
 
 // Null when there is nothing to mix, so a silent reel keeps the plain silent track.
 function audioFilters(
-  silenceInput: number,
+  spec: AssemblySpec,
   musicInput: number,
   firstVoiceInput: number,
   totalSeconds: number,
   sound: SoundLayout,
 ): { filters: string[]; output: string } | null {
-  if (!sound.music && sound.voiceStarts.length === 0) return null;
+  if (!sound.music && sound.voiceStarts.length === 0 && !sound.clipAudio?.length) return null;
   const total = totalSeconds.toFixed(3);
-  const filters = [`[${silenceInput}:a]${AUDIO_FORMAT}[a_base]`];
+  const filters = [`[${spec.scenes.length}:a]${AUDIO_FORMAT}[a_base]`];
   const labels = ['[a_base]'];
+  let sceneStart = 0;
+  for (const [index, scene] of spec.scenes.entries()) {
+    if (sound.clipAudio?.includes(index)) {
+      const label = `[a_clip${index}]`;
+      filters.push(
+        `[${index}:a:0]aresample=44100:async=1:first_pts=0,${AUDIO_FORMAT},` +
+          `atrim=duration=${scene.durationSeconds.toFixed(3)},` +
+          `adelay=delays=${Math.round(sceneStart * 1000)}:all=1${label}`,
+      );
+      labels.push(label);
+    }
+    sceneStart += scene.durationSeconds;
+  }
   if (sound.music) {
-    const volume = sound.voiceStarts.length > 0 ? MUSIC_UNDER_VOICE : MUSIC_ALONE;
+    const volume =
+      sound.voiceStarts.length || sound.clipAudio?.length ? MUSIC_UNDER_VOICE : MUSIC_ALONE;
     const fadeStart = Math.max(0, totalSeconds - MUSIC_FADE_OUT_SECONDS).toFixed(3);
     filters.push(
       `[${musicInput}:a]atrim=0:${total},asetpts=PTS-STARTPTS,${AUDIO_FORMAT},volume=${volume},` +
@@ -194,10 +247,17 @@ function audioFilters(
   }
   sound.voiceStarts.forEach((start, k) => {
     const delayMs = Math.round(start * 1000);
-    filters.push(`[${firstVoiceInput + k}:a]${AUDIO_FORMAT},adelay=delays=${delayMs}:all=1[a_v${k}]`);
+    const duration = sound.voiceDurations?.[k];
+    const trim = duration === undefined ? '' : `atrim=duration=${duration.toFixed(3)},`;
+    filters.push(
+      `[${firstVoiceInput + k}:a]${AUDIO_FORMAT},${trim}adelay=delays=${delayMs}:all=1[a_v${k}]`,
+    );
     labels.push(`[a_v${k}]`);
   });
-  filters.push(`${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=first[aout]`);
+  const limiter = sound.clipAudio?.length ? ',alimiter=limit=0.95:level=false:latency=1' : '';
+  filters.push(
+    `${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=first${limiter}[aout]`,
+  );
   return { filters, output: '[aout]' };
 }
 

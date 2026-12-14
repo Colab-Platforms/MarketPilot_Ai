@@ -39,13 +39,18 @@ const envSchema = z.object({
   // Reel portraits and keyframes one workspace may draw in 24 hours (docs/REEL_STUDIO.md).
   STUDIO_DAILY_REEL_IMAGE_LIMIT: z.coerce.number().int().min(0).default(60),
   // Seconds of reel video one workspace may render in 24 hours. A spend guard until credits exist.
-  STUDIO_DAILY_REEL_VIDEO_SECONDS: z.coerce.number().int().min(0).default(120),
+  STUDIO_DAILY_REEL_VIDEO_SECONDS: z.coerce.number().int().min(0).default(150),
+  REEL_STORYBOARD_DIRECTOR_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Video clips (ADR 0011): "route:model" entries tried in order, each next one only if the
   // previous refuses or fails the clip.
   VIDEO_MODELS: z
     .string()
     .default(
-      'openrouter:kwaivgi/kling-v3.0-std,openrouter:alibaba/wan-3.0,higgsfield:kling-video/v3.0/std/image-to-video,higgsfield:bytedance/seedance-2.5/image-to-video',
+      'openrouter:alibaba/wan-3.0,openrouter:bytedance/seedance-2.5,openrouter:kwaivgi/kling-v3.0-std,'
+      //openrouter:x-ai/grok-imagine-video-1.5-lite,higgsfield:kling-video/v3.0/std/image-to-video,higgsfield:bytedance/seedance-2.5/image-to-video
     )
     .transform((v) =>
       v

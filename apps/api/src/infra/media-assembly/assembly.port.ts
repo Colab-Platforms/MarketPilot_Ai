@@ -1,6 +1,7 @@
 export interface AssemblyScene {
   // Public HTTPS URL of the scene's clip.
   clipUrl: string;
+  useClipAudio?: boolean;
   // The clip is cut to this; clips are always rendered at least this long.
   durationSeconds: number;
   // Burned in over the scene, in any language or script. Null means no text.

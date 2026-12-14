@@ -95,6 +95,7 @@ export type LlmFailure =
   | 'rate_limited'
   | 'timeout'
   | 'invalid_output'
+  | 'incompatible_keyframe'
   | 'cancelled'
   | 'upstream';
 

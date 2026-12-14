@@ -1,16 +1,25 @@
-import type { ReelCamera } from '@marketpilot/contracts';
+import type { ReelCamera, ReelLanguage, ShotRequirements } from '@marketpilot/contracts';
 
 export const REEL_CLIP_PROMPT_VERSION = 'reel.clip@2';
+const GUIDED_CLIP_PROMPT_VERSION = 'reel.clip@3';
 // Kling renders 3 to 15 seconds; a shorter scene is rendered at 3 and trimmed at assembly.
 export const MIN_CLIP_SECONDS = 3;
 
-// What shapes a clip, nothing else, so its hash says when a clip is outdated. On-screen text
-// and voiceover are added at assembly and are left out on purpose.
+const CLIP_LANGUAGES: Record<ReelLanguage, string> = {
+  english: 'English',
+  hindi: 'Hindi',
+  hinglish: 'Hinglish (Hindi mixed naturally with English)',
+};
+
+// On-screen text and separately mixed voiceover are added at assembly.
 export interface ReelClipBrief {
   keyframeUrl: string;
   camera: ReelCamera;
   action: string;
   durationSeconds: number;
+  endingState?: string;
+  shotRequirements?: ShotRequirements;
+  audio?: { dialogue: string | null; language: ReelLanguage };
 }
 
 const CAMERA: Record<ReelCamera, string> = {
@@ -23,15 +32,48 @@ const CAMERA: Record<ReelCamera, string> = {
 };
 
 export const clipSeconds = (brief: ReelClipBrief) =>
-  Math.max(MIN_CLIP_SECONDS, Math.ceil(brief.durationSeconds));
+  Math.max(brief.audio ? 4 : MIN_CLIP_SECONDS, Math.ceil(brief.durationSeconds));
 
-// Short and concrete: video models follow the first frame for looks, and the prompt only for motion.
+export function clipPromptVersion(brief: ReelClipBrief): string {
+  if (brief.endingState) return 'reel.clip@4';
+  return brief.shotRequirements ? GUIDED_CLIP_PROMPT_VERSION : REEL_CLIP_PROMPT_VERSION;
+}
+
+// The starting frame anchors appearance. The prompt directs the motion and any speech.
 export function composeClipPrompt(brief: ReelClipBrief): string {
+  const requirements = brief.shotRequirements;
   return [
     `${brief.action.replace(/\s+/g, ' ').trim()}`,
     CAMERA[brief.camera],
-    'Lively, natural motion that continues for the whole clip: people move, breathe and react, never a still image.',
+    requirements || brief.endingState
+      ? 'Use natural, physically plausible motion. Follow the action in order and allow the subject to pause or settle.'
+      : 'Lively, natural motion that continues for the whole clip: people move, breathe and react, never a still image.',
+    ...(requirements?.motion ? [`Motion: ${requirements.motion}`] : []),
     'Keep every person, face, outfit and the product exactly as in the first frame.',
     'The product stays one single item with its label readable. No new people, no text, no captions.',
+    ...(requirements?.continuity ? [`Keep consistent: ${requirements.continuity}`] : []),
+    ...(brief.endingState
+      ? [
+          `End the visible action in this state within ${brief.durationSeconds} seconds: ${brief.endingState}`,
+        ]
+      : []),
+    ...(brief.audio
+      ? audioDirections(brief.audio, brief.durationSeconds, requirements?.dialogueTiming)
+      : []),
   ].join(' ');
+}
+
+function audioDirections(
+  audio: NonNullable<ReelClipBrief['audio']>,
+  seconds: number,
+  dialogueTiming?: string | null,
+): string[] {
+  const deadline = `finish within the first ${seconds} seconds.`;
+  const timing = dialogueTiming
+    ? `Dialogue timing: ${dialogueTiming} Also, ${deadline}`
+    : `Start promptly and ${deadline}`;
+  const direction = audio.dialogue
+    ? `One visible actor speaks exactly ${JSON.stringify(audio.dialogue)} in ${CLIP_LANGUAGES[audio.language]}, with synchronized lips. ${timing} No extra dialogue.`
+    : 'Use scene ambience and sound effects that match the action. No speech or narration.';
+  return [direction, 'Use only natural sounds from the scene. No background music.'];
 }

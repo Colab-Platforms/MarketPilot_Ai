@@ -1,4 +1,9 @@
-import { fitDurations, normalizeIdea, normalizeStoryboard } from './storyboard-normalize';
+import {
+  fitDurations,
+  normalizeIdea,
+  normalizeStoryboard,
+  shortReelSceneDurations,
+} from './storyboard-normalize';
 import type { SceneAnswer } from './reel-output';
 
 const scene = (overrides: Partial<SceneAnswer> = {}): SceneAnswer => ({
@@ -45,6 +50,35 @@ describe('fitDurations', () => {
 });
 
 describe('normalizeStoryboard', () => {
+  it('reserves the short cut for visuals and keeps four seconds for the closing line', () => {
+    const result = normalizeStoryboard(
+      {
+        cast: [person],
+        scenes: [
+          scene(),
+          scene({ voiceover: 'This quick cut has no spoken line.' }),
+          scene(),
+          scene({ durationSeconds: 3, voiceover: 'Order today.' }),
+        ],
+      },
+      15,
+      shortReelSceneDurations(4),
+    );
+    expect(result?.scenes.map(({ durationSeconds }) => durationSeconds)).toEqual([4, 3, 4, 4]);
+    expect(result?.scenes[1]?.voiceover).toBeNull();
+    expect(result?.scenes[3]?.voiceover).toBe('Order today.');
+  });
+
+  it('rejects an unusable scene in a fixed timing plan so later scenes keep their intended slots', () => {
+    expect(
+      normalizeStoryboard(
+        { cast: [person], scenes: [scene(), scene({ action: '' }), scene(), scene()] },
+        15,
+        shortReelSceneDurations(4),
+      ),
+    ).toBeNull();
+  });
+
   it('renumbers the cast and maps scene references to the new ids', () => {
     const result = normalizeStoryboard(
       {
@@ -82,6 +116,15 @@ describe('normalizeStoryboard', () => {
 
   it('rejects an answer with fewer than two usable scenes', () => {
     expect(normalizeStoryboard({ cast: [person], scenes: [scene()] }, 15)).toBeNull();
+  });
+
+  it('rejects a 30-second storyboard when its surviving scenes cannot fill 30 seconds', () => {
+    expect(normalizeStoryboard({ cast: [person], scenes: [scene(), scene(), scene()] }, 30)).toBeNull();
+    const result = normalizeStoryboard(
+      { cast: [person], scenes: [scene(), scene(), scene(), scene(), scene()] },
+      30,
+    );
+    expect(result?.scenes.reduce((sum, item) => sum + item.durationSeconds, 0)).toBe(30);
   });
 });
 

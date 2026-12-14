@@ -102,9 +102,20 @@ export class ReelVisualService {
   select(actor: ReelActor, id: string, takeId: string): Promise<ReelProject> {
     assertCanPlan(actor);
     return this.prisma.withTenant(actor.workspaceId, async (tx) => {
+      // Serialize selections, including when there is no previously selected clip to lock.
+      await tx.$queryRaw`SELECT id FROM reel_project WHERE id = ${id}::uuid FOR UPDATE`;
       const row = await readProject(tx, id);
-      const take = row.takes.find((t) => t.id === takeId && t.status === 'succeeded');
+      const take = row.takes.find((t) => t.id === takeId && t.status === 'succeeded' && t.url);
       if (!take) throw new DomainError(ErrorCode.NotFound, 'Version not found', 404);
+      if (take.kind === 'clip') {
+        const target = clipTargets(row).find((candidate) => candidate.subject === take.subject);
+        if (!target || !('hash' in target) || !isSameDrawing(take, target))
+          throw new DomainError(
+            ErrorCode.Conflict,
+            'This take no longer matches the scene. Render a new clip.',
+            409,
+          );
+      }
       await selectTake(tx, take);
       return this.presenter.present(await readProject(tx, id));
     });
@@ -161,8 +172,8 @@ export class ReelVisualService {
       const toMake: Target[] = [];
       for (const target of targets.filter((t) => !busy.has(`${t.kind}:${t.subject}`))) {
         const reusable = target.fresh ? undefined : row.takes.find((t) => isSameDrawing(t, target));
-        if (reusable) await selectTake(tx, reusable);
-        else toMake.push(target);
+        if (!reusable) toMake.push(target);
+        else if (target.kind !== 'clip') await selectTake(tx, reusable);
       }
       await this.assertWithinLimits(tx, workspaceId, toMake);
       const queued: TakeRow[] = [];

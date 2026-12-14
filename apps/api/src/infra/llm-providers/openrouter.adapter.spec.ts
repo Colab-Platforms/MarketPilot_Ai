@@ -129,8 +129,18 @@ describe('OpenRouterAdapter.generateStructured', () => {
   });
 
   it('treats a truncated answer and an empty answer as invalid output', async () => {
-    respond = () => ({ status: 200, body: { choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }] } });
-    await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
+    respond = () => ({
+      status: 200,
+      body: {
+        model: 'resolved-model',
+        choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }],
+        usage: { prompt_tokens: 250, completion_tokens: 500 },
+      },
+    });
+    await expect(adapter().generateStructured(request)).rejects.toMatchObject({
+      reason: 'invalid_output',
+      message: expect.stringContaining('model=resolved-model, maxOutputTokens=500, promptTokens=250, completionTokens=500'),
+    });
     respond = () => ({ status: 200, body: { choices: [{ message: { content: null }, finish_reason: 'stop' }] } });
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
   });

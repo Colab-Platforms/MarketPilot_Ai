@@ -7,6 +7,8 @@ export const reelTakeSchema = z.object({
   id: z.string().uuid(),
   url: z.string().url(),
   createdAt: z.string(),
+  matchesScene: z.boolean().optional(),
+  warning: z.string().optional(),
 });
 export type ReelTake = z.infer<typeof reelTakeSchema>;
 
@@ -14,6 +16,8 @@ export const reelVisualSchema = z.object({
   // The cast id ("c1") for a portrait, the scene id for a keyframe.
   subject: z.string(),
   current: reelTakeSchema.nullable(),
+  // A newer clip matching the scene that is ready for review.
+  review: reelTakeSchema.optional(),
   // The current picture was drawn from details that have changed since.
   outdated: z.boolean(),
   // A new picture is being drawn.

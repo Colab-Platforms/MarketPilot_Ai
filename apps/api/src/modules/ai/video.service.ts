@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '@/config';
 import { LlmError, VideoRoutes, type LlmFailure, type VideoJobState } from '@/infra/llm-providers';
 import {
-  REEL_CLIP_PROMPT_VERSION,
+  clipPromptVersion,
   clipSeconds,
   composeClipPrompt,
   type ReelClipBrief,
@@ -17,6 +17,7 @@ const TRY_NEXT: ReadonlySet<LlmFailure | 'moderated'> = new Set([
   'rate_limited',
   'timeout',
   'invalid_output',
+  'incompatible_keyframe',
   'moderated',
   'auth',
   'insufficient_credits',
@@ -52,9 +53,13 @@ export class VideoService {
   }
 
   // Whether a failure on chain entry `attempt` can be retried on a later entry.
-  canMoveOn(attempt: number, failure: LlmFailure | 'moderated'): boolean {
+  canMoveOn(attempt: number, failure: LlmFailure | 'moderated', withAudio = false): boolean {
     return (
-      TRY_NEXT.has(failure) && this.chain.slice(attempt + 1).some((e) => this.routes.get(e.route))
+      TRY_NEXT.has(failure) &&
+      this.chain.some(
+        (entry, index) =>
+          index > attempt && this.supportsClip(entry, withAudio) && this.routes.get(entry.route),
+      )
     );
   }
 
@@ -67,9 +72,14 @@ export class VideoService {
   ): Promise<SubmittedClip> {
     const prompt = composeClipPrompt(brief);
     const seconds = clipSeconds(brief);
-    let lastError = new LlmError('unavailable', 'No video model is configured');
+    const withAudio = Boolean(brief.audio);
+    let lastError = new LlmError(
+      'unavailable',
+      withAudio ? 'No Seedance model is configured for clip audio' : 'No video model is configured',
+    );
     for (let attempt = startAt; attempt < this.chain.length; attempt += 1) {
       const entry = this.chain[attempt]!;
+      if (!this.supportsClip(entry, withAudio)) continue;
       const port = this.routes.get(entry.route);
       if (!port) continue;
       const started = Date.now();
@@ -80,6 +90,7 @@ export class VideoService {
           prompt,
           firstFrameUrl: brief.keyframeUrl,
           durationSeconds: seconds,
+          ...(withAudio ? { generateAudio: true } : {}),
           idempotencyKey: `${idempotencyKey}-${attempt}`,
         });
         this.logger.log(
@@ -90,7 +101,7 @@ export class VideoService {
           ...entry,
           providerJobId,
           prompt,
-          promptVersion: REEL_CLIP_PROMPT_VERSION,
+          promptVersion: clipPromptVersion(brief),
           seconds,
         };
       } catch (error) {
@@ -103,6 +114,14 @@ export class VideoService {
       }
     }
     throw lastError;
+  }
+
+  private supportsClip(entry: { route: string; model: string }, withAudio: boolean): boolean {
+    return (
+      !withAudio ||
+      (entry.route === 'openrouter' && entry.model === 'bytedance/seedance-2.5-flash') ||
+      (entry.route === 'higgsfield' && entry.model === 'bytedance/seedance-2.5/image-to-video')
+    );
   }
 
   async checkClip(route: string, providerJobId: string): Promise<VideoJobState> {

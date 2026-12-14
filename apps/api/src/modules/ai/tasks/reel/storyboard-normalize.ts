@@ -1,4 +1,9 @@
-import type { ReelCharacter, ReelIdea, ReelSceneSpec } from '@marketpilot/contracts';
+import {
+  SHOT_REQUIREMENT_MAX_CHARS,
+  type ReelCharacter,
+  type ReelIdea,
+  type ReelSceneSpec,
+} from '@marketpilot/contracts';
 import { LIMITS, type CharacterAnswer, type IdeaAnswer, type SceneAnswer } from './reel-output';
 
 export type ReelIdeaDraft = Omit<ReelIdea, 'id'>;
@@ -10,6 +15,10 @@ export interface ReelStoryboardDraft {
 
 const MIN_IDEA_SCENES = 3;
 const MAX_IDEA_SCENES = 8;
+
+export function shortReelSceneDurations(sceneCount: number): readonly number[] {
+  return sceneCount <= 3 ? [5, 5, 5] : [4, 3, 4, 4];
+}
 
 export function clip(value: string, max: number): string {
   const flat = value.replace(/\s+/g, ' ').trim();
@@ -94,16 +103,34 @@ export function normalizeScene(
   const action = clip(answer.action, LIMITS.action);
   if (!setting || !action) return null;
   const characterIds = [...new Set(answer.characterIds.flatMap((id) => ids.get(id.trim()) ?? []))];
+  const voiceover = clip(answer.voiceover, LIMITS.voiceover) || null;
+  const requirements = answer.shotRequirements;
   return {
     durationSeconds: clamp(answer.durationSeconds, LIMITS.seconds.min, LIMITS.seconds.max),
     shot: answer.shot,
     camera: answer.camera,
     setting,
     action,
+    ...(answer.openingState !== undefined && {
+      openingState: clip(answer.openingState, SHOT_REQUIREMENT_MAX_CHARS) || null,
+    }),
+    ...(answer.endingState !== undefined && {
+      endingState: clip(answer.endingState, SHOT_REQUIREMENT_MAX_CHARS) || null,
+    }),
+    ...(answer.continuesPrevious !== undefined && { continuesPrevious: answer.continuesPrevious }),
+    ...(requirements && {
+      shotRequirements: {
+        motion: clip(requirements.motion, SHOT_REQUIREMENT_MAX_CHARS) || null,
+        dialogueTiming: voiceover
+          ? clip(requirements.dialogueTiming, SHOT_REQUIREMENT_MAX_CHARS) || null
+          : null,
+        continuity: clip(requirements.continuity, SHOT_REQUIREMENT_MAX_CHARS) || null,
+      },
+    }),
     characterIds,
     showsProduct: answer.showsProduct,
     onScreenText: clip(answer.onScreenText, LIMITS.onScreenText) || null,
-    voiceover: clip(answer.voiceover, LIMITS.voiceover) || null,
+    voiceover,
   };
 }
 
@@ -111,6 +138,7 @@ export function normalizeScene(
 export function normalizeStoryboard(
   answer: { cast: CharacterAnswer[]; scenes: SceneAnswer[] },
   lengthSeconds: number,
+  plannedDurations?: readonly number[],
 ): ReelStoryboardDraft | null {
   const { cast, ids } = normalizeCast(answer.cast);
   const scenes = answer.scenes
@@ -118,10 +146,35 @@ export function normalizeStoryboard(
     .filter((s): s is ReelSceneSpec => s !== null)
     .slice(0, LIMITS.scenes.max);
   if (scenes.length < LIMITS.scenes.min) return null;
+  if (plannedDurations) {
+    if (
+      answer.scenes.length !== plannedDurations.length ||
+      scenes.length !== plannedDurations.length ||
+      plannedDurations.reduce((sum, seconds) => sum + seconds, 0) !== lengthSeconds
+    )
+      return null;
+
+    return {
+      cast,
+      scenes: scenes.map((scene, index) => {
+        const durationSeconds = plannedDurations[index]!;
+        return {
+          ...scene,
+          durationSeconds,
+          voiceover: durationSeconds === 3 ? null : scene.voiceover,
+          ...(durationSeconds === 3 &&
+            scene.shotRequirements && {
+              shotRequirements: { ...scene.shotRequirements, dialogueTiming: null },
+            }),
+        };
+      }),
+    };
+  }
   const durations = fitDurations(
     scenes.map((s) => s.durationSeconds),
     lengthSeconds,
   );
+  if (durations.reduce((sum, seconds) => sum + seconds, 0) !== lengthSeconds) return null;
   return {
     cast,
     scenes: scenes.map((s, i) => ({ ...s, durationSeconds: durations[i] ?? s.durationSeconds })),

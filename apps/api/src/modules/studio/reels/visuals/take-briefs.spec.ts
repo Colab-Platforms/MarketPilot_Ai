@@ -1,5 +1,14 @@
 import type { ReelCharacter, ReelSceneSpec } from '@marketpilot/contracts';
-import { keyframeBrief, keyframeHash, portraitBrief, portraitHash } from './take-briefs';
+import {
+  clipBrief,
+  clipHash,
+  keyframeBrief,
+  keyframeHash,
+  portraitBrief,
+  portraitHash,
+} from './take-briefs';
+import { composeKeyframePrompt } from '../../../ai/tasks/reel/reel-image-prompt';
+import { composeClipPrompt } from '../../../ai/tasks/reel/reel-clip-prompt';
 
 const asha: ReelCharacter = {
   id: 'c1',
@@ -25,7 +34,64 @@ const portraits = new Map([['c1', 'https://img.example/c1.png']]);
 const hashFor = (s: ReelSceneSpec, cast = [asha], urls = portraits) =>
   keyframeHash(keyframeBrief(s, cast, urls, product)!);
 
+describe('clip hash', () => {
+  it('scopes shot requirement changes to the clip and leaves a legacy clip brief unchanged', () => {
+    const frame = 'https://img.example/keyframe.jpg';
+    const requirements = {
+      motion: 'Shake gently twice, then pause.',
+      dialogueTiming: null,
+      continuity: null,
+    };
+    const empty = { motion: null, dialogueTiming: null, continuity: null };
+    const base = clipHash(clipBrief(scene, frame, 'english'));
+    expect(clipHash(clipBrief({ ...scene, shotRequirements: empty }, frame, 'english'))).toBe(base);
+    expect(
+      clipHash(clipBrief({ ...scene, shotRequirements: requirements }, frame, 'english')),
+    ).not.toBe(base);
+    expect(hashFor({ ...scene, shotRequirements: requirements })).toBe(hashFor(scene));
+  });
+  it('keeps existing silent takes current and invalidates native audio when dialogue changes', () => {
+    const keyframe = 'https://img.example/keyframe.jpg';
+    const withDialogue = { ...scene, voiceover: 'Fresh barfi today.' };
+    const withNativeAudio = { ...withDialogue, generateClipAudio: true };
+    const hash = (spec: ReelSceneSpec) => clipHash(clipBrief(spec, keyframe, 'hinglish'));
+    expect(hash(withDialogue)).toBe(hash(scene));
+    expect(hash(withNativeAudio)).not.toBe(hash(withDialogue));
+    expect(hash({ ...withNativeAudio, voiceover: 'Try our barfi.' })).not.toBe(
+      hash(withNativeAudio),
+    );
+  });
+});
+
 describe('keyframe hash', () => {
+  it('carries the previous ending into connected opening frames and leaves independent frames stable', () => {
+    const before = 'A glass with chocolate shake over ice.';
+    const after = 'A glass with pink strawberry shake.';
+    const makeBrief = (spec: ReelSceneSpec, ending: string) =>
+      keyframeBrief(spec, [asha], portraits, product, ending)!;
+    const connected = {
+      ...scene,
+      openingState: 'The glass is held at chest height.',
+      continuesPrevious: true,
+    };
+    const brief = makeBrief(connected, before);
+    const prompt = composeKeyframePrompt(brief);
+    expect(prompt.prompt).toContain(before);
+    expect(prompt.prompt).toContain(connected.openingState);
+    expect(keyframeHash(brief)).not.toBe(keyframeHash(makeBrief(connected, after)));
+    expect(keyframeHash(makeBrief(scene, before))).toBe(keyframeHash(makeBrief(scene, after)));
+  });
+
+  it('sends an ending only to the video prompt and leaves the opening keyframe current', () => {
+    const endingState = 'The lid is off and the chocolate shake is visible.';
+    const adjusted = { ...scene, endingState };
+    expect(hashFor(adjusted)).toBe(hashFor(scene));
+    const frame = 'https://example.test/frame.png';
+    const brief = clipBrief(adjusted, frame, 'english');
+    expect(composeClipPrompt(brief)).toContain(endingState);
+    expect(clipHash(brief)).not.toBe(clipHash(clipBrief(scene, frame, 'english')));
+  });
+
   it('ignores what the picture does not show: text, voiceover, length, camera move', () => {
     const base = hashFor(scene);
     expect(

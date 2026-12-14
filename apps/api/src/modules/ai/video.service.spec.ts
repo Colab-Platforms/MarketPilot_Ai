@@ -73,6 +73,65 @@ describe('VideoService', () => {
     });
   });
 
+  it('routes native audio to Seedance with the scene dialogue and skips silent fallbacks', async () => {
+    const first = new FakeRoute('openrouter', 'ok');
+    const seedance = new FakeRoute('higgsfield', 'ok');
+    const service = new VideoService(new VideoRoutes([first, seedance]), {
+      get: () => [
+        chain[0],
+        { route: 'higgsfield', model: 'bytedance/seedance-2.5/image-to-video' },
+        chain[1],
+      ],
+    } as unknown as ConfigService<Env, true>);
+    const audio = { dialogue: 'Try our fresh barfi.', language: 'hinglish' as const };
+
+    await expect(service.submitClip({ ...brief, audio }, 0, 'take-1')).resolves.toMatchObject({
+      attempt: 1,
+      seconds: 4,
+    });
+    expect(first.submitted).toHaveLength(0);
+    expect(seedance.submitted[0]).toMatchObject({ generateAudio: true, durationSeconds: 4 });
+    expect(seedance.submitted[0]!.prompt).toContain('"Try our fresh barfi." in Hinglish');
+    expect(service.canMoveOn(1, 'upstream', true)).toBe(false);
+  });
+
+  it('sends shot requirements to the configured OpenRouter audio model and retains Higgsfield as a fallback', async () => {
+    const openrouter = new FakeRoute('openrouter', 'ok');
+    const higgsfield = new FakeRoute('higgsfield', 'ok');
+    const service = new VideoService(new VideoRoutes([openrouter, higgsfield]), {
+      get: () => [
+        { route: 'openrouter', model: 'x-ai/grok-imagine-video-1.5-lite' },
+        { route: 'openrouter', model: 'alibaba/wan-3.0' },
+        { route: 'higgsfield', model: 'bytedance/seedance-2.5/image-to-video' },
+      ],
+    } as unknown as ConfigService<Env, true>);
+    const speaking = {
+      ...brief,
+      audio: { dialogue: 'Order today.', language: 'english' as const },
+      shotRequirements: {
+        motion: 'Move once, then hold.',
+        dialogueTiming: 'Speak after lowering the bottle.',
+        continuity: 'Keep the blue label facing camera.',
+      },
+    };
+
+    await expect(service.submitClip(speaking, 0, 'take-1')).resolves.toMatchObject({
+      route: 'openrouter',
+      model: 'x-ai/grok-imagine-video-1.5-lite',
+      seconds: 4,
+    });
+    expect(openrouter.submitted[0]).toMatchObject({ generateAudio: true });
+    expect(openrouter.submitted[0]!.prompt).toContain('Speak after lowering the bottle.');
+    expect(openrouter.submitted[0]!.prompt).toContain('Keep the blue label facing camera.');
+    expect(openrouter.submitted[0]!.prompt).not.toContain('Start promptly');
+    expect(service.canMoveOn(0, 'incompatible_keyframe', true)).toBe(true);
+    await expect(service.submitClip(speaking, 1, 'take-1')).resolves.toMatchObject({
+      attempt: 2,
+      route: 'higgsfield',
+    });
+    expect(openrouter.submitted).toHaveLength(1);
+  });
+
   it('skips routes that are not set up and says when nothing is left to try', async () => {
     const service = new VideoService(new VideoRoutes([new FakeRoute('openrouter', 'ok')]), config);
     expect(service.canMoveOn(0, 'moderated')).toBe(false);

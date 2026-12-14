@@ -11,10 +11,12 @@ import {
   SCENE_SETTING_MAX_CHARS,
   SCENE_TEXT_MAX_CHARS,
   SCENE_VOICEOVER_MAX_CHARS,
+  SHOT_REQUIREMENT_MAX_CHARS,
   type ReelCamera,
   type ReelCharacter,
   type ReelScene,
   type ReelShot,
+  type ShotRequirements,
   type UpdateReelScene,
 } from '@marketpilot/contracts';
 import {
@@ -34,8 +36,23 @@ const SECONDS = Array.from(
   (_, i) => SCENE_MIN_SECONDS + i,
 );
 
+const SHOT_FIELDS = [
+  { key: 'motion', label: 'Motion and pace', placeholder: 'Lift slowly, then hold steady.' },
+  {
+    key: 'dialogueTiming',
+    label: 'When to speak',
+    placeholder: 'Speak after lowering the bottle.',
+  },
+  {
+    key: 'continuity',
+    label: 'What stays consistent',
+    placeholder: 'Keep the label facing the camera.',
+  },
+] as const;
+
 interface SceneFormProps {
   scene: ReelScene;
+  previousScene?: ReelScene;
   cast: ReelCharacter[];
   saving: boolean;
   error: string | null;
@@ -43,19 +60,38 @@ interface SceneFormProps {
   onCancel: () => void;
 }
 
+<<<<<<< Updated upstream
 export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: SceneFormProps) {
   const t = useTranslations('reels.sceneForm');
   const tr = useTranslations('reels');
+=======
+export function SceneForm({
+  scene,
+  previousScene,
+  cast,
+  saving,
+  error,
+  onSave,
+  onCancel,
+}: SceneFormProps) {
+>>>>>>> Stashed changes
   const productLabelId = useId();
   const [durationSeconds, setDuration] = useState(scene.durationSeconds);
   const [shot, setShot] = useState<ReelShot>(scene.shot);
   const [camera, setCamera] = useState<ReelCamera>(scene.camera);
   const [setting, setSetting] = useState(scene.setting);
   const [action, setAction] = useState(scene.action);
+  const [openingState, setOpeningState] = useState(scene.openingState ?? '');
+  const [endingState, setEndingState] = useState(scene.endingState ?? '');
+  const [continuesPrevious, setContinuesPrevious] = useState(scene.continuesPrevious ?? false);
+  const [shotRequirements, setShotRequirements] = useState<ShotRequirements>(
+    scene.shotRequirements ?? { motion: null, dialogueTiming: null, continuity: null },
+  );
   const [characterIds, setCharacterIds] = useState(scene.characterIds);
   const [showsProduct, setShowsProduct] = useState(scene.showsProduct);
   const [onScreenText, setOnScreenText] = useState(scene.onScreenText ?? '');
   const [voiceover, setVoiceover] = useState(scene.voiceover ?? '');
+  const [generateClipAudio, setGenerateClipAudio] = useState(scene.generateClipAudio ?? false);
 
   const settingProblem = setting.trim() ? undefined : t('whereMissing');
   const actionProblem = action.trim() ? undefined : t('whatMissing');
@@ -67,16 +103,34 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
   function submit(event: FormEvent) {
     event.preventDefault();
     if (settingProblem || actionProblem) return;
+    const requirements = {
+      motion: shotRequirements.motion?.trim() || null,
+      dialogueTiming: shotRequirements.dialogueTiming?.trim() || null,
+      continuity: shotRequirements.continuity?.trim() || null,
+    };
     onSave({
       durationSeconds,
       shot,
       camera,
       setting: setting.trim(),
       action: action.trim(),
+      ...(openingState.trim() || scene.openingState
+        ? { openingState: openingState.trim() || null }
+        : {}),
+      ...(endingState.trim() || scene.endingState
+        ? { endingState: endingState.trim() || null }
+        : {}),
+      ...(continuesPrevious !== (scene.continuesPrevious ?? false) && { continuesPrevious }),
+      ...(Object.values(requirements).some(Boolean)
+        ? { shotRequirements: requirements }
+        : scene.shotRequirements
+          ? { shotRequirements: null }
+          : {}),
       characterIds,
       showsProduct,
       onScreenText: onScreenText.trim() || null,
       voiceover: voiceover.trim() || null,
+      generateClipAudio,
     });
   }
 
@@ -141,6 +195,55 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
         />
       </Field>
 
+      <FieldGroup legend="Shot requirements">
+        {previousScene ? (
+          <label className="flex items-center gap-2 text-body text-ink">
+            <Checkbox
+              checked={continuesPrevious}
+              onChange={(event) => setContinuesPrevious(event.target.checked)}
+            />
+            Carry over the previous scene’s ending
+          </label>
+        ) : null}
+        {previousScene && continuesPrevious ? (
+          <p className="text-caption text-ink-secondary">
+            {previousScene.endingState ??
+              'Add an ending state to the previous scene to carry it over.'}
+          </p>
+        ) : null}
+        <Field
+          label="Opening state"
+          optional
+          helper="What must already be visible in the keyframe."
+        >
+          <Input
+            value={openingState}
+            maxLength={SHOT_REQUIREMENT_MAX_CHARS}
+            onChange={(event) => setOpeningState(event.target.value)}
+          />
+        </Field>
+        <Field label="Ending state" optional helper="What should be visible when this clip ends.">
+          <Input
+            value={endingState}
+            maxLength={SHOT_REQUIREMENT_MAX_CHARS}
+            onChange={(event) => setEndingState(event.target.value)}
+          />
+        </Field>
+        {SHOT_FIELDS.map(({ key, label, placeholder }) => (
+          <Field key={key} label={label} optional>
+            <Input
+              value={shotRequirements[key] ?? ''}
+              maxLength={SHOT_REQUIREMENT_MAX_CHARS}
+              placeholder={placeholder}
+              onChange={(event) => {
+                const value = event.target.value;
+                setShotRequirements((current) => ({ ...current, [key]: value }));
+              }}
+            />
+          </Field>
+        ))}
+      </FieldGroup>
+
       {cast.length > 0 ? (
         <FieldGroup legend={t('who')}>
           <div className="flex flex-wrap gap-4">
@@ -176,7 +279,27 @@ export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: Scen
         />
       </Field>
 
+<<<<<<< Updated upstream
       <Field label={t('voiceover')} optional helper={t('voiceoverHelper')}>
+=======
+      <label className="flex items-center gap-2 text-body text-ink">
+        <Checkbox
+          checked={generateClipAudio}
+          onChange={(event) => setGenerateClipAudio(event.target.checked)}
+        />
+        Generate sound with the clip
+      </label>
+
+      <Field
+        label={generateClipAudio ? 'Actor dialogue' : 'Voiceover'}
+        optional
+        helper={
+          generateClipAudio
+            ? 'One short line for the visible actor. Leave blank for scene sounds only.'
+            : 'Spoken over the clip in the finished reel.'
+        }
+      >
+>>>>>>> Stashed changes
         <Textarea
           value={voiceover}
           maxLength={SCENE_VOICEOVER_MAX_CHARS}

@@ -42,6 +42,22 @@ describe('argsFor', () => {
 describe('argsFor with sound', () => {
   const filterOf = (a: string[]) => a[a.indexOf('-filter_complex') + 1]!;
 
+  it('keeps native audio inside the scene and handles an opted-in clip without an audio stream', () => {
+    const sceneSpec = { scenes: spec.scenes.map((scene) => ({ ...scene, useClipAudio: true })) };
+    const filter = filterOf(
+      argsFor(sceneSpec, 5.5, {
+        music: true,
+        voiceStarts: [],
+        clipAudio: [1],
+      }),
+    );
+    expect(filter).toContain('[1:a:0]aresample=');
+    expect(filter).toContain('atrim=duration=3.500,adelay=delays=2000:all=1[a_clip1]');
+    expect(filter).not.toContain('[0:a:0]');
+    expect(filter).toContain('[a_base][a_clip1][a_music]amix=');
+    expect(filter).toContain('volume=0.22');
+  });
+
   it('mixes music under the voice lines, each delayed to its start, onto the silent base', () => {
     const args = argsFor(spec, 5.5, { music: true, voiceStarts: [0.2, 2.35] });
     const filter = filterOf(args);

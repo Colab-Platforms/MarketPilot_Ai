@@ -1,6 +1,7 @@
 import type { ReelSceneSpec } from '@marketpilot/contracts';
 import { composeIdeasPrompt, type ReelIdeasInput } from './reel-ideas.task';
-import { composeRewritePrompt } from './reel-storyboard.task';
+import { composeRewritePrompt, composeStoryboardPrompt } from './reel-storyboard.task';
+import { loadStoryboardDirectorGuidance } from './video-director-prompt';
 
 const base: ReelIdeasInput = {
   brand: {
@@ -81,6 +82,32 @@ describe('composeRewritePrompt', () => {
     musicMood: 'Calm',
     sceneCount: 4,
   };
+
+  it('gives the writer the timing plan before it writes dialogue for a 15-second reel', () => {
+    const { user } = composeStoryboardPrompt({ ...base, idea });
+    expect(user).toContain('4 + 3 + 4 + 4 seconds');
+    expect(user).toContain('Scene 2: 3-second visual quick cut');
+    expect(user).toContain('Scene 4: 4 seconds');
+    expect(composeStoryboardPrompt({ ...base, idea: { ...idea, sceneCount: 3 } }).user).toContain(
+      '5 + 5 + 5 seconds',
+    );
+  });
+
+  it('adds the packaged director guidance only when supplied and keeps the storyboard request intact', () => {
+    const input = { ...base, idea: { ...idea, sceneCount: 3 } };
+    const baseline = composeStoryboardPrompt(input);
+    const directed = composeStoryboardPrompt(input, undefined, loadStoryboardDirectorGuidance());
+
+    expect(directed.user).toBe(baseline.user);
+    expect(directed.user).toContain('5 + 5 + 5 seconds');
+    expect(baseline.system).not.toContain('# Cinematographer');
+    expect(directed.system).toContain(baseline.system);
+    expect(directed.system).toContain('# Cinematographer');
+    expect(directed.system).toContain('# Continuity');
+    expect(directed.system).toContain('# Words per scene');
+    expect(directed.system).toContain('# Style: UGC');
+    expect(directed.system).not.toContain('name: video-director');
+  });
 
   it('sends only the scenes either side, not the whole storyboard', () => {
     const { user } = composeRewritePrompt({

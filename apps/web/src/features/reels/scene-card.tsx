@@ -48,6 +48,7 @@ import { VisualFrame } from './visual-frame';
 interface SceneCardProps {
   reelId: string;
   scene: ReelScene;
+  previousScene?: ReelScene;
   index: number;
   order: string[];
   cast: ReelCharacter[];
@@ -62,9 +63,12 @@ interface SceneCardProps {
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.message : fallback;
 
+const wordCount = (text: string | null) => text?.match(/\S+/gu)?.length ?? 0;
+
 export function SceneCard({
   reelId,
   scene,
+  previousScene,
   index,
   order,
   cast,
@@ -85,6 +89,30 @@ export function SceneCard({
 
   const number = index + 1;
   const people = cast.filter((c) => scene.characterIds.includes(c.id));
+  const spokenWords = wordCount(scene.voiceover);
+  const spokenWordBudget = Math.floor((scene.durationSeconds - 0.5) * 2.5);
+  const warnings = [
+    spokenWords > spokenWordBudget &&
+      `The spoken line has ${spokenWords} words. Aim for ${spokenWordBudget} or fewer so it fits this scene.`,
+    wordCount(scene.onScreenText) > 6 && 'Aim for six words or fewer in the on-screen text.',
+    scene.generateClipAudio && spokenWords > 0 && people.length === 0 &&
+      'Add the speaking actor to this scene or use a separate voiceover.',
+    previousScene?.shot === scene.shot && previousScene.camera === scene.camera &&
+      'This scene repeats the previous shot and camera move. Check that the cut is intentional.',
+    scene.continuesPrevious && previousScene &&
+      (previousScene.characterIds.length !== scene.characterIds.length ||
+        scene.characterIds.some((id) => !previousScene.characterIds.includes(id))) &&
+      'The cast changes across this connected cut. Check that the intended visual detail carries over.',
+  ].filter((warning): warning is string => typeof warning === 'string');
+  const requirements = scene.shotRequirements;
+  const shotNotes = [
+    ['Opening', scene.openingState],
+    ['From previous scene', scene.continuesPrevious ? previousScene?.endingState : null],
+    ['Ending', scene.endingState],
+    ['Motion', requirements?.motion],
+    ['Dialogue timing', requirements?.dialogueTiming],
+    ['Continuity', requirements?.continuity],
+  ].filter(([, value]) => Boolean(value));
   const redrawKeyframe = useRedrawKeyframe(reelId);
   const rerenderClip = useRerenderClip(reelId);
   const select = useSelectTake(reelId);
@@ -109,6 +137,7 @@ export function SceneCard({
         <h3 className="text-label text-ink">{t('scene.title', { number })}</h3>
         <SceneForm
           scene={scene}
+          previousScene={previousScene}
           cast={cast}
           saving={update.isPending}
           error={
@@ -152,7 +181,12 @@ export function SceneCard({
               visual={clip}
               shape="story"
               media="video"
+<<<<<<< Updated upstream
               alt={t('scene.clipAlt', { number, action: scene.action })}
+=======
+              playbackSeconds={scene.durationSeconds}
+              alt={`Clip for scene ${number}: ${scene.action}`}
+>>>>>>> Stashed changes
               onRedraw={
                 canRender && !keyframe.outdated
                   ? () =>
@@ -163,6 +197,7 @@ export function SceneCard({
                   : null
               }
               redrawing={rerenderClip.isPending}
+              selecting={select.isPending}
               onSelect={(takeId) => select.mutate(takeId)}
             />
           </div>
@@ -241,8 +276,14 @@ export function SceneCard({
           ) : null}
         </div>
 
-        {scene.onScreenText || scene.voiceover ? (
+        {scene.onScreenText || scene.voiceover || shotNotes.length > 0 ? (
           <dl className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2">
+            {shotNotes.map(([label, value]) => (
+              <div key={label} className="flex gap-2 text-caption">
+                <dt className="text-ink-tertiary">{label}</dt>
+                <dd className="text-ink">{value}</dd>
+              </div>
+            ))}
             {scene.onScreenText ? (
               <div className="flex gap-2 text-caption">
                 <dt className="text-ink-tertiary">{t('scene.text')}</dt>
@@ -251,11 +292,25 @@ export function SceneCard({
             ) : null}
             {scene.voiceover ? (
               <div className="flex gap-2 text-caption">
+<<<<<<< Updated upstream
                 <dt className="text-ink-tertiary">{t('scene.voice')}</dt>
+=======
+                <dt className="text-ink-tertiary">
+                  {scene.generateClipAudio ? 'Actor dialogue' : 'Voiceover'}
+                </dt>
+>>>>>>> Stashed changes
                 <dd className="text-ink">{scene.voiceover}</dd>
               </div>
             ) : null}
           </dl>
+        ) : null}
+
+        {warnings.length ? (
+          <Alert tone="warning">
+            <ul className="list-disc pl-4">
+              {warnings.map((warning) => <li key={warning}>{warning}</li>)}
+            </ul>
+          </Alert>
         ) : null}
 
         {moveError ? (
