@@ -22,6 +22,8 @@ export interface ReelKeyframeBrief {
   action: string;
   people: { look: string; wardrobe: string; portraitUrl: string }[];
   product: { name: string; imageUrls: string[] } | null;
+  // Set only for a service, so product reels keep the hash of pictures already drawn.
+  service?: true;
 }
 
 const SHOTS: Record<ReelShot, string> = {
@@ -83,7 +85,9 @@ export function composeKeyframePrompt(brief: ReelKeyframeBrief): ComposedImageRe
 
   const prompt = [
     'A single vertical 9:16 frame: the opening moment of one scene in a short product video.',
-    SHOTS[brief.shot],
+    brief.service && brief.shot === 'detail'
+      ? 'Detail shot: the hands and tools at work fill the frame, sharply in focus'
+      : SHOTS[brief.shot],
     `Where: ${brief.setting}`,
     `What is about to happen: ${brief.action} Show the moment just as it begins, with a natural pose that can flow into that movement.`,
     people.length === 0
@@ -91,6 +95,7 @@ export function composeKeyframePrompt(brief: ReelKeyframeBrief): ComposedImageRe
       : 'Only the people described appear, no one else in focus.',
     ...peopleLines,
     ...productLines,
+    ...(brief.service ? ['This video shows a service. Do not add a product package, box or bottle.'] : []),
     'Hands look natural with five fingers.',
     REALISM,
     NO_OVERLAYS,

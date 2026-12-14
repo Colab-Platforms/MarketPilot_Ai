@@ -31,7 +31,6 @@ import {
   type ImageFormat,
   type ImageGenerationList,
   type PostPrefill,
-  type ProductItem,
 } from '@marketpilot/contracts';
 import { Alert, Button, Field, Input, SegmentedControl, Textarea } from '@marketpilot/ui';
 import {
@@ -42,6 +41,7 @@ import {
   SettingsPanel,
 } from './settings-panel';
 import { IdeaSeedNote, type IdeaSeed } from './idea-seed';
+import type { OfferingChoice } from './use-offerings';
 
 const NO_PRODUCT = '';
 const VARIANT_OPTIONS = Array.from({ length: MAX_IMAGE_VARIANTS }, (_, i) => ({
@@ -70,7 +70,7 @@ function FontNameField({ label, value, onChange }: { label: string; value: strin
 type RowId = 'product' | 'words' | 'font' | 'brief' | 'design' | 'format' | 'count';
 
 interface ImageFormProps {
-  products: ProductItem[];
+  offerings: OfferingChoice[];
   defaults: ImageGenerationList['defaults'];
   submitting: boolean;
   error: string | null;
@@ -82,7 +82,7 @@ interface ImageFormProps {
 }
 
 export function ImageForm({
-  products,
+  offerings,
   defaults,
   submitting,
   error,
@@ -115,7 +115,7 @@ export function ImageForm({
       ? t('briefTooShort', { min: BRIEF_MIN_CHARS })
       : undefined;
   const briefError = (briefTouched ? briefProblem : undefined) ?? fieldErrors.brief;
-  const product = products.find((p) => p.id === productId);
+  const offering = offerings.find((o) => o.id === productId);
   const designItems = IMAGE_DESIGNS.map((d) => ({
     value: d.value,
     label: tc(`designs.${d.value}.label`),
@@ -137,8 +137,8 @@ export function ImageForm({
   const wordsError = fieldErrors.headline ?? fieldErrors.subheading ?? fieldErrors.buttonText;
 
   // Using an idea replaces the settings with its own; the owner can still change any of them.
-  // Only a new seed applies, so a refetch of the product list never overwrites their edits.
-  const productIds = products.map((p) => p.id).join(',');
+  // Only a new seed applies, so a refetch of the catalogue never overwrites their edits.
+  const offeringIds = offerings.map((o) => o.id).join(',');
   useEffect(() => {
     if (!seed) return;
     const idea = seed.prefill;
@@ -152,7 +152,7 @@ export function ImageForm({
     }
     setFormat(idea.format);
     setProductId(
-      idea.productId && productIds.split(',').includes(idea.productId)
+      idea.productId && offeringIds.split(',').includes(idea.productId)
         ? idea.productId
         : NO_PRODUCT,
     );
@@ -250,12 +250,12 @@ export function ImageForm({
           </Field>
         </SettingRow>
 
-        {products.length > 0 ? (
+        {offerings.length > 0 ? (
           <SettingRow
             icon={Package}
             label={t('product')}
-            value={product ? product.name : t('productNone')}
-            placeholder={!product}
+            value={offering ? offering.name : t('productNone')}
+            placeholder={!offering}
             error={fieldErrors.productId}
             open={open === 'product'}
             onToggle={() => toggle('product')}
@@ -270,13 +270,13 @@ export function ImageForm({
               }}
               items={[
                 { value: NO_PRODUCT, label: t('productNoSpecific') },
-                ...products.map((p) => ({
-                  value: p.id,
-                  label: p.name,
+                ...offerings.map((o) => ({
+                  value: o.id,
+                  label: o.name,
                   hint:
-                    p.imageUrls.length > 0 || p.imageUrl
-                      ? t('productPhotos')
-                      : t('productNoPhotos'),
+                    o.kind === 'service'
+                      ? t('serviceHint')
+                      : t(o.hasPhotos ? 'productPhotos' : 'productNoPhotos'),
                 })),
               ]}
             />

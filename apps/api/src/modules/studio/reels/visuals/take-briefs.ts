@@ -12,6 +12,8 @@ import {
 export interface ProductForPictures {
   name: string;
   imageUrls: string[];
+  // A service is not an object to keep in shot, so its pictures follow the scene alone.
+  service?: boolean;
 }
 
 export function portraitBrief(character: ReelCharacter): ReelPortraitBrief {
@@ -39,7 +41,8 @@ export function keyframeBrief(
     setting: scene.setting,
     action: scene.action,
     people,
-    product: scene.showsProduct ? { name: product.name, imageUrls: product.imageUrls } : null,
+    product: scene.showsProduct && !product.service ? { name: product.name, imageUrls: product.imageUrls } : null,
+    ...(product.service && { service: true as const }),
   };
 }
 
@@ -57,12 +60,13 @@ function stable(value: unknown): unknown {
 }
 
 // A clip animates the scene's selected keyframe; a new keyframe or a new move outdates it.
-export function clipBrief(scene: ReelSceneSpec, keyframeUrl: string): ReelClipBrief {
+export function clipBrief(scene: ReelSceneSpec, keyframeUrl: string, service?: boolean): ReelClipBrief {
   return {
     keyframeUrl,
     camera: scene.camera,
     action: scene.action,
     durationSeconds: scene.durationSeconds,
+    ...(service && { service: true as const }),
   };
 }
 

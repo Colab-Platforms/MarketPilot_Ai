@@ -83,6 +83,15 @@ export const scanCandidateSchema = z.discriminatedUnion('kind', [
     imageUrl: z.string().optional(),
     url: z.string().optional(),
   }),
+  z.object({
+    ...candidateBase,
+    kind: z.literal('service'),
+    name: z.string(),
+    description: z.string().optional(),
+    priceMinor: z.number().int().optional(),
+    currency: z.string().optional(),
+    url: z.string().optional(),
+  }),
 ]);
 export type ScanCandidate = z.infer<typeof scanCandidateSchema>;
 

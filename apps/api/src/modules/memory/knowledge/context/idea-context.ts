@@ -3,7 +3,8 @@ import { contentLanguageFromCode, type ReelLanguage } from '@marketpilot/contrac
 import { PrismaService } from '@/infra/prisma';
 import { marketOf, type Market } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
-import { ContextBuilder, price } from './context-builder';
+import { ContextBuilder } from './context-builder';
+import { listOfferings, type Offering } from './offering';
 import { confirmedFacts, confirmedList, confirmedText, fieldsOf } from './profile-facts';
 
 const IDEA_CONTEXT_TOKENS = 1_200;
@@ -11,17 +12,7 @@ const OBJECTIVE = 'Daily social media post and reel ideas: offers, products, aud
 const MAX_COMPETITORS = 5;
 const DESCRIPTION_CHARS = 240;
 
-export interface IdeaProduct {
-  id: string;
-  name: string;
-  category: string | null;
-  description: string | null;
-  price: string | null;
-  // The owner's best seller (the star in Brand profile).
-  featured: boolean;
-  inStock: boolean;
-  hasPhotos: boolean;
-}
+export type IdeaOffering = Omit<Offering, 'imageUrls'> & { hasPhotos: boolean };
 
 export interface IdeaCompetitor {
   id: string;
@@ -37,15 +28,12 @@ export interface IdeaContext {
   category: string | null;
   market: Market;
   defaultLanguage: ReelLanguage;
-  products: IdeaProduct[];
+  offerings: IdeaOffering[];
   competitors: IdeaCompetitor[];
 }
 
-const isFeatured = (attributes: unknown) =>
-  typeof attributes === 'object' && attributes !== null && (attributes as { featured?: unknown }).featured === true;
-
-// The Business Brain as the daily ideas job sees it: who the brand is, every live product with
-// what decides which ones get a slot today, and the competitors the owner confirmed.
+// The Business Brain as the daily ideas job sees it: who the brand is, every live product and
+// service with what decides which ones get a slot today, and the competitors the owner confirmed.
 @Injectable()
 export class IdeaContextReader {
   constructor(
@@ -57,19 +45,16 @@ export class IdeaContextReader {
   async read(workspaceId: string, brandId: string): Promise<IdeaContext> {
     const [records, context] = await Promise.all([
       this.prisma.withTenant(workspaceId, async (tx) => {
-        const [profile, products, competitors] = await Promise.all([
+        const [profile, offerings, competitors] = await Promise.all([
           this.profiles.read(tx, workspaceId),
-          tx.brandProduct.findMany({
-            where: { brandId, status: { in: ['verified', 'candidate'] } },
-            orderBy: { createdAt: 'asc' },
-          }),
+          listOfferings(tx, brandId),
           tx.brandCompetitor.findMany({
             where: { brandId, status: 'verified' },
             orderBy: { updatedAt: 'desc' },
             take: MAX_COMPETITORS,
           }),
         ]);
-        return { profile, products, competitors };
+        return { profile, offerings, competitors };
       }),
       this.contexts.build(workspaceId, brandId, {
         objective: OBJECTIVE,
@@ -96,15 +81,10 @@ export class IdeaContextReader {
         onlineStoreUrl: confirmedText(fields, 'onlineStoreUrl'),
       }),
       defaultLanguage: contentLanguageFromCode(confirmedText(fields, 'brand.language')),
-      products: records.products.map((p) => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        description: p.description ? p.description.slice(0, DESCRIPTION_CHARS) : null,
-        price: price(p.priceMinor, p.currency),
-        featured: isFeatured(p.attributes),
-        inStock: p.availability !== 'out_of_stock',
-        hasPhotos: p.imageUrls.some((url) => url.startsWith('https://')),
+      offerings: records.offerings.map(({ imageUrls, ...offering }) => ({
+        ...offering,
+        description: offering.description ? offering.description.slice(0, DESCRIPTION_CHARS) : null,
+        hasPhotos: imageUrls.length > 0,
       })),
       competitors: records.competitors.map((c) => ({
         id: c.id,

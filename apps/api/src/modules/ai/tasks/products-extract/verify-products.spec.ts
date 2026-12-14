@@ -41,6 +41,12 @@ describe('verifyProducts', () => {
     expect(products[0]!.priceMinor).toBeUndefined();
   });
 
+  it('keeps a service as a service, without a product picture', () => {
+    const [service] = verifyProducts({ products: [item({ type: 'service' })] }, pack);
+    expect(service).toMatchObject({ kind: 'service', name: 'Dreamy Sleep Gummies' });
+    expect(service!.imageUrl).toBeUndefined();
+  });
+
   it('refuses an invented product, a made-up quote and duplicates', () => {
     const products = verifyProducts(
       {

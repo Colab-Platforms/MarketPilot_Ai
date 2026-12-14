@@ -1,6 +1,6 @@
 import type { ReelTake as TakeRow, ReelTakeKind } from '@prisma/client';
 import type { ReelTake, ReelVisual, ReelVisuals } from '@marketpilot/contracts';
-import { castOf, sceneOf, type ProjectRow } from '../reel.mapper';
+import { briefOf, castOf, sceneOf, type ProjectRow } from '../reel.mapper';
 import { MIN_CLIP_SECONDS } from '@/modules/ai';
 import {
   clipBrief,
@@ -58,6 +58,7 @@ export function portraitUrlsOf(row: ProjectRow): Map<string, string> {
 export const productOf = (row: ProjectRow): ProductForPictures => ({
   name: row.productName,
   imageUrls: row.productImageUrls,
+  service: briefOf(row).offeringKind === 'service',
 });
 
 function slot(subject: string, takes: TakeRow[], expectedHash: string | null): ReelVisual {
@@ -100,7 +101,7 @@ export function toVisuals(row: ProjectRow, availability: VisualsAvailability): R
     }),
     clips: scenes.map((scene) => {
       const keyframe = selectedTake(keyframes.get(scene.id));
-      const expected = keyframe ? clipHash(clipBrief(scene, keyframe.url)) : null;
+      const expected = keyframe ? clipHash(clipBrief(scene, keyframe.url, product.service)) : null;
       return slot(scene.id, clips.get(scene.id) ?? [], expected);
     }),
     available: availability.pictures,

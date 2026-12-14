@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import type { OfferingKind } from '@marketpilot/contracts';
 import { normalizeForMatch, type EvidencePack } from '../profile-extract/evidence';
 
 export interface AiProduct {
+  kind: OfferingKind;
   name: string;
   description?: string;
   category?: string;
@@ -18,6 +20,7 @@ const SUSPICIOUS = /(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+|your\s+)?(
 const answerSchema = z.object({
   products: z.array(
     z.object({
+      type: z.enum(['product', 'service']).catch('product'),
       name: z.string(),
       description: z.string(),
       category: z.string(),
@@ -61,12 +64,13 @@ export function verifyProducts(raw: unknown, pack: EvidencePack): AiProduct[] {
     const number = Number(item.price.replace(/[^\d.]/g, ''));
     const priceOnPage = Number.isFinite(number) && number > 0 && new RegExp(`(^|[^\\d.])${String(number)}(\\.0+)?([^\\d]|$)`).test(source.digits);
     products.push({
+      kind: item.type,
       name,
       description: item.description.trim().slice(0, 500) || undefined,
       category: item.category.trim().slice(0, 120) || undefined,
       priceMinor: priceOnPage ? Math.round(number * 100) : undefined,
       currency: priceOnPage ? 'INR' : undefined,
-      imageUrl: knownImages.has(item.image) ? item.image : undefined,
+      imageUrl: item.type === 'product' && knownImages.has(item.image) ? item.image : undefined,
       sourceUrl: source.url,
     });
     if (products.length >= MAX_PRODUCTS) break;

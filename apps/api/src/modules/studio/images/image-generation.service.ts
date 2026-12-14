@@ -85,8 +85,8 @@ export class ImageGenerationService {
     const brandId = await this.prisma.withTenant(workspaceId, (tx) => this.profiles.brandIdOf(tx, workspaceId));
     const context = await this.memory.visualContext(workspaceId, brandId, input.productId);
     if (input.productId && !context.product) {
-      throw new DomainError(ErrorCode.Validation, 'That product was not found', 400, {
-        fields: { productId: 'Choose one of your products' },
+      throw new DomainError(ErrorCode.Validation, 'That product or service was not found', 400, {
+        fields: { productId: 'Choose one of your products or services' },
       });
     }
     const resolved = resolveInput(input, context);
@@ -108,6 +108,7 @@ export class ImageGenerationService {
           design: resolved.design,
           category: context.facts.filter((f) => f.key === 'category' || f.key === 'subcategory').map((f) => f.value).join(', '),
           request: input.brief,
+          offeringKind: context.product?.kind ?? null,
           recentRecipeIds: history.recentRecipeIds,
           stats: history.stats,
           variants: input.variants,

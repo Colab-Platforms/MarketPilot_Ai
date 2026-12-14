@@ -11,6 +11,8 @@ export interface ReelClipBrief {
   camera: ReelCamera;
   action: string;
   durationSeconds: number;
+  // Set only for a service, so product reels keep the hash of clips already made.
+  service?: true;
 }
 
 const CAMERA: Record<ReelCamera, string> = {
@@ -31,7 +33,11 @@ export function composeClipPrompt(brief: ReelClipBrief): string {
     `${brief.action.replace(/\s+/g, ' ').trim()}`,
     CAMERA[brief.camera],
     'Lively, natural motion that continues for the whole clip: people move, breathe and react, never a still image.',
-    'Keep every person, face, outfit and the product exactly as in the first frame.',
-    'The product stays one single item with its label readable. No new people, no text, no captions.',
+    ...(brief.service
+      ? ['Keep every person, face, outfit and the place exactly as in the first frame.', 'No new people, no text, no captions.']
+      : [
+          'Keep every person, face, outfit and the product exactly as in the first frame.',
+          'The product stays one single item with its label readable. No new people, no text, no captions.',
+        ]),
   ].join(' ');
 }

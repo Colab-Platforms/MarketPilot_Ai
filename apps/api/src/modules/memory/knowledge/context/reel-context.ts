@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { contentLanguageFromCode, type ReelLanguage } from '@marketpilot/contracts';
+import { contentLanguageFromCode, type OfferingKind, type ReelLanguage } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { marketOf, type Market } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
 import { exampleEntityType } from '../examples/example-index';
 import { Retriever } from '../retrieval/retriever';
-import { ContextBuilder, price } from './context-builder';
+import { ContextBuilder } from './context-builder';
+import { findOffering } from './offering';
 import { confirmedFacts, confirmedList, confirmedText, fieldsOf } from './profile-facts';
 
 // Enough for core facts and a few relevant passages; the product travels separately.
@@ -13,7 +14,9 @@ const REEL_CONTEXT_TOKENS = 1_200;
 // A few earlier choices show taste; more starts to pull every new idea toward the old ones.
 const PAST_CHOICES = 3;
 
+// The product or service the reel is about.
 export interface ReelContextProduct {
+  kind: OfferingKind;
   id: string;
   name: string;
   description: string | null;
@@ -61,11 +64,7 @@ export class ReelContextReader {
       this.prisma.withTenant(workspaceId, async (tx) => {
         const [profile, product] = await Promise.all([
           this.profiles.read(tx, workspaceId),
-          request.productId
-            ? tx.brandProduct.findFirst({
-                where: { id: request.productId, brandId, status: { not: 'rejected' } },
-              })
-            : Promise.resolve(null),
+          request.productId ? findOffering(tx, brandId, request.productId) : Promise.resolve(null),
         ]);
         return { profile, product };
       }),
@@ -89,11 +88,12 @@ export class ReelContextReader {
       contextText: context?.text ?? '',
       product: product
         ? {
+            kind: product.kind,
             id: product.id,
             name: product.name,
             description: product.description,
-            price: price(product.priceMinor, product.currency),
-            imageUrls: product.imageUrls.filter((url) => url.startsWith('https://')),
+            price: product.price,
+            imageUrls: product.imageUrls,
           }
         : null,
       category: category || null,
