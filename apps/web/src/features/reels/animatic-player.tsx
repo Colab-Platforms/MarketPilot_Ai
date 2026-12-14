@@ -88,13 +88,8 @@ export function AnimaticPlayer({ reel, open, onOpenChange }: AnimaticPlayerProps
             <video
               key={scene.id}
               ref={videoRef}
-<<<<<<< Updated upstream
-              src={clipUrl}
-              aria-label={t('sceneAlt', { number: index + 1, action: scene.action })}
-=======
               src={`${clipUrl}#t=0,${scene.durationSeconds}`}
-              aria-label={`Scene ${index + 1}: ${scene.action}`}
->>>>>>> Stashed changes
+              aria-label={t('sceneAlt', { number: index + 1, action: scene.action })}
               autoPlay={playing}
               muted
               playsInline

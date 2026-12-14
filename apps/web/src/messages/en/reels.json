@@ -144,7 +144,10 @@
     "onScreenText": "On-screen text",
     "onScreenHelper": "A few words shown over this scene.",
     "voiceover": "Voiceover",
-    "voiceoverHelper": "Kept for when voiceover is added.",
+    "voiceoverHelper": "Spoken over the clip in the finished reel.",
+    "generateClipAudio": "Generate sound with the clip",
+    "actorDialogue": "Actor dialogue",
+    "actorDialogueHelper": "One short line for the visible actor. Leave blank for scene sounds only.",
     "save": "Save scene",
     "cancel": "Cancel"
   },
@@ -216,6 +219,8 @@
     "video": { "empty": "Not rendered yet", "working": "Rendering", "make": "Render", "remake": "Re-render" },
     "outdated": "Outdated",
     "earlier": "Earlier versions",
+    "clipTakes": "Clip takes",
+    "previewVersion": "Preview version {number}",
     "useVersion": "Use version {number}"
   }
 }

@@ -60,11 +60,6 @@ interface SceneFormProps {
   onCancel: () => void;
 }
 
-<<<<<<< Updated upstream
-export function SceneForm({ scene, cast, saving, error, onSave, onCancel }: SceneFormProps) {
-  const t = useTranslations('reels.sceneForm');
-  const tr = useTranslations('reels');
-=======
 export function SceneForm({
   scene,
   previousScene,
@@ -74,7 +69,8 @@ export function SceneForm({
   onSave,
   onCancel,
 }: SceneFormProps) {
->>>>>>> Stashed changes
+  const t = useTranslations('reels.sceneForm');
+  const tr = useTranslations('reels');
   const productLabelId = useId();
   const [durationSeconds, setDuration] = useState(scene.durationSeconds);
   const [shot, setShot] = useState<ReelShot>(scene.shot);
@@ -279,27 +275,19 @@ export function SceneForm({
         />
       </Field>
 
-<<<<<<< Updated upstream
-      <Field label={t('voiceover')} optional helper={t('voiceoverHelper')}>
-=======
       <label className="flex items-center gap-2 text-body text-ink">
         <Checkbox
           checked={generateClipAudio}
           onChange={(event) => setGenerateClipAudio(event.target.checked)}
         />
-        Generate sound with the clip
+        {t('generateClipAudio')}
       </label>
 
       <Field
-        label={generateClipAudio ? 'Actor dialogue' : 'Voiceover'}
+        label={generateClipAudio ? t('actorDialogue') : t('voiceover')}
         optional
-        helper={
-          generateClipAudio
-            ? 'One short line for the visible actor. Leave blank for scene sounds only.'
-            : 'Spoken over the clip in the finished reel.'
-        }
+        helper={generateClipAudio ? t('actorDialogueHelper') : t('voiceoverHelper')}
       >
->>>>>>> Stashed changes
         <Textarea
           value={voiceover}
           maxLength={SCENE_VOICEOVER_MAX_CHARS}

@@ -181,12 +181,8 @@ export function SceneCard({
               visual={clip}
               shape="story"
               media="video"
-<<<<<<< Updated upstream
-              alt={t('scene.clipAlt', { number, action: scene.action })}
-=======
               playbackSeconds={scene.durationSeconds}
-              alt={`Clip for scene ${number}: ${scene.action}`}
->>>>>>> Stashed changes
+              alt={t('scene.clipAlt', { number, action: scene.action })}
               onRedraw={
                 canRender && !keyframe.outdated
                   ? () =>
@@ -292,13 +288,9 @@ export function SceneCard({
             ) : null}
             {scene.voiceover ? (
               <div className="flex gap-2 text-caption">
-<<<<<<< Updated upstream
-                <dt className="text-ink-tertiary">{t('scene.voice')}</dt>
-=======
                 <dt className="text-ink-tertiary">
-                  {scene.generateClipAudio ? 'Actor dialogue' : 'Voiceover'}
+                  {scene.generateClipAudio ? t('sceneForm.actorDialogue') : t('scene.voice')}
                 </dt>
->>>>>>> Stashed changes
                 <dd className="text-ink">{scene.voiceover}</dd>
               </div>
             ) : null}

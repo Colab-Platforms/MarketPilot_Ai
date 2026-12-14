@@ -27,13 +27,10 @@ function StoryboardSkeleton() {
 }
 
 export function StoryboardSection({ reel }: { reel: ReelProject }) {
-<<<<<<< Updated upstream
   const t = useTranslations('reels.storyboard');
-=======
   const [transition, setTransition] = useState<readonly [TransitionClip, TransitionClip] | null>(
     null,
   );
->>>>>>> Stashed changes
   const addAtEnd = useAddScene(reel.id);
   const total = reel.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const order = reel.scenes.map((s) => s.id);

@@ -33,18 +33,7 @@ export function VisualFrame({
   playbackSeconds,
   selecting = false,
 }: VisualFrameProps) {
-<<<<<<< Updated upstream
   const t = useTranslations('reels.frame');
-  const current = visual?.current ?? null;
-  const drawing = (visual?.drawing ?? false) || redrawing;
-  const earlier = visual?.takes ?? [];
-  const words = {
-    empty: t(`${media}.empty`),
-    working: t(`${media}.working`),
-    make: t(`${media}.make`),
-    remake: t(`${media}.remake`),
-  };
-=======
   const [previewId, setPreviewId] = useState<string | null>(null);
   const current = visual?.current ?? null;
   const drawing = (visual?.drawing ?? false) || redrawing;
@@ -53,8 +42,12 @@ export function VisualFrame({
     media === 'video'
       ? (earlier.find((take) => take.id === previewId) ?? visual?.review ?? current)
       : current;
-  const words = WORDS[media];
->>>>>>> Stashed changes
+  const words = {
+    empty: t(`${media}.empty`),
+    working: t(`${media}.working`),
+    make: t(`${media}.make`),
+    remake: t(`${media}.remake`),
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -133,14 +126,10 @@ export function VisualFrame({
       ) : null}
 
       {earlier.length > 1 ? (
-<<<<<<< Updated upstream
-        <ul className="flex flex-wrap gap-1" aria-label={t('earlier')}>
-=======
         <ul
           className="flex flex-wrap gap-1"
-          aria-label={media === 'video' ? 'Clip takes' : 'Earlier versions'}
+          aria-label={t(media === 'video' ? 'clipTakes' : 'earlier')}
         >
->>>>>>> Stashed changes
           {earlier.map((take, i) => {
             const selected = take.id === preview?.id;
             return (
@@ -148,16 +137,13 @@ export function VisualFrame({
                 <button
                   type="button"
                   aria-pressed={selected}
-<<<<<<< Updated upstream
-                  aria-label={t('useVersion', { number: earlier.length - i })}
-                  onClick={() => !selected && onSelect(take.id)}
-=======
-                  aria-label={`${media === 'video' ? 'Preview' : 'Use'} version ${earlier.length - i}`}
+                  aria-label={t(media === 'video' ? 'previewVersion' : 'useVersion', {
+                    number: earlier.length - i,
+                  })}
                   onClick={() => {
                     if (media === 'video') setPreviewId(take.id);
                     else if (!selected) onSelect(take.id);
                   }}
->>>>>>> Stashed changes
                   className={cn(
                     'relative flex h-control-sm w-control-sm items-center justify-center overflow-hidden rounded-sm border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                     selected ? 'border-accent ring-1 ring-accent' : 'border-line',
