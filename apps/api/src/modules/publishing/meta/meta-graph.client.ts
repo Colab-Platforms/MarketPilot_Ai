@@ -24,7 +24,15 @@ interface RawPage {
   instagram_business_account?: { id: string; username?: string; profile_picture_url?: string };
 }
 
-const upstream = (what: string) => new DomainError(ErrorCode.Internal, `Meta did not accept the ${what} request`, 502);
+const upstream = (what: string, reason?: string) =>
+  new DomainError(ErrorCode.Internal, `Meta did not accept the ${what} request${reason ? ` (${reason})` : ''}`, 502);
+
+// Meta's error body names the cause and carries no token.
+async function reasonOf(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: { message?: string; code?: number } } | null;
+  const { message, code } = body?.error ?? {};
+  return message ? `code ${code}: ${message}` : `HTTP ${response.status}`;
+}
 
 // The one place that talks to Meta's Graph API for connecting accounts. Tokens pass through
 // here and are never logged or put in an error message.
@@ -120,7 +128,7 @@ export class MetaGraphClient {
     const response = await fetch(`${GRAPH_HOST}/${this.version}${path}?${new URLSearchParams(query)}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (!response.ok) throw upstream(path.replace(/^\//, ''));
+    if (!response.ok) throw upstream(path.replace(/^\//, ''), await reasonOf(response));
     return response.json();
   }
 }
