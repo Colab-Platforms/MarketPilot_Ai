@@ -12,6 +12,8 @@ import {
 export interface ProductForPictures {
   name: string;
   imageUrls: string[];
+  // A service is not an object to keep in shot, so its pictures follow the scene alone.
+  service?: boolean;
 }
 
 export function portraitBrief(character: ReelCharacter): ReelPortraitBrief {
@@ -42,7 +44,8 @@ export function keyframeBrief(
     ...(scene.openingState && { openingState: scene.openingState }),
     ...(scene.continuesPrevious && previousEndingState && { previousEndingState }),
     people,
-    product: scene.showsProduct ? { name: product.name, imageUrls: product.imageUrls } : null,
+    product: scene.showsProduct && !product.service ? { name: product.name, imageUrls: product.imageUrls } : null,
+    ...(product.service && { service: true as const }),
   };
 }
 
@@ -83,6 +86,7 @@ export function clipBrief(
       ? { shotRequirements }
       : {}),
     ...(scene.generateClipAudio ? { audio: { dialogue: scene.voiceover, language } } : {}),
+    ...(service && { service: true as const }),
   };
 }
 

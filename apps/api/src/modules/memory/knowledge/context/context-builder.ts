@@ -47,6 +47,8 @@ export interface ContextRequest {
   budgetTokens?: number;
   // A task about one known product leaves the catalogue out and spends the budget on passages.
   withCatalogue?: boolean;
+  // Narrows the catalogue to the products the task is about.
+  productIds?: string[];
 }
 
 export interface BrandContext extends AssembledContext {
@@ -136,7 +138,9 @@ export class ContextBuilder {
         offerings:
           request.withCatalogue === false
             ? []
-            : [...records.products.map(productOffering), ...records.services.map(serviceOffering)],
+            : [...records.products.map(productOffering), ...records.services.map(serviceOffering)].filter(
+                (offering) => !request.productIds || request.productIds.includes(offering.id),
+              ),
         passages: retrieval.passages,
       },
       budget,

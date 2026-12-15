@@ -156,14 +156,15 @@ export class ReelJobRunner {
       productId: project.productId,
       objective: `A short video reel about ${project.productName}${brief.notes ? `: ${brief.notes}` : ''}`,
     });
-    // The product may have been edited since; a removed one is still described by its name.
+    // The product or service may have been edited since; a removed one is still described by its name.
     const product: ReelProduct = context.product
       ? {
+          kind: context.product.kind,
           name: context.product.name,
           description: context.product.description,
           price: context.product.price,
         }
-      : { name: project.productName, description: null, price: null };
+      : { kind: brief.offeringKind, name: project.productName, description: null, price: null };
     return {
       brand: { name: context.brandName, contextText: context.contextText },
       product,

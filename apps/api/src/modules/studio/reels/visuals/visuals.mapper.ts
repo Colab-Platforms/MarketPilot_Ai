@@ -58,6 +58,7 @@ export function portraitUrlsOf(row: ProjectRow): Map<string, string> {
 export const productOf = (row: ProjectRow): ProductForPictures => ({
   name: row.productName,
   imageUrls: row.productImageUrls,
+  service: briefOf(row).offeringKind === 'service',
 });
 
 function slot(
@@ -123,7 +124,7 @@ export function toVisuals(row: ProjectRow, availability: VisualsAvailability): R
       const keyframe = selectedTake(keyframes.get(scene.id));
       const expected =
         keyframe && keyframe.inputsHash === expectedKeyframes[index]
-          ? clipHash(clipBrief(scene, keyframe.url, briefOf(row).language))
+          ? clipHash(clipBrief(scene, keyframe.url, product.service, briefOf(row).language))
           : null;
       return slot(scene.id, clips.get(scene.id) ?? [], expected, true);
     }),

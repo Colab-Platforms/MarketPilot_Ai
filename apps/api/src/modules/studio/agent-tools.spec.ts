@@ -55,10 +55,13 @@ const ctx: ToolContext = {
   signal: new AbortController().signal,
 };
 
-function setup(products: ProductItem[]) {
+function setup(products: ProductItem[], services: { id: string; name: string }[] = []) {
   const create = jest.fn().mockResolvedValue(started);
   const prisma = { withTenant: (_w: string, work: (tx: unknown) => unknown) => work({}) } as unknown as PrismaService;
-  const catalogue = { list: jest.fn().mockResolvedValue(products) } as unknown as BrandCatalogueService;
+  const catalogue = {
+    list: jest.fn().mockResolvedValue(products),
+    listServices: jest.fn().mockResolvedValue(services),
+  } as unknown as BrandCatalogueService;
   const source = new StudioAgentTools(prisma, catalogue, { create } as unknown as ImageGenerationService);
   const tool = source.tools()[0] as ReadToolDefinition<unknown, ImageGeneration>;
   return { source, tool, create };
@@ -96,6 +99,12 @@ describe('image.generate tool', () => {
       },
       ctx.idempotencyKey,
     );
+  });
+
+  it('resolves a service by name', async () => {
+    const { tool, create } = setup([], [{ id: 's1', name: 'Hair spa' }]);
+    await tool.run(ctx, tool.args.parse({ brief: 'A relaxing evening at the salon', product: 'hair spa' }));
+    expect(create).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ productId: 's1' }), ctx.idempotencyKey);
   });
 
   it('tells the model the real product names when the name does not match', async () => {

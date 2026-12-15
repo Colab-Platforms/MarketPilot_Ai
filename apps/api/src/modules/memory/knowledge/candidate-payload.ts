@@ -33,6 +33,15 @@ export const productPayloadSchema = z.object({
   sourceUrl: z.string().optional(),
 });
 
+export const servicePayloadSchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+  priceMinor: z.number().int().optional(),
+  currency: z.string().optional(),
+  url: z.string().optional(),
+  sourceUrl: z.string().optional(),
+});
+
 export const aiFieldPayloadSchema = z.object({
   key: z.string(),
   value: fieldValueSchema,
@@ -84,6 +93,12 @@ export function payloadToCandidate(id: string, kind: string, payload: unknown): 
           url: p.data.url,
         }
       : null;
+  }
+  if (kind === 'service') {
+    const p = servicePayloadSchema.safeParse(payload);
+    if (!p.success) return null;
+    const { name, description, priceMinor, currency, url } = p.data;
+    return { id, kind, name, description, priceMinor, currency, url };
   }
   return null;
 }

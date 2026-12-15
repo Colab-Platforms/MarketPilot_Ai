@@ -272,14 +272,14 @@ export class ScanService {
           // Rule-based like every other trust score: a quoted fact outranks a judgement.
           sourceTrust: draft.basis === 'stated' ? 0.6 : 0.4,
         })),
-        ...ai.products.map((product) => ({
+        ...ai.products.map(({ kind, ...found }) => ({
           workspaceId,
           brandId,
-          documentId: documentIds.get(product.sourceUrl) ?? homeDocumentId,
-          kind: 'product' as const,
+          documentId: documentIds.get(found.sourceUrl) ?? homeDocumentId,
+          kind,
           method: 'llm',
           schemaVersion: 1,
-          payload: { ...product } as Prisma.InputJsonValue,
+          payload: { ...found } as Prisma.InputJsonValue,
           model: ai.summary.model,
           promptVersion: ai.summary.promptVersion,
           // Name and quote are verified against the page, but it is still a reading, not an API.
@@ -316,7 +316,9 @@ export class ScanService {
           profileFields: outcome.candidates.filter((c) => c.kind === 'business_profile').length,
           socialLinks: outcome.candidates.filter((c) => c.kind === 'social_link').length,
           products:
-            outcome.candidates.filter((c) => c.kind === 'product').length + ai.products.length,
+            outcome.candidates.filter((c) => c.kind === 'product').length +
+            ai.products.filter((p) => p.kind === 'product').length,
+          services: ai.products.filter((p) => p.kind === 'service').length,
           aiSuggestions: ai.drafts.length,
           ai: ai.summary,
         } as unknown as Prisma.InputJsonValue,
@@ -371,7 +373,7 @@ function draftPayload(candidate: CandidateDraft): Record<string, unknown> {
   }
 }
 
-const KIND_ORDER = { business_profile: 0, profile_field: 1, social_link: 2, product: 3 } as const;
+const KIND_ORDER = { business_profile: 0, profile_field: 1, social_link: 2, product: 3, service: 4 } as const;
 const REGISTRY_ORDER = new Map(PROFILE_FIELDS.map((f, index) => [f.key, index]));
 const FIELD_ORDER = new Map(SCAN_PROFILE_FIELDS.map((field, index) => [field, index]));
 

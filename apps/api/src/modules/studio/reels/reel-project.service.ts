@@ -68,8 +68,8 @@ export class ReelProjectService {
       productId: input.productId,
     });
     if (!context.product) {
-      throw new DomainError(ErrorCode.Validation, 'That product was not found', 400, {
-        fields: { productId: 'Choose one of your products' },
+      throw new DomainError(ErrorCode.Validation, 'That product or service was not found', 400, {
+        fields: { productId: 'Choose one of your products or services' },
       });
     }
 
@@ -83,7 +83,7 @@ export class ReelProjectService {
             brandId,
             createdByUserId: actor.userId,
             idempotencyKey,
-            brief: input,
+            brief: { ...input, offeringKind: context.product?.kind ?? 'product' },
             productId: context.product?.id ?? null,
             productName: context.product?.name ?? '',
             productImageUrls: context.product?.imageUrls ?? [],

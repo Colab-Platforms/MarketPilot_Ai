@@ -11,10 +11,10 @@ import type {
 import { Alert, Skeleton } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/auth-store';
-import { useProducts } from '@/features/profile/profile-api';
 import { CreateHeader } from './create-tabs';
 import type { IdeaSeed } from './idea-seed';
 import { IdeasRow } from './ideas-row';
+import { useOfferings } from './use-offerings';
 import { ImageForm } from './image-form';
 import { LatestBatch, RecentImages } from './image-results';
 import { useCreateImageGeneration, useImageGenerations } from './studio-api';
@@ -59,7 +59,7 @@ export function CreatePage() {
   const role = useAuthStore((state) => state.context?.role);
   const canGenerate = role ? GENERATE_ROLES.has(role) : false;
   const generations = useImageGenerations();
-  const products = useProducts(canGenerate);
+  const { offerings } = useOfferings(canGenerate);
   const create = useCreateImageGeneration();
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -100,7 +100,7 @@ export function CreatePage() {
     return (
       <ImageForm
         defaults={defaults}
-        products={products.data?.products ?? []}
+        offerings={offerings}
         submitting={create.isPending}
         error={
           create.isError

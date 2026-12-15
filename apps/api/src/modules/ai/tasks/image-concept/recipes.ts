@@ -1,4 +1,4 @@
-import type { ImageDesign } from '@marketpilot/contracts';
+import type { ImageDesign, OfferingKind } from '@marketpilot/contracts';
 
 // A way real people make a post, written as direction rather than copied from anyone's work
 // (ADR 0015). Styles and patterns are free to use; a specific design is not, so nothing here
@@ -11,6 +11,8 @@ export interface DesignRecipe {
   fits: readonly string[];
   // Words in the owner's request that make this a strong pick (festivals, offers, launches).
   occasions: readonly string[];
+  // Set when the direction only works for one: a physical object cannot be shown for a service.
+  only?: OfferingKind;
   direction: string;
 }
 
@@ -44,6 +46,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   
   {
     id: 'behind-the-counter',
+    only: 'product',
     name: 'Behind the counter',
     designs: ['photo', 'minimal'],
     fits: [],
@@ -53,6 +56,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'window-still-life',
+    only: 'product',
     name: 'Window light still life',
     designs: ['photo', 'minimal'],
     fits: [],
@@ -62,6 +66,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'flat-lay-labels',
+    only: 'product',
     name: 'Flat lay with hand labels',
     designs: ['designed', 'minimal'],
     fits: [...FOOD, ...BEAUTY, 'organic', 'natural'],
@@ -71,6 +76,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'handwritten-tag',
+    only: 'product',
     name: 'Handwritten tag',
     designs: ['minimal', 'designed'],
     fits: [...RETAIL, ...FOOD],
@@ -89,6 +95,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'polaroid-collage',
+    only: 'product',
     name: 'Polaroid collage',
     designs: ['designed', 'minimal'],
     fits: [...RETAIL, ...FOOD, ...BEAUTY, 'event', 'travel', 'studio'],
@@ -98,6 +105,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'magazine-cover',
+    only: 'product',
     name: 'Magazine cover',
     designs: ['designed'],
     fits: [...RETAIL, ...BEAUTY],
@@ -116,6 +124,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'cut-paper',
+    only: 'product',
     name: 'Cut paper craft',
     designs: ['designed'],
     fits: [...FOOD, ...RETAIL, 'kids', 'toy', 'school', 'education'],
@@ -134,6 +143,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'gift-unboxing',
+    only: 'product',
     name: 'Gift unboxing',
     designs: ['designed', 'photo', 'minimal'],
     fits: [...FOOD, ...RETAIL, ...BEAUTY],
@@ -152,6 +162,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'receipt-print',
+    only: 'product',
     name: 'Receipt print',
     designs: ['designed', 'minimal'],
     fits: [...RETAIL, ...FOOD],
@@ -161,6 +172,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'stamp-offer',
+    only: 'product',
     name: 'Rubber stamp offer',
     designs: ['designed'],
     fits: [...RETAIL, ...FOOD],
@@ -170,6 +182,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'colour-block-split',
+    only: 'product',
     name: 'Colour block split',
     designs: ['designed', 'minimal'],
     fits: [...RETAIL, ...BEAUTY],
@@ -197,6 +210,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'macro-texture',
+    only: 'product',
     name: 'Close-up texture',
     designs: ['photo', 'minimal'],
     fits: [...FOOD, ...BEAUTY, 'fabric', 'textile', 'saree', 'jewel', 'leather', 'wood'],
@@ -224,6 +238,7 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'shelf-lineup',
+    only: 'product',
     name: 'Shelf line-up',
     designs: ['designed', 'photo', 'minimal'],
     fits: [...RETAIL, ...BEAUTY, ...FOOD],
@@ -233,12 +248,43 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
   },
   {
     id: 'newspaper-ad',
+    only: 'product',
     name: 'Vintage print ad',
     designs: ['designed'],
     fits: [...FOOD, ...RETAIL, 'heritage', 'since'],
     occasions: [...OFFER, 'since', 'years', 'anniversary', 'heritage', 'legacy'],
     direction:
       'Styled like an old Indian newspaper or matchbox advertisement: off-white paper texture, one or two ink colours, a retro illustrated border, the real product photographed into it. Headline in a vintage display type. Nostalgic and charming.',
+  },
+  {
+    id: 'service-in-progress',
+    name: 'Service in progress',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: [],
+    only: 'service',
+    direction:
+      'A real moment of the service being given: the person doing the work and the customer seen from behind or over the shoulder, hands and tools in focus, the actual workplace softly behind. Natural light, candid, unposed. Text, if any, small in a calm corner.',
+  },
+  {
+    id: 'ready-for-you',
+    name: 'Ready for you',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: [...OFFER, ...LAUNCH, 'book', 'booking', 'appointment', 'visit'],
+    only: 'service',
+    direction:
+      'The place just before a customer arrives: the empty chair, desk, mat or table set up neatly with the tools of the trade, warm inviting light. No people. Text, if any, as a small card or sign resting naturally in the scene.',
+  },
+  {
+    id: 'good-to-know',
+    name: 'Good to know',
+    designs: ['designed'],
+    fits: [],
+    occasions: ['how', 'tip', 'tips', 'guide', 'know', 'question', 'myth'],
+    only: 'service',
+    direction:
+      'A helpful advice post: one real object from the trade photographed large on a plain brand-colour surface, with the headline set clearly beside it like a note from an expert. Calm and informative, plenty of space.',
   },
 ];
 

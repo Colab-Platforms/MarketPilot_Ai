@@ -20,6 +20,8 @@ export interface ReelClipBrief {
   endingState?: string;
   shotRequirements?: ShotRequirements;
   audio?: { dialogue: string | null; language: ReelLanguage };
+  // Set only for a service, so product reels keep the hash of clips already made.
+  service?: true;
 }
 
 const CAMERA: Record<ReelCamera, string> = {
@@ -49,8 +51,11 @@ export function composeClipPrompt(brief: ReelClipBrief): string {
       ? 'Use natural, physically plausible motion. Follow the action in order and allow the subject to pause or settle.'
       : 'Lively, natural motion that continues for the whole clip: people move, breathe and react, never a still image.',
     ...(requirements?.motion ? [`Motion: ${requirements.motion}`] : []),
-    'Keep every person, face, outfit and the product exactly as in the first frame.',
-    'The product stays one single item with its label readable. No new people, no text, no captions.',
+    ...(brief.service
+      ? ['Keep every person, face, outfit and the place exactly as in the first frame.', 'No new people, no text, no captions.']
+      : [
+          'Keep every person, face, outfit and the product exactly as in the first frame.',
+          'The product stays one single item with its label readable. No new people, no text, no captions.',
     ...(requirements?.continuity ? [`Keep consistent: ${requirements.continuity}`] : []),
     ...(brief.endingState
       ? [
@@ -60,6 +65,7 @@ export function composeClipPrompt(brief: ReelClipBrief): string {
     ...(brief.audio
       ? audioDirections(brief.audio, brief.durationSeconds, requirements?.dialogueTiming)
       : []),
+        ]),
   ].join(' ');
 }
 

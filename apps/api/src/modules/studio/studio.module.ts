@@ -50,6 +50,6 @@ import { IdeasService } from './ideas/ideas.service';
     IdeaBatchRunner,
     IdeaScanner,
   ],
-  exports: [ImageGenerationService, StudioAgentTools],
+  exports: [ImageGenerationService, IdeasService, StudioAgentTools],
 })
 export class StudioModule {}

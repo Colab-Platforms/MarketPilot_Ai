@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import type { ConnectionList, ConnectStart } from '@marketpilot/contracts';
@@ -12,8 +12,13 @@ const FLOW_PATH = '/v1/integrations/meta';
 
 type Result = 'connected' | 'no_pages' | 'cancelled' | 'unavailable' | 'failed';
 
+// Only the last line: Prisma errors otherwise repeat the query arguments, tokens included.
+const describe = (cause: unknown) =>
+  cause instanceof Error ? `${cause.name}: ${cause.message.trim().split('\n').pop()}` : 'unknown error';
+
 @Controller('integrations')
 export class MetaConnectionController {
+  private readonly logger = new Logger(MetaConnectionController.name);
   private readonly secureCookies: boolean;
   private readonly webOrigin: string;
 
@@ -57,13 +62,21 @@ export class MetaConnectionController {
   ): Promise<void> {
     const cookie = (request.cookies as Record<string, unknown> | undefined)?.[FLOW_COOKIE];
     response.clearCookie(FLOW_COOKIE, this.cookieOptions());
-    if (error) return this.finish(response, error === 'access_denied' ? 'cancelled' : 'failed');
+    if (error) {
+      this.logger.warn(`Meta returned an error to the callback: ${error}`);
+      return this.finish(response, error === 'access_denied' ? 'cancelled' : 'failed');
+    }
     const flow = await this.flows.read(typeof cookie === 'string' ? cookie : undefined);
-    if (!flow || !code || flow.state !== state) return this.finish(response, 'failed');
+    if (!flow || !code || flow.state !== state) {
+      const reason = !cookie ? 'no flow cookie' : !flow ? 'invalid or expired flow cookie' : !code ? 'no code' : 'state mismatch';
+      this.logger.warn(`Meta callback rejected: ${reason}`);
+      return this.finish(response, 'failed');
+    }
     try {
       const saved = await this.connections.complete(code, flow);
       this.finish(response, saved > 0 ? 'connected' : 'no_pages');
-    } catch {
+    } catch (cause) {
+      this.logger.error(`Meta connection failed: ${describe(cause)}`);
       this.finish(response, this.connections.enabled ? 'failed' : 'unavailable');
     }
   }

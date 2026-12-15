@@ -10,7 +10,7 @@ import { Alert, Skeleton, cn } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
 import { useFormatters } from '@/features/dashboard/format';
 import { useAuthStore } from '@/lib/auth-store';
-import { useProducts } from '@/features/profile/profile-api';
+import { useOfferings } from '@/features/studio/use-offerings';
 import { CreateHeader } from '@/features/studio/create-tabs';
 import type { IdeaSeed } from '@/features/studio/idea-seed';
 import { IdeasRow } from '@/features/studio/ideas-row';
@@ -87,7 +87,7 @@ export function ReelsPage() {
   const role = useAuthStore((state) => state.context?.role);
   const canPlan = role ? PLAN_ROLES.has(role) : false;
   const reels = useReels();
-  const products = useProducts(canPlan);
+  const { offerings, isPending: catalogueLoading } = useOfferings(canPlan);
   const create = useCreateReel();
   const [seed, setSeed] = useState<(IdeaSeed<ReelPrefill> & { ideaId: string }) | null>(null);
 
@@ -105,7 +105,6 @@ export function ReelsPage() {
       { onSuccess: (reel) => router.push(`/create/reels/${reel.id}`) },
     );
   const error = create.error instanceof ApiError ? create.error : null;
-  const productList = products.data?.products ?? [];
 
   function settings() {
     if (!canPlan)
@@ -116,8 +115,8 @@ export function ReelsPage() {
       );
     if (reels.data && !reels.data.available)
       return <Alert tone="info">{t('notSetUp')}</Alert>;
-    if (!reels.data || products.isPending) return <PanelSkeleton />;
-    if (productList.length === 0) {
+    if (!reels.data || catalogueLoading) return <PanelSkeleton />;
+    if (offerings.length === 0) {
       return (
         <Alert tone="info">
           {t.rich('needProduct', {
@@ -132,7 +131,7 @@ export function ReelsPage() {
     }
     return (
       <ReelBriefForm
-        products={productList}
+        offerings={offerings}
         defaults={reels.data.defaults}
         submitting={create.isPending}
         error={
@@ -156,7 +155,7 @@ export function ReelsPage() {
 
       <IdeasRow
         kind="reel"
-        canUse={canPlan && Boolean(reels.data?.available) && productList.length > 0}
+        canUse={canPlan && Boolean(reels.data?.available) && offerings.length > 0}
         pickedId={seed?.ideaId ?? null}
         onUse={applyIdea}
       />

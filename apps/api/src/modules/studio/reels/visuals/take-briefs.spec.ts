@@ -2,7 +2,6 @@ import type { ReelCharacter, ReelSceneSpec } from '@marketpilot/contracts';
 import {
   clipBrief,
   clipHash,
-  keyframeBrief,
   keyframeHash,
   portraitBrief,
   portraitHash,
@@ -118,6 +117,22 @@ describe('keyframe hash', () => {
 
   it('cannot be drawn until everyone in the scene has a portrait', () => {
     expect(keyframeBrief(scene, [asha], new Map(), product)).toBeNull();
+  });
+});
+
+describe('service pictures', () => {
+  const service = { name: 'Hair spa', imageUrls: [], service: true };
+
+  it('follow the scene without asking for a product to be kept in shot', () => {
+    const brief = keyframeBrief(scene, [asha], portraits, service);
+    expect(brief?.product).toBeNull();
+    expect(brief?.service).toBe(true);
+  });
+
+  it('leave product briefs, and so their hashes, as they were', () => {
+    expect(keyframeBrief(scene, [asha], portraits, product)).not.toHaveProperty('service');
+    expect(clipBrief(scene, 'https://img.example/k.png')).not.toHaveProperty('service');
+    expect(clipBrief(scene, 'https://img.example/k.png', true)).toHaveProperty('service', true);
   });
 });
 

@@ -26,31 +26,19 @@
   },
   "sample": {
     "badge": "Sample",
-    "badgeTitle": "Illustrative numbers until your channels are connected",
+    "badgeTitle": "Illustrative numbers until we can report your real ones",
     "noticeStrong": "These are sample numbers.",
     "noticeRest": "Connect Instagram or Facebook and these tiles fill with your real reach, interactions and best times.",
     "connect": "Connect a channel",
-    "u1Title": "Weekend offer: 20% off first visit",
-    "u2Title": "Meet the team behind the counter",
-    "u3Title": "3 tips to get the most from your visit",
-    "u4Title": "New arrivals this week",
-    "a1Title": "Festive season is here. Book early and skip the queue this week.",
-    "a1Caption": "Festive rush is almost here. Book your slot this week and walk straight in, no waiting. Link in bio.",
-    "a1Headline": "Book early, skip the queue",
-    "a2Title": "Behind the scenes: how we prepare every order by hand.",
-    "a2Caption": "Every order is checked and packed by hand. Here is a quick look at how we do it.",
-    "a2Headline": "Behind the scenes",
-    "a3Title": "Thank you for 1,000 happy customers this year.",
-    "a3Caption": "A thousand thank yous. Swipe to see what some of you told us this year.",
-    "a3Headline": "1,000 thank yous",
     "t1Caption": "Before and after: a customer favourite",
     "t2Caption": "Our Sunday special is back",
     "t3Caption": "Answering your 5 most asked questions",
-    "t4Caption": "Store timings for the holiday week"
+    "t4Caption": "Store timings for the holiday week",
+    "noticeConnected": "Your real reach, interactions and best times will show here once analytics is ready."
   },
   "hero": {
-    "waiting": "{waiting, plural, one {# draft needs} other {# drafts need}} your OK before {waiting, plural, one {it goes} other {they go}} out. {scheduled, plural, one {# post is} other {# posts are}} scheduled and will go out on their own.",
-    "allSet": "You're all set. All {scheduled, plural, one {# post} other {# posts}} for the next 7 days are scheduled and will go out on their own.",
+    "waiting": "{waiting, plural, one {# draft needs} other {# drafts need}} your OK. {scheduled, plural, =0 {Nothing is scheduled yet.} one {# post is scheduled.} other {# posts are scheduled.}}",
+    "allSet": "You're all set. {scheduled, plural, one {# post is} other {# posts are}} scheduled for the next 7 days.",
     "review": "Review {count, plural, one {# draft} other {# drafts}}",
     "next7": "Your next 7 days",
     "today": "Today",
@@ -59,7 +47,9 @@
     "dayLabel": "{day}: {summary}",
     "nothingPlanned": "nothing planned",
     "postsScheduled": "{count, plural, one {# post scheduled} other {# posts scheduled}}",
-    "draftsWaiting": "{count, plural, one {# draft waiting} other {# drafts waiting}}"
+    "draftsWaiting": "{count, plural, one {# draft waiting} other {# drafts waiting}}",
+    "empty": "Nothing is planned for the next 7 days yet.",
+    "noChannel": "Connect Instagram or Facebook so approved posts can go out."
   },
   "approvals": {
     "title": "Needs your approval",
@@ -68,22 +58,14 @@
     "next": "Next draft to approve: {title}",
     "caption": "Caption",
     "approve": "Approve",
-    "review": "Review",
     "caughtUp": "All caught up",
-    "caughtUpHint": "Every draft is approved and scheduled.",
+    "caughtUpHint": "No drafts are waiting for you.",
     "alsoWaiting": "Also waiting",
-    "recentlyApproved": "Recently approved",
-    "approved": "Approved",
-    "scheduled": "Scheduled",
-    "undo": "Undo",
-    "undoAria": "Undo approval: {title}",
     "approveAria": "Approve: {title}",
-    "previewAria": "{shape} {format} draft, {ratio}: {headline}",
-    "shapes": {
-      "portrait": "Portrait",
-      "square": "Square",
-      "landscape": "Landscape"
-    }
+    "edit": "Edit",
+    "reject": "Reject",
+    "previewAlt": "Picture for: {title}",
+    "loadError": "We could not load your drafts. Refresh to try again."
   },
   "upNext": {
     "title": "Up next",
@@ -92,7 +74,10 @@
     "calendar": "Calendar",
     "none": "Nothing scheduled yet",
     "noneHint": "Connect a channel and approved drafts show up here.",
-    "today": "Today"
+    "today": "Today",
+    "descriptionNoChannel": "Connect a channel so these can go out.",
+    "noneHintConnected": "Approve a draft or schedule a post and it shows here.",
+    "schedule": "Open calendar"
   },
   "brandProfile": {
     "error": "We could not load your brand profile. Refresh to try again.",
@@ -171,5 +156,16 @@
     "manage": "Manage",
     "posts": "{count} posts",
     "people": "{count} people"
+  },
+  "planner": {
+    "title": "Your week, planned",
+    "off": "We turn today's ideas into {count} picture posts with captions over the next 7 days, then keep doing it every week until you turn it off. Nothing goes out until you approve.",
+    "on": "We plan each new week from your daily ideas. Nothing goes out until you approve.",
+    "planWeek": "Plan my week",
+    "turnOff": "Turn off weekly",
+    "writingIdeas": "Writing today's ideas…",
+    "drafting": "Making your drafts: {drafted} of {total} ready",
+    "answerFirst": "Approve or reject the waiting drafts to plan more.",
+    "error": "We could not load the planner. Refresh to try again."
   }
 }

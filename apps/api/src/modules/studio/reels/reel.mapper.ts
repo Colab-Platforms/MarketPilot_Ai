@@ -10,10 +10,10 @@ import { z } from 'zod';
 import {
   MAX_IDEA_BATCHES,
   createReelSchema,
+  offeringKindSchema,
   reelCharacterSchema,
   reelIdeaSchema,
   reelSceneSpecSchema,
-  type CreateReel,
   type ReelCharacter,
   type ReelIdea,
   type ReelProject,
@@ -43,10 +43,13 @@ export type ProjectRow = ReelProjectRow & {
 
 const ideaContentSchema = reelIdeaSchema.omit({ id: true });
 const castSchema = z.array(reelCharacterSchema);
+// The kind is read from the catalogue when the reel is created, never sent by the browser.
+// Reels made before services existed are product reels.
+const storedBriefSchema = createReelSchema.extend({ offeringKind: offeringKindSchema.default('product') });
 
 // Stored JSON was validated on the way in; anything unreadable is left out rather than failing the page.
-export function briefOf(row: ReelProjectRow): CreateReel {
-  return createReelSchema.parse(row.brief);
+export function briefOf(row: ReelProjectRow): z.output<typeof storedBriefSchema> {
+  return storedBriefSchema.parse(row.brief);
 }
 
 export function ideaOf(row: ReelIdeaRow): ReelIdea | null {

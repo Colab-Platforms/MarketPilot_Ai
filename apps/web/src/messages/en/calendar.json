@@ -137,7 +137,7 @@
   },
   "caption": {
     "label": "What is this post about?",
-    "helperReady": "AI cannot see your file, so a few words help",
+    "helperReady": "AI looks at your file. Add a few words for an offer or detail it cannot see",
     "helperNotReady": "Pick a file and a place first",
     "writeAgain": "Write again",
     "write": "Write with AI",

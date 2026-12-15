@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { LlmError, type LlmPort, type LlmUsage } from '@/infra/llm-providers';
-import type { ImageBrief } from '../image-generate/image-prompt';
+import { SERVICE_RULE, type ImageBrief } from '../image-generate/image-prompt';
 import type { DesignRecipe } from './recipes';
 
-export const IMAGE_CONCEPT_PROMPT_VERSION = 'image.concept@1';
+export const IMAGE_CONCEPT_PROMPT_VERSION = 'image.concept@2';
 
 const SCENE_MAX_CHARS = 450;
 const TEXT_TREATMENT_MAX_CHARS = 220;
@@ -60,7 +60,7 @@ export function composeConceptPrompt(input: ImageConceptInput): { system: string
   const { brief, candidates, count } = input;
   const facts = brief.brand.facts.map((f) => `- ${f.label}: ${neutral(clip(f.value, MAX_FACT_CHARS))}`);
   const product = brief.product
-    ? [`<product>`, `Name: ${neutral(brief.product.name)}`, brief.product.description ? `Description: ${neutral(clip(brief.product.description, 400))}` : null, `</product>`]
+    ? [`<product>`, `Name: ${neutral(brief.product.name)}`, brief.product.description ? `Description: ${neutral(clip(brief.product.description, 400))}` : null, `</product>`, brief.product.kind === 'service' ? SERVICE_RULE : null]
         .filter(Boolean)
         .join('\n')
     : '<product>\nNo specific product: the post is about the business itself.\n</product>';

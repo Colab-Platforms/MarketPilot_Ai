@@ -64,6 +64,19 @@ describe('pickRecipes', () => {
     expect(ids(picked)).toEqual(['liked', 'fresh', 'disliked', 'used']);
   });
 
+  it('keeps object recipes away from services, and service recipes away from products', () => {
+    const recipes = [recipe('both'), recipe('object', { only: 'product' }), recipe('visit', { only: 'service' })];
+    expect(ids(pickRecipes(base({ recipes, offeringKind: 'service' }))).sort()).toEqual(['both', 'visit']);
+    expect(ids(pickRecipes(base({ recipes, offeringKind: 'product' }))).sort()).toEqual(['both', 'object']);
+    expect(ids(pickRecipes(base({ recipes }))).sort()).toEqual(['both', 'object']);
+  });
+
+  it('has enough recipes for a service in every design style', () => {
+    for (const design of ['designed', 'minimal', 'photo'] as const) {
+      expect(DESIGN_RECIPES.filter((r) => r.designs.includes(design) && r.only !== 'product').length).toBeGreaterThanOrEqual(5);
+    }
+  });
+
   it('offers at least four, and two more than the options asked for', () => {
     expect(pickRecipes(base({ recipes: DESIGN_RECIPES }))).toHaveLength(4);
     expect(pickRecipes(base({ recipes: DESIGN_RECIPES, variants: 4 }))).toHaveLength(6);

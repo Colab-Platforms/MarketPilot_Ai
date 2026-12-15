@@ -61,6 +61,7 @@ export function keyframeTargets(row: ProjectRow): Candidate[] {
 // paying for video of an outdated picture would be wasted.
 export function clipTargets(row: ProjectRow): Candidate[] {
   const keyframes = takesBySubject(row, 'keyframe');
+  const { service } = productOf(row);
   const expectedKeyframes = new Map(
     keyframeTargets(row).flatMap((t) => ('hash' in t ? [[t.subject, t.hash] as const] : [])),
   );
@@ -73,7 +74,7 @@ export function clipTargets(row: ProjectRow): Candidate[] {
         blockedBy: 'Draw the keyframes before rendering clips',
       };
     }
-    const brief = clipBrief(scene, keyframe.url, briefOf(row).language);
+    const brief = clipBrief(scene, keyframe.url, briefOf(row).language, service);
     return {
       kind: 'clip',
       subject: scene.id,

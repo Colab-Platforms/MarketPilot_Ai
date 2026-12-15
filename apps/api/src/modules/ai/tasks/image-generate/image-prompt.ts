@@ -1,11 +1,15 @@
-import type { ImageDesign, ImageFontStyle } from '@marketpilot/contracts';
+import type { ImageDesign, ImageFontStyle, OfferingKind } from '@marketpilot/contracts';
 import type { ImageAspectRatio } from '@/infra/llm-providers';
 
-export const IMAGE_PROMPT_VERSION = 'image.generate@9';
+export const IMAGE_PROMPT_VERSION = 'image.generate@10';
 
 // Image models handle a few references well; more mostly adds cost and confusion.
 export const MAX_PRODUCT_REFERENCES = 3;
 export const MAX_STYLE_REFERENCES = 2;
+
+// The other directions speak of "the product", so a service has to say what that means for it.
+export const SERVICE_RULE =
+  'This is a service, not a physical object. Wherever these directions say "the product", show the service instead: it being done, the place it happens, or the tools of the work. Never invent a box, bottle, pack or label for it, and never show a result it cannot honestly promise.';
 
 const MAX_FACT_CHARS = 240;
 
@@ -43,7 +47,8 @@ export interface ImageBrief {
     facts: { label: string; value: string }[];
     colours: string[];
   };
-  product: { name: string; description: string | null; imageUrls: string[] } | null;
+  // What the image is about. A service has no photos and is not a physical object.
+  product: { kind?: OfferingKind; name: string; description: string | null; imageUrls: string[] } | null;
   // Images to follow for look and layout only: the owner's posts and images they starred or liked.
   styleImageUrls: string[];
   // Lines learned from the owner's feedback on earlier images (ADR 0014).
@@ -224,6 +229,7 @@ function brandSection(brief: ImageBrief): string {
 function productSection(brief: ImageBrief, slots: ReferenceSlots): string {
   if (!brief.product) return '';
   const description = brief.product.description ? ` ${clip(brief.product.description, MAX_FACT_CHARS)}` : '';
+  if (brief.product.kind === 'service') return `Featured service: ${brief.product.name}.${description}\n${SERVICE_RULE}`;
   const head = `Featured product: ${brief.product.name}.${description}`;
   const { first, count } = slots.product;
   if (count === 0) return head;

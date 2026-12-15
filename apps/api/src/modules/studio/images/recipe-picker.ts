@@ -1,4 +1,4 @@
-import type { ImageDesign } from '@marketpilot/contracts';
+import type { ImageDesign, OfferingKind } from '@marketpilot/contracts';
 import type { DesignRecipe } from '@/modules/ai';
 
 // How many recipes the creative director chooses from: enough for real choice, few enough
@@ -18,6 +18,8 @@ export interface PickRecipesInput {
   // The confirmed business category, e.g. "Sweet shop, mithai". Empty when unknown.
   category: string;
   request: string;
+  // What the image is about; null for a post about the business itself.
+  offeringKind?: OfferingKind | null;
   // Newest first, as used by this brand's recent images.
   recentRecipeIds: string[];
   stats: ReadonlyMap<string, RecipeStats>;
@@ -46,8 +48,10 @@ export function pickRecipes(input: PickRecipesInput): DesignRecipe[] {
   const recent = new Set(input.recentRecipeIds.slice(0, RECENT_HELD_BACK));
   const count = Math.max(MIN_CANDIDATES, input.variants + 2);
 
+  const subject: OfferingKind = input.offeringKind ?? 'product';
+
   return input.recipes
-    .filter((r) => r.designs.includes(input.design))
+    .filter((r) => r.designs.includes(input.design) && (!r.only || r.only === subject))
     .map((recipe) => {
       const fits = recipe.fits.length === 0 ? 0.5 : recipe.fits.some((k) => mentions(categoryWords, k)) ? 2 : categoryWords.length > 0 ? -1 : 0;
       const occasion = recipe.occasions.some((k) => mentions(requestWords, k)) ? 2 : 0;

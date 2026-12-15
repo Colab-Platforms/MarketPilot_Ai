@@ -12,6 +12,7 @@ import {
   aiFieldPayloadSchema,
   productPayloadSchema,
   profilePayloadSchema,
+  servicePayloadSchema,
   socialPayloadSchema,
 } from './candidate-payload';
 
@@ -144,6 +145,30 @@ export class ScanReviewService {
         update: { status: 'verified', verifiedAt: new Date(), verifiedByUserId: context.userId },
       });
       return null;
+    }
+
+    if (row.kind === 'service') {
+      const payload = servicePayloadSchema.parse(row.payload);
+      const data = {
+        name: payload.name,
+        description: payload.description,
+        canonicalUrl: payload.url,
+        priceMinor: payload.priceMinor,
+        currency: payload.currency ?? 'INR',
+        sourceUrl: payload.url ?? payload.sourceUrl,
+      };
+      // A rescan proposes the same service again; the name is what identifies it.
+      const existing = await tx.brandService.findFirst({
+        where: { brandId: context.brandId, name: { equals: payload.name, mode: 'insensitive' } },
+      });
+      if (existing) {
+        await tx.brandService.update({
+          where: { id: existing.id },
+          data: { ...data, status: 'verified', verifiedAt: new Date(), verifiedByUserId: context.userId },
+        });
+      } else {
+        await tx.brandService.create({ data: { ...common, ...data } });
+      }
     }
 
     if (row.kind === 'product') {

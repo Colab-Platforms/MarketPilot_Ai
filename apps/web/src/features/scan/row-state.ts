@@ -5,6 +5,7 @@ export type ProfileCandidate = Extract<ScanCandidate, { kind: 'business_profile'
 export type AiCandidate = Extract<ScanCandidate, { kind: 'profile_field' }>;
 export type SocialCandidate = Extract<ScanCandidate, { kind: 'social_link' }>;
 export type ProductCandidate = Extract<ScanCandidate, { kind: 'product' }>;
+export type ServiceCandidate = Extract<ScanCandidate, { kind: 'service' }>;
 
 export interface RowState {
   isChecked: (id: string) => boolean;

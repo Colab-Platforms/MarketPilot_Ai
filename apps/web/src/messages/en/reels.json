@@ -1,16 +1,16 @@
 {
   "page": {
-    "description": "Short product reels. Start from an idea, then shape the storyboard scene by scene.",
+    "description": "Short reels for your products and services. Start from an idea, then shape the storyboard scene by scene.",
     "loading": "Loading",
     "roleCannotPlan": "Your role can view reels but not plan them. Ask an owner or manager.",
     "notSetUp": "Reel planning is not set up for this workspace yet.",
-    "needProduct": "Reels are built around a product. <link>Add a product to your brand profile</link> first.",
+    "needProduct": "Reels are built around a product or service. <link>Add one to your brand profile</link> first.",
     "startFailed": "We could not start planning your reel. Try again.",
     "yourReels": "Your reels",
     "loadError": "We could not load your reels.",
     "tryAgain": "Try again",
     "emptyTitle": "Your reels will show up here",
-    "emptyBody": "Pick a product and a goal, then press Write my reel. You get three ideas to choose from.",
+    "emptyBody": "Pick a product or service and a goal, then press Write my reel. You get three ideas to choose from.",
     "open": "Open {title}",
     "reelFor": "Reel for {product}",
     "scenes": "{count, plural, one {# scene} other {# scenes}}"
@@ -22,13 +22,13 @@
     "pickIdea": "Pick an idea"
   },
   "goals": {
-    "awareness": { "label": "Get noticed", "hint": "Introduce the product to people who do not know it yet" },
+    "awareness": { "label": "Get noticed", "hint": "Introduce it to people who do not know it yet" },
     "offer": { "label": "Drive sales", "hint": "Give people a reason to buy now" },
     "launch": { "label": "Launch", "hint": "Announce something new" },
     "education": { "label": "Teach", "hint": "Show how to use it or why it works" }
   },
   "languages": { "english": "English", "hindi": "Hindi", "hinglish": "Hinglish" },
-  "shots": { "close_up": "Close-up", "medium": "Medium", "wide": "Wide", "detail": "Product detail" },
+  "shots": { "close_up": "Close-up", "medium": "Medium", "wide": "Wide", "detail": "Detail shot" },
   "cameras": {
     "static": "Still camera",
     "push_in": "Slow push in",
@@ -43,8 +43,9 @@
     "note": "You get three ideas to choose from, then shape the storyboard scene by scene.",
     "write": "Write my reel",
     "basics": "Basics",
-    "product": "Product",
-    "pickProduct": "Pick a product",
+    "product": "Product or service",
+    "service": "Service",
+    "pickProduct": "Pick one",
     "goal": "Goal",
     "format": "Format",
     "length": "Length",
@@ -76,7 +77,7 @@
     "summary": "{product} · {goal} · {seconds} seconds · {language}"
   },
   "ideas": {
-    "finding": "Reading what is working on Reels right now and writing ideas for your product. This takes up to a minute.",
+    "finding": "Reading what is working on Reels right now and writing ideas for you. This takes up to a minute.",
     "failed": "That did not work. Try again.",
     "tryAgain": "Try again",
     "more": "Show 3 more ideas",
@@ -116,7 +117,7 @@
     "down": "Move down",
     "addAfter": "Add a scene after",
     "delete": "Delete",
-    "product": "Product",
+    "product": "Product or service",
     "text": "Text",
     "voice": "Voice",
     "keyframeAlt": "Keyframe for scene {number}: {action}",
@@ -140,7 +141,7 @@
     "whatHelper": "One simple movement that fits in a few seconds.",
     "whatMissing": "Describe what happens",
     "who": "Who is in it",
-    "productVisible": "Product visible",
+    "productVisible": "Product or service visible",
     "onScreenText": "On-screen text",
     "onScreenHelper": "A few words shown over this scene.",
     "voiceover": "Voiceover",
@@ -155,7 +156,7 @@
     "title": "Rewrite scene {number}",
     "description": "Say what to change. Only this scene is rewritten; the rest stays as it is.",
     "label": "What should change?",
-    "suggestions": { "fun": "Make it more fun", "closer": "Show the product closer", "hook": "Make the hook stronger", "simpler": "Simpler action" },
+    "suggestions": { "fun": "Make it more fun", "closer": "Show it closer", "hook": "Make the hook stronger", "simpler": "Simpler action" },
     "submit": "Rewrite scene"
   },
   "cast": {

@@ -10,7 +10,6 @@ import {
   REEL_LENGTHS,
   REEL_NOTES_MAX_CHARS,
   type CreateReelInput,
-  type ProductItem,
   type ReelGoal,
   type ReelLanguage,
   type ReelList,
@@ -24,12 +23,13 @@ import {
   SettingsPanel,
 } from '@/features/studio/settings-panel';
 import { IdeaSeedNote, type IdeaSeed } from '@/features/studio/idea-seed';
+import type { OfferingChoice } from '@/features/studio/use-offerings';
 
 
 type RowId = 'product' | 'goal' | 'length' | 'language' | 'audience' | 'notes';
 
 interface ReelBriefFormProps {
-  products: ProductItem[];
+  offerings: OfferingChoice[];
   defaults: ReelList['defaults'];
   submitting: boolean;
   error: string | null;
@@ -41,7 +41,7 @@ interface ReelBriefFormProps {
 }
 
 export function ReelBriefForm({
-  products,
+  offerings,
   defaults,
   submitting,
   error,
@@ -68,18 +68,18 @@ export function ReelBriefForm({
     hint: t(`lengthHint.${s}`),
   }));
   const [open, setOpen] = useState<RowId | null>(null);
-  const [productId, setProductId] = useState(products[0]?.id ?? '');
+  const [productId, setProductId] = useState(offerings[0]?.id ?? '');
   const [goal, setGoal] = useState<ReelGoal>('awareness');
   const [length, setLength] = useState<'15' | '30'>('15');
   const [language, setLanguage] = useState<ReelLanguage>(defaults.language);
   const [audience, setAudience] = useState('');
   const [notes, setNotes] = useState('');
   const toggle = (id: RowId) => setOpen((current) => (current === id ? null : id));
-  const product = products.find((p) => p.id === productId);
+  const offering = offerings.find((o) => o.id === productId);
 
-  // Using an idea replaces the settings with its own. A brand idea has no product, so the
-  // current product stays. Only a new seed applies, so a refetch never overwrites edits.
-  const productIds = products.map((p) => p.id).join(',');
+  // Using an idea replaces the settings with its own. A brand idea names nothing, so the
+  // current choice stays. Only a new seed applies, so a refetch never overwrites edits.
+  const offeringIds = offerings.map((o) => o.id).join(',');
   useEffect(() => {
     if (!seed) return;
     const idea = seed.prefill;
@@ -87,13 +87,13 @@ export function ReelBriefForm({
     setLength(String(idea.lengthSeconds) as '15' | '30');
     if (idea.language) setLanguage(idea.language);
     setNotes(idea.notes);
-    if (idea.productId && productIds.split(',').includes(idea.productId))
+    if (idea.productId && offeringIds.split(',').includes(idea.productId))
       setProductId(idea.productId);
     setOpen('notes');
   }, [seed?.id]);
 
   function reset() {
-    setProductId(products[0]?.id ?? '');
+    setProductId(offerings[0]?.id ?? '');
     setGoal('awareness');
     setLength('15');
     setLanguage(defaults.language);
@@ -143,7 +143,7 @@ export function ReelBriefForm({
         <SettingRow
           icon={Package}
           label={t('product')}
-          value={product?.name ?? t('pickProduct')}
+          value={offering?.name ?? t('pickProduct')}
           error={fieldErrors.productId}
           open={open === 'product'}
           onToggle={() => toggle('product')}
@@ -156,10 +156,10 @@ export function ReelBriefForm({
               setProductId(id);
               setOpen(null);
             }}
-            items={products.map((p) => ({
-              value: p.id,
-              label: p.name,
-              hint: p.category ?? undefined,
+            items={offerings.map((o) => ({
+              value: o.id,
+              label: o.name,
+              hint: o.kind === 'service' ? t('service') : (o.category ?? undefined),
             }))}
           />
         </SettingRow>

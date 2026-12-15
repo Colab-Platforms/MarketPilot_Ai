@@ -34,6 +34,9 @@ export interface GenerationActor {
   role: WorkspaceRole;
 }
 const MAX_ACTIVE_PER_WORKSPACE = 2;
+// The weekly planner's jobs. They are bounded by the plan, so they neither wait for the owner's
+// own images nor block them; the daily limit still counts them.
+export const PLANNED_KEY_PREFIX = 'plan:';
 const LIST_LIMIT = 30;
 const DAY_MS = 24 * 60 * 60_000;
 // Jobs run in this process. One still open after this was lost to a restart; with three
@@ -82,8 +85,8 @@ export class ImageGenerationService {
     const brandId = await this.prisma.withTenant(workspaceId, (tx) => this.profiles.brandIdOf(tx, workspaceId));
     const context = await this.memory.visualContext(workspaceId, brandId, input.productId);
     if (input.productId && !context.product) {
-      throw new DomainError(ErrorCode.Validation, 'That product was not found', 400, {
-        fields: { productId: 'Choose one of your products' },
+      throw new DomainError(ErrorCode.Validation, 'That product or service was not found', 400, {
+        fields: { productId: 'Choose one of your products or services' },
       });
     }
     const resolved = resolveInput(input, context);
@@ -93,7 +96,7 @@ export class ImageGenerationService {
     let candidates: DesignRecipe[] = [];
     try {
       created = await this.prisma.withTenant(workspaceId, async (tx) => {
-        await this.assertWithinLimits(tx, workspaceId, input.variants);
+        await this.assertWithinLimits(tx, workspaceId, input.variants, idempotencyKey.startsWith(PLANNED_KEY_PREFIX));
         const styleReferenceUrls = await this.references.pick(tx, brandId, context.recentPostUrls, {
           design: resolved.design,
           productId: context.product?.id ?? null,
@@ -105,6 +108,7 @@ export class ImageGenerationService {
           design: resolved.design,
           category: context.facts.filter((f) => f.key === 'category' || f.key === 'subcategory').map((f) => f.value).join(', '),
           request: input.brief,
+          offeringKind: context.product?.kind ?? null,
           recentRecipeIds: history.recentRecipeIds,
           stats: history.stats,
           variants: input.variants,
@@ -152,7 +156,7 @@ export class ImageGenerationService {
     return { url: found.url, generation: toImageGeneration(found.generation) };
   }
 
-  async get(principal: AuthPrincipal, id: string): Promise<ImageGeneration> {
+  async get(principal: Pick<AuthPrincipal, 'workspaceId' | 'userId'>, id: string): Promise<ImageGeneration> {
     const found = await this.prisma.withTenant(principal.workspaceId, async (tx) => {
       await this.closeLost(tx);
       const row = await tx.studioGeneration.findFirst({ where: { id, kind: 'image' }, include: { outputs: true } });
@@ -199,17 +203,15 @@ export class ImageGenerationService {
   }
 
   // A spend guard until credits exist: images made in the last day plus those still being made.
-  private async assertWithinLimits(tx: TenantTx, workspaceId: string, variants: number): Promise<void> {
+  private async assertWithinLimits(tx: TenantTx, workspaceId: string, variants: number, planned: boolean): Promise<void> {
     const since = new Date(Date.now() - DAY_MS);
-    const [active, made] = await Promise.all([
-      tx.studioGeneration.aggregate({
-        where: { workspaceId, status: { in: [...ACTIVE] }, createdAt: { gt: new Date(Date.now() - STALE_AFTER_MS) } },
-        _count: true,
-        _sum: { requested: true },
-      }),
+    const open = { workspaceId, status: { in: [...ACTIVE] }, createdAt: { gt: new Date(Date.now() - STALE_AFTER_MS) } };
+    const [own, active, made] = await Promise.all([
+      tx.studioGeneration.count({ where: { ...open, NOT: { idempotencyKey: { startsWith: PLANNED_KEY_PREFIX } } } }),
+      tx.studioGeneration.aggregate({ where: open, _sum: { requested: true } }),
       tx.studioOutput.count({ where: { workspaceId, createdAt: { gt: since } } }),
     ]);
-    if (active._count >= MAX_ACTIVE_PER_WORKSPACE) {
+    if (!planned && own >= MAX_ACTIVE_PER_WORKSPACE) {
       throw new DomainError(ErrorCode.RateLimited, 'Wait for your current images to finish, then try again', 429);
     }
     if (made + (active._sum.requested ?? 0) + variants > this.dailyLimit) {

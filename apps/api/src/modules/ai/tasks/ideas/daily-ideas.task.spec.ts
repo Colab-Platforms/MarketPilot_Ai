@@ -10,8 +10,8 @@ const input: DailyIdeasInput = {
   language: 'english',
   displayLanguage: 'en',
   slots: [
-    { position: 1, product: { name: 'Kaju katli', category: 'Sweets', description: null, price: '₹600' } },
-    { position: 2, product: null },
+    { position: 1, offering: { kind: 'product', name: 'Kaju katli', category: 'Sweets', description: null, price: '₹600' } },
+    { position: 2, offering: null },
   ],
   signals: [
     { id: 'occasion-christmas-2026', type: 'occasion', text: 'Christmas is in 5 days.' },

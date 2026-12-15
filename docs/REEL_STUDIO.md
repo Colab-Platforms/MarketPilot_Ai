@@ -1,5 +1,7 @@
 # Reel Studio: product reel generation
 
+A reel can be about a service as well as a product (ADR 0017). `productId` then holds the service id; a service has no photos, and no picture or clip prompt asks for a product to be kept in shot.
+
 Status: approved by the owner, 2026-11-20, including the override of the deferral below. ADR 0011 (video provider) follows the spike in section 9. ADR 0012 (assembly with ffmpeg, plus music) follows before phase 4.
 
 ARCHITECTURE.md section 12 defers generative video from the MVP. This document pulls a scoped version forward at the owner's request. It reuses the image pipeline (ADR 0008), the asset library (ADR 0009) and the Business Brain. It adds one provider (Higgsfield) and the first real worker queue.

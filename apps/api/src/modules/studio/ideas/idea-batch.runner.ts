@@ -3,16 +3,16 @@ import type { IdeaBatch as BatchRow, Prisma } from '@prisma/client';
 import { DAILY_IDEAS_PER_KIND, DEFAULT_LOCALE, toLocale, type IdeaKind, type IdeaPrefill, type Locale } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { AiService, type DailyIdeaDraft, type IdeaSlot } from '@/modules/ai';
-import { MemoryService, type IdeaContext, type IdeaProduct } from '@/modules/memory';
+import { MemoryService, type IdeaContext, type IdeaOffering } from '@/modules/memory';
 import { ReelTrendService } from '../reels/reel-trend.service';
 import { dateAsDay, dayAsDate, daysAgo } from './idea-day';
 import { buildSignals } from './idea-signals';
-import { pickProducts, type ProductHistory } from './slot-picker';
+import { pickOfferings, type OfferingHistory } from './slot-picker';
 
 const HISTORY_DAYS = 14;
 const FAILED = 'We could not write today’s ideas. They will be back tomorrow.';
 
-interface History extends ProductHistory {
+interface History extends OfferingHistory {
   recentTitles: string[];
   usedTitles: string[];
 }
@@ -35,10 +35,10 @@ export class IdeaBatchRunner {
     try {
       const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId);
       const history = await this.history(batch, today);
-      const products = pickProducts(context.products, history, today, DAILY_IDEAS_PER_KIND);
+      const offerings = pickOfferings(context.offerings, history, today, DAILY_IDEAS_PER_KIND);
       const slots: IdeaSlot[] = Array.from({ length: DAILY_IDEAS_PER_KIND }, (_, i) => ({
         position: i + 1,
-        product: products[i] ? productFacts(products[i]) : null,
+        offering: offerings[i] ? offeringFacts(offerings[i]) : null,
       }));
       const trends = await this.trends.trendsFor(context);
       const signals = buildSignals({ today, trends, competitors: context.competitors });
@@ -65,9 +65,9 @@ export class IdeaBatchRunner {
       }
       if (result.ideas.length === 0) throw new Error('No usable ideas');
 
-      await this.save(batch, context, products, result.ideas, {
+      await this.save(batch, context, offerings, result.ideas, {
         inputs: {
-          products: products.map((p) => p.id),
+          offerings: offerings.map((o) => o.id),
           signals: signals.map((s) => s.id),
           trendCount: trends.length,
         },
@@ -128,7 +128,7 @@ export class IdeaBatchRunner {
   private async save(
     batch: BatchRow,
     context: IdeaContext,
-    products: IdeaProduct[],
+    offerings: IdeaOffering[],
     ideas: DailyIdeaDraft[],
     record: Omit<Prisma.IdeaBatchUpdateInput, 'status'>,
   ): Promise<void> {
@@ -136,18 +136,19 @@ export class IdeaBatchRunner {
       await tx.dailyIdea.deleteMany({ where: { batchId: batch.id } });
       await tx.dailyIdea.createMany({
         data: ideas.map((idea) => {
-          const product = products[idea.position - 1] ?? null;
+          const offering = offerings[idea.position - 1] ?? null;
           return {
             workspaceId: batch.workspaceId,
             batchId: batch.id,
             position: idea.position,
-            productId: product?.id ?? null,
-            productName: product?.name ?? null,
+            // The columns keep their names; they hold a service as well (see contracts/offering).
+            productId: offering?.id ?? null,
+            productName: offering?.name ?? null,
             title: idea.title,
             hook: idea.hook,
             whyNow: { type: idea.reason.type, label: idea.reason.label, signalId: idea.reason.signalId },
             format: idea.format,
-            prefill: prefillOf(batch.kind, idea, product?.id ?? null, context) as Prisma.InputJsonValue,
+            prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context) as Prisma.InputJsonValue,
           };
         }),
       });
@@ -159,8 +160,8 @@ export class IdeaBatchRunner {
   }
 }
 
-function productFacts(product: IdeaProduct): IdeaSlot['product'] {
-  return { name: product.name, category: product.category, description: product.description, price: product.price };
+function offeringFacts({ kind, name, category, description, price }: IdeaOffering): IdeaSlot['offering'] {
+  return { kind, name, category, description, price };
 }
 
 // What "Use" fills in the Create settings for this idea.

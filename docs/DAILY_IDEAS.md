@@ -1,6 +1,6 @@
 # Daily ideas
 
-Every brand gets 4 new post ideas and 4 new reel ideas each day, shown at the top of Create. Each idea is about a different product, says why it fits today (a trend, an occasion, a competitor gap, the season), and fills the Create settings in one tap.
+Every brand gets 4 new post ideas and 4 new reel ideas each day, shown at the top of Create. Each idea is about a different product or service (ADR 0017), says why it fits today (a trend, an occasion, a competitor gap, the season), and fills the Create settings in one tap.
 
 Read this before touching `modules/studio/ideas`, the `ideas.*` AI tasks or the ideas row on Create.
 
@@ -11,7 +11,7 @@ Read this before touching `modules/studio/ideas`, the `ideas.*` AI tasks or the 
 | When are ideas built? | A nightly job at about 05:00 IST for workspaces active in the last 7 days. If a batch is missing when someone opens Create, it is built then (build on visit). |
 | How many? | 4 post ideas and 4 reel ideas per brand per day. No refresh. |
 | Which days? | Today only. No week view; weekly planning belongs to the calendar. |
-| Fewer than 4 products? | Spare slots become brand ideas (offer, behind the scenes, occasion greeting, customer trust). Products are not repeated. |
+| Fewer than 4 products and services? | Spare slots become brand ideas (offer, behind the scenes, occasion greeting, customer trust). None is repeated. |
 | Do ideas cost credits? | No. Credits are spent when an idea becomes images or a reel. |
 
 ## How a batch is built
@@ -25,8 +25,8 @@ Read this before touching `modules/studio/ideas`, the `ideas.*` AI tasks or the 
    - **Brand:** products, offers, audience, voice and goals from the profile.
    - **History:** the last 14 days of ideas with their status (used, dismissed), so ideas do not repeat and lean towards what the owner picks.
 4. **Pick the slots in code** (rule 3, AI proposes and code decides):
-   - Score each product: best seller (featured), in stock, has photos, days since it last appeared in an idea.
-   - Posts take the top 4 distinct products. Reels take the next 4 when the brand has 8 or more products; otherwise reels reuse post products with a different angle.
+   - Score each product and service: best seller (featured), in stock, has photos, days since it last appeared in an idea.
+   - Posts take the top 4 distinct ones. Reels take the next 4 when the brand has 8 or more; otherwise reels reuse the posts' choices with a different angle.
    - Missing slots become brand-idea slots.
 5. **Write the ideas.** One AI call per kind (`ideas.post.daily`, `ideas.reel.daily`) gets the slots and inputs and returns 4 ideas. Each idea must name its reason (`trend`, `occasion`, `competitor`, `season`, `evergreen`) and point at an input we supplied by its id. The output is validated with Zod; an idea whose reason points at nothing we supplied, or of the wrong type, is dropped. When ideas are dropped the call is retried once and the fuller answer kept; the batch fails only when no idea survives.
 6. **Save.** The batch becomes `ready` with its ideas, or `failed` with a message. Tokens and cost are recorded on the batch, as for images and reels.
@@ -61,5 +61,4 @@ The "Post ideas for today" / "Reel ideas for today" row on Create (design: `docs
 ## Not yet
 
 - Competitors' recent posts (needs Meta, see the deferred connection note).
-- Feeding the ideas into Home's "Needs your approval" drafts (the strategist agent, M8).
 - A refresh or a week view.

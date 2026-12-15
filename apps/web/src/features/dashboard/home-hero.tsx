@@ -1,7 +1,6 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@marketpilot/ui';
-import type { PendingApproval, UpcomingPost } from './dashboard-types';
 import { dayPartOf, useFormatters } from './format';
 
 type Scene = 'morning' | 'day' | 'evening' | 'night';
@@ -27,21 +26,27 @@ const sameDay = (a: Date, b: Date) =>
 interface HomeHeroProps {
   firstName?: string;
   now: Date;
-  approvals: PendingApproval[];
-  approved: ReadonlySet<string>;
-  upNext: UpcomingPost[];
+  drafts: Date[];
+  scheduled: Date[];
+  // False until a channel is connected: nothing goes out by itself.
+  publishing: boolean;
 }
 
-export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHeroProps) {
+export function HomeHero({ firstName, now, drafts, scheduled, publishing }: HomeHeroProps) {
   const t = useTranslations('dashboard');
   const format = useFormatters();
   const scene = sceneAt(now);
-  const waiting = approvals.filter((a) => !approved.has(a.id)).length;
+  const waiting = drafts.length;
   const weekEnd = new Date(now);
   weekEnd.setDate(weekEnd.getDate() + 7);
-  const scheduled = upNext.filter((p) => p.scheduledFor < weekEnd).length + (approvals.length - waiting);
-
-  const body = waiting > 0 ? t('hero.waiting', { waiting, scheduled }) : t('hero.allSet', { scheduled });
+  const thisWeek = scheduled.filter((date) => date < weekEnd).length;
+  const base =
+    waiting > 0
+      ? t('hero.waiting', { waiting, scheduled: thisWeek })
+      : thisWeek > 0
+        ? t('hero.allSet', { scheduled: thisWeek })
+        : t('hero.empty');
+  const body = !publishing && waiting + thisWeek > 0 ? `${base} ${t('hero.noChannel')}` : base;
 
   const summaryOf = (marks: ('scheduled' | 'draft')[]) => {
     const scheduledCount = marks.filter((m) => m === 'scheduled').length;
@@ -59,10 +64,8 @@ export function HomeHero({ firstName, now, approvals, approved, upNext }: HomeHe
     const date = new Date(now);
     date.setDate(date.getDate() + i);
     const marks = [
-      ...upNext.filter((p) => sameDay(p.scheduledFor, date)).map(() => 'scheduled' as const),
-      ...approvals
-        .filter((a) => sameDay(a.proposedFor, date))
-        .map((a) => (approved.has(a.id) ? ('scheduled' as const) : ('draft' as const))),
+      ...scheduled.filter((at) => sameDay(at, date)).map(() => 'scheduled' as const),
+      ...drafts.filter((at) => sameDay(at, date)).map(() => 'draft' as const),
     ];
     return { date, today: i === 0, marks };
   });

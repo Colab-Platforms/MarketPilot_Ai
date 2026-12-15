@@ -1,7 +1,7 @@
 import type { ProfileFieldState, ScanCandidate } from '@marketpilot/contracts';
 import { formatRupees, type Draft } from '@/features/fields/field-draft';
 
-type ProductCandidate = Extract<ScanCandidate, { kind: 'product' }>;
+type PricedCandidate = Extract<ScanCandidate, { kind: 'product' | 'service' }>;
 
 export function hostOf(url: string): string {
   try {
@@ -11,16 +11,16 @@ export function hostOf(url: string): string {
   }
 }
 
-export function priceOf(product: ProductCandidate): string | null {
-  if (product.priceMinor === undefined) return null;
+export function priceOf(offering: PricedCandidate): string | null {
+  if (offering.priceMinor === undefined) return null;
   try {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: product.currency ?? 'INR',
+      currency: offering.currency ?? 'INR',
       maximumFractionDigits: 0,
-    }).format(product.priceMinor / 100);
+    }).format(offering.priceMinor / 100);
   } catch {
-    return `${product.priceMinor / 100} ${product.currency ?? ''}`.trim();
+    return `${offering.priceMinor / 100} ${offering.currency ?? ''}`.trim();
   }
 }
 

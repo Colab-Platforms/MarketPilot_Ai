@@ -7,7 +7,8 @@ import { Alert, Button } from '@marketpilot/ui';
 import { BrandSection, LOGO_KEY, LOOK_KEYS } from './review-brand';
 import { ProductsSection, ReviewCard, SocialSection } from './review-media';
 import { AiReviewRow, ProfileReviewRow } from './review-rows';
-import type { AiCandidate, ProductCandidate, ProfileCandidate, RowState, SocialCandidate } from './row-state';
+import type { AiCandidate, ProductCandidate, ProfileCandidate, RowState, ServiceCandidate, SocialCandidate } from './row-state';
+import { ServicesSection } from './review-services';
 
 export type { RowState } from './row-state';
 
@@ -83,6 +84,7 @@ export function ReviewCandidates({ candidates, rows, brandName, host }: ReviewCa
   const ai = candidates.filter((c): c is AiCandidate => c.kind === 'profile_field');
   const social = candidates.filter((c): c is SocialCandidate => c.kind === 'social_link');
   const products = candidates.filter((c): c is ProductCandidate => c.kind === 'product');
+  const services = candidates.filter((c): c is ServiceCandidate => c.kind === 'service');
 
   const logo = profile.find((c) => c.field === 'logoUrl') ?? ai.find((c) => c.key === LOGO_KEY) ?? null;
   const looks = ai.filter((c) => isLook(c.key));
@@ -119,6 +121,7 @@ export function ReviewCandidates({ candidates, rows, brandName, host }: ReviewCa
       ))}
       {social.length > 0 ? <SocialSection social={social} rows={rows} /> : null}
       {products.length > 0 ? <ProductsSection products={products} rows={rows} /> : null}
+      {services.length > 0 ? <ServicesSection services={services} rows={rows} /> : null}
     </div>
   );
 }
