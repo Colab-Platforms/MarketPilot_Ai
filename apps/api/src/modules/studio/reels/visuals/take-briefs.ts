@@ -67,6 +67,7 @@ export function clipBrief(
   scene: ReelSceneSpec,
   keyframeUrl: string,
   language: ReelLanguage,
+  service = false,
 ): ReelClipBrief {
   const requirements = scene.shotRequirements ?? null;
   const shotRequirements = requirements

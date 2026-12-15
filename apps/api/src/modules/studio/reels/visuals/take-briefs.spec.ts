@@ -2,6 +2,7 @@ import type { ReelCharacter, ReelSceneSpec } from '@marketpilot/contracts';
 import {
   clipBrief,
   clipHash,
+  keyframeBrief,
   keyframeHash,
   portraitBrief,
   portraitHash,
@@ -131,8 +132,8 @@ describe('service pictures', () => {
 
   it('leave product briefs, and so their hashes, as they were', () => {
     expect(keyframeBrief(scene, [asha], portraits, product)).not.toHaveProperty('service');
-    expect(clipBrief(scene, 'https://img.example/k.png')).not.toHaveProperty('service');
-    expect(clipBrief(scene, 'https://img.example/k.png', true)).toHaveProperty('service', true);
+    expect(clipBrief(scene, 'https://img.example/k.png', 'english')).not.toHaveProperty('service');
+    expect(clipBrief(scene, 'https://img.example/k.png', 'english', true)).toHaveProperty('service', true);
   });
 });
 

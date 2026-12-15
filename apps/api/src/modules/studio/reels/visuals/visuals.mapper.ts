@@ -124,7 +124,7 @@ export function toVisuals(row: ProjectRow, availability: VisualsAvailability): R
       const keyframe = selectedTake(keyframes.get(scene.id));
       const expected =
         keyframe && keyframe.inputsHash === expectedKeyframes[index]
-          ? clipHash(clipBrief(scene, keyframe.url, product.service, briefOf(row).language))
+          ? clipHash(clipBrief(scene, keyframe.url, briefOf(row).language, product.service))
           : null;
       return slot(scene.id, clips.get(scene.id) ?? [], expected, true);
     }),
