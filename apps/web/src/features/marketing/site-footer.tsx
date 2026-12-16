@@ -1,16 +1,33 @@
 import Link from 'next/link';
 import { Logo } from './logo';
-import { sectionLinks } from './site-header';
 import { Container, focusRing } from './section';
 
-// Only pages that exist today. Help, legal and social links join once those pages are live.
+// Only pages that exist today. Legal and social links join once those pages are live.
 const columns = [
-  { heading: 'Product', links: sectionLinks },
   {
-    heading: 'Get started',
+    heading: 'Product',
     links: [
-      { href: '/register', label: 'Create an account' },
-      { href: '/login', label: 'Sign in' },
+      { href: '/#how', label: 'How it works' },
+      { href: '/#controls', label: 'Your controls' },
+      { href: '/pricing', label: 'Pricing' },
+      { href: '/#faq', label: 'Questions' },
+    ],
+  },
+  {
+    heading: 'Resources',
+    links: [
+      { href: '/help', label: 'Help centre' },
+      { href: '/help#help-start', label: 'Getting started' },
+      { href: '/help#help-connect', label: 'Instagram and Facebook' },
+      { href: '/help#help-billing', label: 'Credits and billing' },
+    ],
+  },
+  {
+    heading: 'Company',
+    links: [
+      { href: '/about', label: 'About us' },
+      { href: '/pricing#plan-agency', label: 'For agencies' },
+      { href: '/contact', label: 'Contact' },
     ],
   },
 ];
@@ -23,14 +40,14 @@ export function SiteFooter() {
       <Container className="flex flex-col gap-12 pb-2 pt-16">
         <div className="flex flex-col justify-between gap-12 md:flex-row">
           <div className="flex max-w-form flex-col gap-4">
-            <Link href="#top" aria-label="Back to top" className={`self-start rounded-sm ${focusRing}`}>
+            <Link href="/" aria-label="MarketPilot home" className={`self-start rounded-sm ${focusRing}`}>
               <Logo />
             </Link>
             <p className="text-body text-ink-secondary">
               Marketing that takes off while you run the shop. Made in India, for India&apos;s local businesses.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:gap-x-16">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 md:gap-x-16">
             {columns.map((column) => (
               <nav key={column.heading} aria-label={column.heading} className="flex flex-col gap-3">
                 <p className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">{column.heading}</p>

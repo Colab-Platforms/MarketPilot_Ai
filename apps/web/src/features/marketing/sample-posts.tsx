@@ -33,6 +33,7 @@ export function SamplePosts() {
         <SectionIntro
           titleId="samples-title"
           title="Posts your customers will actually stop for."
+          description="Pick your business to see the kind of posts we make for it, from offers and new arrivals to tips and behind-the-scenes reels."
           aside={<PillToggle label="Post language" options={languages} value={language} onChange={setLanguage} />}
         />
         <PillToggle
@@ -53,7 +54,6 @@ export function SamplePosts() {
             {business.posts.map((post) => (
               <PostCard
                 key={`${business.id}-${post.day}`}
-                business={business}
                 post={post}
                 language={language}
                 className="w-4/5 shrink-0 snap-center md:w-2/5 lg:w-auto"
@@ -62,7 +62,7 @@ export function SamplePosts() {
           </div>
         ) : null}
         <p className="text-body text-ink-tertiary">
-          Samples. Yours are made from your own products, prices and tone, around the festivals and seasons that matter to your customers.
+          Note: these are sample posts. Yours are made from your own products, prices and tone, around the festivals and seasons that matter to your customers.
         </p>
       </Container>
     </section>

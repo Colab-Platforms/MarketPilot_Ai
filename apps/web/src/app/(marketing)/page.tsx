@@ -6,29 +6,23 @@ import { Hero } from '@/features/marketing/hero';
 import { HowItWorks } from '@/features/marketing/how-it-works';
 import { Pricing } from '@/features/marketing/pricing';
 import { SamplePosts } from '@/features/marketing/sample-posts';
-import { SiteFooter } from '@/features/marketing/site-footer';
-import { SiteHeader } from '@/features/marketing/site-header';
 
 export const metadata: Metadata = {
-  title: { absolute: 'MarketPilot | Marketing that takes off while you run the shop' },
+  title: { absolute: 'MarketPilot | AI social media for local businesses in India' },
   description:
-    'MarketPilot plans a month of posts, makes them in your brand’s voice, and publishes to Instagram and Facebook only after you say yes.',
+    'MarketPilot plans a week of Instagram and Facebook posts at a time for India’s local businesses, writes them in your brand’s voice, and publishes only after you say yes.',
 };
 
 export default function LandingPage() {
   return (
     <>
-      <SiteHeader />
-      <main>
-        <Hero />
-        <SamplePosts />
-        <HowItWorks />
-        <Controls />
-        <Pricing />
-        <Faq />
-        <FinalCta />
-      </main>
-      <SiteFooter />
+      <Hero />
+      <SamplePosts />
+      <HowItWorks />
+      <Controls />
+      <Pricing />
+      <Faq />
+      <FinalCta />
     </>
   );
 }

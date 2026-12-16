@@ -10,30 +10,34 @@ const levels = [
   {
     name: 'Assist',
     tag: 'Level 0',
-    headline: 'You make it. It helps.',
-    body: 'MarketPilot suggests ideas and drafts captions when you ask. You create and post everything yourself.',
-    rules: { Plan: 'Ideas when you ask', Posting: 'You post it yourself', Spending: 'Never without you' },
+    chip: 'Most hands-on',
+    headline: 'You ask, it helps.',
+    body: 'MarketPilot writes, rewrites or explains only when you ask. Nothing is planned, scheduled or spent on its own. Handy when you want help with one caption, not a whole plan.',
+    rules: { Plan: 'Only when you ask', Posting: 'You post it yourself', Spending: 'Never on its own' },
   },
   {
     name: 'Suggest',
-    tag: 'Default',
+    tag: 'Level 1 · Default',
+    chip: 'Where every account starts',
     headline: 'It suggests. You decide.',
-    body: 'MarketPilot plans your week and drafts every post. You approve or edit each one before it goes live.',
-    rules: { Plan: 'Drafted for you every week', Posting: 'After you approve each post', Spending: 'Never without you' },
+    body: 'MarketPilot plans your week and drafts every post. You approve, edit or skip each one before it goes live, and nothing is spent without your OK.',
+    rules: { Plan: 'Drafted for you weekly', Posting: 'Once you approve it', Spending: 'Never without you' },
   },
   {
     name: 'Approve once',
     tag: 'Level 2',
-    headline: 'Approve the week. It does the rest.',
-    body: "You approve the week's plan once. Routine posts in it go out on their own, and anything new still waits for you.",
-    rules: { Plan: 'You approve it once a week', Posting: 'Routine posts go out on their own', Spending: 'Never without you' },
+    chip: 'One check-in a week',
+    headline: 'One tap for the whole week.',
+    body: 'Your week of posts is prepared and queued. Look it over, then confirm once in the app, by email or on WhatsApp, and MarketPilot handles the rest.',
+    rules: { Plan: 'Prepared and queued', Posting: 'After one weekly approval', Spending: 'Within the budget you approve' },
   },
   {
     name: 'Autopilot',
     tag: 'Level 3',
-    headline: 'It runs the plan inside your limits.',
-    body: 'MarketPilot plans, creates and publishes within the rules and caps you set, and sends you a note every week.',
-    rules: { Plan: 'Made and run for you', Posting: 'Automatic, outside quiet hours', Spending: 'Up to the cap you set' },
+    chip: 'On Pro and Agency plans',
+    headline: 'Flies itself, within limits.',
+    body: 'It plans, posts and adjusts on its own, within your spend caps, brand rules and quiet hours. Every action is logged and can be undone where the platform allows.',
+    rules: { Plan: 'Plans and adjusts itself', Posting: 'Automatic for routine posts', Spending: 'Never above your cap' },
   },
 ];
 
@@ -110,6 +114,9 @@ export function Controls() {
 
           <div aria-live="polite" className="flex flex-col gap-6 border-t border-line pt-2 lg:flex-row">
             <div className="flex min-w-0 flex-1 flex-col gap-3 pt-5">
+              <span className="self-start rounded-full bg-highlight-subtle px-3 py-1 text-caption font-bold text-highlight-text">
+                {current.chip}
+              </span>
               <h3 className="font-display text-display font-extrabold tracking-tight">{current.headline}</h3>
               <p className="text-lead text-ink-secondary">{current.body}</p>
             </div>

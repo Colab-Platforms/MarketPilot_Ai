@@ -4,14 +4,14 @@ import { tileClass, type TileTone } from './tiles';
 const grid: { label: string; tone: TileTone }[] = [
   { label: 'Fresh today', tone: 'ink' },
   { label: 'Wedding boxes', tone: 'sky' },
-  { label: 'Plum cake', tone: 'navy' },
+  { label: 'Fruit cake', tone: 'navy' },
   { label: 'Meet the team', tone: 'ink' },
   { label: 'Sunday saver', tone: 'sky' },
   { label: 'New in', tone: 'navy' },
   { label: 'Open late', tone: 'ink' },
   { label: 'Gift packs', tone: 'sky' },
   { label: 'Thank you!', tone: 'navy' },
-  { label: 'Diwali recap', tone: 'ink' },
+  { label: 'Weekend recap', tone: 'ink' },
   { label: 'Our kitchen', tone: 'sky' },
   { label: 'Kaju katli', tone: 'navy' },
 ];
@@ -24,10 +24,10 @@ export function HeroPhone({ className }: { className?: string }) {
         <div className="flex h-6 items-center justify-center">
           <span className="h-3 w-16 rounded-full bg-tile-ink" />
         </div>
-        <div className="px-3 pb-2 text-label font-bold">@sharmasweets</div>
+        <div className="px-3 pb-2 text-label font-bold">@guptabakery</div>
         <div className="flex items-center gap-3 px-3 pb-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-highlight bg-tile-ink text-label font-extrabold text-highlight">
-            SS
+            GB
           </span>
           <div className="flex flex-1 justify-around text-center text-caption">
             <span className="flex flex-col">

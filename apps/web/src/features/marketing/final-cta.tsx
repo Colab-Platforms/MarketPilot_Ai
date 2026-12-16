@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@marketpilot/ui';
+import { bandPrimary, bandSecondary } from './band-actions';
 import { Container } from './section';
 
 function PreviewStack() {
@@ -21,8 +22,6 @@ function PreviewStack() {
   );
 }
 
-const onBandFocus = 'focus-visible:ring-tile-white focus-visible:ring-offset-band';
-
 export function FinalCta() {
   return (
     <section id="start" aria-labelledby="start-title" className="overflow-hidden bg-band py-16 text-tile-white md:py-24">
@@ -32,16 +31,16 @@ export function FinalCta() {
             Your next post is already being planned.
           </h2>
           <p className="max-w-prose text-lead-lg">
-            Share your website or Instagram, get a 7-day plan in under 30 minutes, and approve only what you like.
+            Share your website or Instagram, get a week of posts in under 30 minutes, and approve only what you like.
           </p>
           <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
-            <Button asChild size="xl" className={`bg-highlight text-highlight-on hover:bg-highlight-marker ${onBandFocus}`}>
+            <Button asChild size="xl" className={bandPrimary}>
               <Link href="/register">
                 Get started
                 <ArrowRight className="size-5" strokeWidth={2.2} aria-hidden="true" />
               </Link>
             </Button>
-            <Button asChild size="xl" className={`bg-glass text-tile-white hover:bg-tile-navy ${onBandFocus}`}>
+            <Button asChild size="xl" className={bandSecondary}>
               <a href="#how">See how it works</a>
             </Button>
           </div>
