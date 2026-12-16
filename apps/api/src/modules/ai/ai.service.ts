@@ -56,6 +56,13 @@ export const EMBEDDING_DIMENSIONS = 1024;
 
 const CONVERSE_MAX_OUTPUT_TOKENS = 2_000;
 
+// Cache and reasoning counts for the log line; 'n/a' where the gateway sent nothing. Logging only:
+// nothing here changes what is sent to the provider or what is charged.
+function providerDetail(usage: LlmUsage): string {
+  const count = (value: number | null | undefined) => (value === null || value === undefined ? 'n/a' : String(value));
+  return ` cached=${count(usage.cachedTokens)} cache_write=${count(usage.cacheWriteTokens)} reasoning=${count(usage.reasoningTokens)}`;
+}
+
 export interface ConverseInput {
   messages: ChatMessage[];
   tools: ToolSpec[];
@@ -259,7 +266,7 @@ export class AiService {
     const cost = usage.costUsd === null ? 'n/a' : `$${usage.costUsd.toFixed(5)}`;
     const firstText = firstTextMs === null ? '' : ` first_text=${firstTextMs}ms`;
     this.logger.log(
-      `${task} model=${usage.model} latency=${latencyMs}ms${firstText} tokens=${usage.promptTokens}+${usage.completionTokens} cost=${cost}`,
+      `${task} model=${usage.model} latency=${latencyMs}ms${firstText} tokens=${usage.promptTokens}+${usage.completionTokens} cost=${cost}${providerDetail(usage)}`,
     );
   }
 

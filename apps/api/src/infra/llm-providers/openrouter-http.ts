@@ -13,6 +13,8 @@ export interface OpenRouterUsage {
   completion_tokens?: number;
   total_tokens?: number;
   cost?: number;
+  prompt_tokens_details?: { cached_tokens?: unknown; cache_write_tokens?: unknown } | null;
+  completion_tokens_details?: { reasoning_tokens?: unknown } | null;
 }
 
 interface ErrorBody {
@@ -112,11 +114,19 @@ async function toError(response: Response): Promise<LlmError> {
   }
 }
 
+// A detail count is kept only when the gateway sent a real, non-negative number.
+function reportedCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 export function toUsage(model: string, usage: OpenRouterUsage | undefined): LlmUsage {
   return {
     model,
     promptTokens: usage?.prompt_tokens ?? 0,
     completionTokens: usage?.completion_tokens ?? 0,
     costUsd: typeof usage?.cost === 'number' ? usage.cost : null,
+    cachedTokens: reportedCount(usage?.prompt_tokens_details?.cached_tokens),
+    cacheWriteTokens: reportedCount(usage?.prompt_tokens_details?.cache_write_tokens),
+    reasoningTokens: reportedCount(usage?.completion_tokens_details?.reasoning_tokens),
   };
 }

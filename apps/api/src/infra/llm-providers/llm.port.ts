@@ -4,6 +4,11 @@ export interface LlmUsage {
   completionTokens: number;
   // As reported by the gateway, when it reports one.
   costUsd: number | null;
+  // Provider detail, null when the gateway did not report it. cachedTokens is part of
+  // promptTokens (OpenRouter's usage example), so it must not be added to it again.
+  cachedTokens?: number | null;
+  cacheWriteTokens?: number | null;
+  reasoningTokens?: number | null;
 }
 
 export interface StructuredRequest {

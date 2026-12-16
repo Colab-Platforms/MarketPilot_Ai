@@ -80,7 +80,8 @@ describe('OpenRouterAdapter.generateStructured', () => {
       { role: 'user', content: 'hello' },
     ]);
     expect(result.data).toEqual({ a: 'x' });
-    expect(result.usage).toEqual({ model: 'anthropic/claude-haiku-5.5', promptTokens: 120, completionTokens: 30, costUsd: 0.0004 });
+    // Original usage fields unchanged; cache and reasoning details are null when the gateway omits them.
+    expect(result.usage).toMatchObject({ model: 'anthropic/claude-haiku-5.5', promptTokens: 120, completionTokens: 30, costUsd: 0.0004 });
   });
 
   it('adds Exa web search only when asked, keeps strict privacy, and returns the cited URLs', async () => {

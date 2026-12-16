@@ -1,10 +1,5 @@
 import { LlmError, type ToolCallRequest } from './llm.port';
-
-interface StreamUsage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  cost?: number;
-}
+import type { OpenRouterUsage } from './openrouter-http';
 
 interface ToolCallDelta {
   index?: number;
@@ -15,7 +10,7 @@ interface ToolCallDelta {
 export interface StreamChunk {
   model?: string;
   choices?: { delta?: { content?: string | null; tool_calls?: ToolCallDelta[] }; finish_reason?: string | null }[];
-  usage?: StreamUsage;
+  usage?: OpenRouterUsage;
   error?: { message?: string; code?: number | string };
 }
 
@@ -63,7 +58,7 @@ export class TurnAccumulator {
   content = '';
   finishReason = 'stop';
   model: string | null = null;
-  usage: StreamUsage | undefined;
+  usage: OpenRouterUsage | undefined;
   private readonly calls = new Map<number, { id: string; name: string; arguments: string }>();
 
   // Returns the new answer text in this chunk, if any.

@@ -10,7 +10,7 @@ const PASSAGE_CHARS = 700;
 const searchArgs = z
   .object({
     query: z.string().trim().min(2).max(300).describe('What to look up, in the words the owner would use.'),
-    limit: z.number().int().min(1).max(8).optional().describe('How many passages to return. Default 5.'),
+    limit: z.number().int().min(1).max(8).optional().describe('Passages to return. Default 5.'),
   })
   .strict();
 
@@ -53,9 +53,9 @@ export class MemoryAgentTools implements AgentToolSource {
       label: 'Searching what we know about your business',
       description:
         'Search the Business Brain: the owner\'s website pages, approved profile, products and services. ' +
-        'Use for questions about the business that the core facts in the system prompt do not answer ' +
-        '(details of a product, policies, what the website says). Not for prices or stock you will state ' +
-        'as current, and not for post performance.',
+        'Use for business details the core facts in the system prompt do not answer, such as a product\'s ' +
+        'details, policies or what the website says. Not for prices or stock you will state as current, ' +
+        'and not for post performance.',
       args: searchArgs,
       roles: ALL_ROLES,
       run: (ctx, args) => this.memory.retrieve(ctx.workspaceId, ctx.brandId, args.query, { limit: args.limit ?? 5 }),
