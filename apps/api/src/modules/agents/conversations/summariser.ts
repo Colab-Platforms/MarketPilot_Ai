@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { AiService } from '@/modules/ai';
 import { ConversationStore, toMessageDto } from './conversation-store';
 import { toModelTexts } from './message-text';
+import { formatSummaryCostLog } from './summary-cost-log';
 
 // The model sees the summary plus the most recent messages. Once more than this many messages
 // sit outside the summary, the older ones are folded in, keeping the latest few verbatim.
-export const SUMMARY_TRIGGER = 20;
-export const KEEP_VERBATIM = 8;
+export const SUMMARY_TRIGGER = 10;
+export const KEEP_VERBATIM = 6;
 // Room for a whole owner message plus an attached image's details.
 const MESSAGE_CHARS = 8_000;
 
@@ -36,7 +37,7 @@ export class Summariser {
   ) {}
 
   // Never throws: a missing summary only means the model sees fewer old messages.
-  async refresh(workspaceId: string, conversationId: string): Promise<void> {
+  async refresh(workspaceId: string, conversationId: string, runId?: string): Promise<void> {
     if (!this.ai.available) return;
     try {
       const { conversation, messages } = await this.conversations.unsummarized(workspaceId, conversationId);
@@ -49,14 +50,17 @@ export class Summariser {
       const transcript = fold
         .map((m, i) => `${m.role === 'user' ? 'Owner' : 'Copilot'}: ${(texts[i] ?? '').slice(0, MESSAGE_CHARS)}`)
         .join('\n');
-      const { data } = await this.ai.structured('copilot.summarize', {
+      const { data, usage } = await this.ai.structured('copilot.summarize', {
         system: SYSTEM,
         user: `Summary so far:\n${conversation.summary ?? '(none)'}\n\nNew messages:\n${transcript}`,
         schemaName: 'conversation_summary',
         jsonSchema: summaryJsonSchema,
         schema: summarySchema,
         maxOutputTokens: 2_000,
+        ...(runId ? { runId } : {}),
       });
+      // Logged once, right after the call succeeds, so the spend is visible even if saving fails.
+      this.logger.log(`\n${formatSummaryCostLog({ conversationId, runId, usage })}`);
       await this.conversations.saveSummary(workspaceId, conversationId, data.summary, through.id);
     } catch (error) {
       this.logger.warn(`Summary refresh failed: ${error instanceof Error ? error.message : 'unknown'}`);

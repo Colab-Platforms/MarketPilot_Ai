@@ -16,6 +16,8 @@ export interface RetrieveOptions {
   limit?: number;
   // Restrict to kinds of memory, such as ['product', 'service'] or ['profile:brand'].
   entityTypes?: string[];
+  // Correlates embedding calls triggered during an agent run.
+  runId?: string;
 }
 
 export interface Passage {
@@ -62,7 +64,7 @@ export class Retriever {
     const text = question.trim();
     if (!text) return { passages: [], mode: 'hybrid' };
     const limit = Math.min(Math.max(options.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
-    const vector = await this.embedQuestion(text);
+    const vector = await this.embedQuestion(text, options.runId);
     const terms = keywordTerms(text);
 
     return this.prisma.withTenant(workspaceId, async (tx) => {
@@ -89,10 +91,10 @@ export class Retriever {
   }
 
   // Null when the model is unavailable: search then falls back to keywords rather than failing.
-  private async embedQuestion(question: string): Promise<string | null> {
+  private async embedQuestion(question: string, runId?: string): Promise<string | null> {
     if (!this.ai.available) return null;
     try {
-      const { vectors } = await this.ai.embed([question]);
+      const { vectors } = await this.ai.embed([question], runId ? { runId } : undefined);
       return vectors[0] ? `[${vectors[0].join(',')}]` : null;
     } catch (error) {
       this.logger.warn(`Question embedding failed: ${error instanceof Error ? error.message : 'unknown'}`);

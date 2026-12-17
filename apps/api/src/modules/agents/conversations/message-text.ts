@@ -15,6 +15,7 @@ function note(block: UiBlock, fullImages: boolean): string | null {
     case 'approval':
       return `(asked the owner to approve "${block.title}": ${block.status})`;
     case 'sources':
+    case 'run_cost':
       return null;
   }
 }
