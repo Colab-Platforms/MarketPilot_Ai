@@ -44,14 +44,28 @@ function readFields(details: Record<string, unknown> | undefined): Record<string
   return fields && typeof fields === 'object' ? (fields as Record<string, string>) : {};
 }
 
+const REFRESH_WINDOW_MS = 30_000;
+
+async function resolveAccessToken(): Promise<{ token: string | null; refreshed: boolean }> {
+  const { accessToken, expiresAt } = useAuthStore.getState();
+  // A signed-out visitor has no session to renew; their request goes out as before, and a 401 still retries.
+  if (!accessToken) return { token: null, refreshed: false };
+  const expiringSoon = expiresAt !== null && Date.now() >= expiresAt - REFRESH_WINDOW_MS;
+  if (expiringSoon) {
+    const renewed = await refreshSession();
+    return { token: renewed?.accessToken ?? null, refreshed: true };
+  }
+  return { token: accessToken, refreshed: false };
+}
+
 // The raw response, with the bearer token and one retry after a refresh on 401. Non-OK
 // responses are thrown as ApiError, so callers only ever see a successful response.
 export async function apiFetch(path: string, options: RequestOptions = {}): Promise<Response> {
   const { anonymous = false, ...sendOptions } = options;
-  const token = anonymous ? null : useAuthStore.getState().accessToken;
-  let response = await send(path, sendOptions, token);
+  const resolved = anonymous ? { token: null, refreshed: false } : await resolveAccessToken();
+  let response = await send(path, sendOptions, resolved.token);
 
-  if (response.status === 401 && !anonymous) {
+  if (response.status === 401 && !anonymous && !resolved.refreshed) {
     const renewed = await refreshSession();
     if (renewed) response = await send(path, sendOptions, renewed.accessToken);
   }

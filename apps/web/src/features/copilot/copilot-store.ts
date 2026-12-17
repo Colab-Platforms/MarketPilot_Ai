@@ -17,6 +17,7 @@ interface CopilotPanelState {
   setOpen(open: boolean): void;
   toggle(): void;
   setConversation(id: string | null): void;
+  reset(): void;
 }
 
 export const useCopilotStore = create<CopilotPanelState>((set) => ({
@@ -28,4 +29,5 @@ export const useCopilotStore = create<CopilotPanelState>((set) => ({
   setOpen: (open) => set({ open }),
   toggle: () => set((state) => ({ open: !state.open })),
   setConversation: (conversationId) => set({ conversationId }),
+  reset: () => set({ open: false, conversationId: null, image: null }),
 }));
