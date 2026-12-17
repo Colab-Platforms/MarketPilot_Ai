@@ -257,6 +257,35 @@ describe('AiService usage logging', () => {
     expect(failedLine).not.toContain('PRIVATE_QUESTION');
   });
 
+  it('selects OPENROUTER_MODEL_FAST when route is fast and OPENROUTER_MODEL_REASONING when reasoning or omitted', async () => {
+    const models: string[] = [];
+    const llm = {
+      available: true,
+      converse: async (req: { model: string }): Promise<ConverseResult> => {
+        models.push(req.model);
+        return {
+          content: 'ok',
+          toolCalls: [],
+          finishReason: 'stop',
+          usage: { model: req.model, promptTokens: 10, completionTokens: 2, costUsd: 0.0001 },
+        };
+      },
+    } as unknown as LlmPort;
+    const config = new ConfigService({ ...CONFIG, COPILOT_HYBRID_ROUTING: true }) as unknown as ConfigService<Env, true>;
+    const service = new AiService(llm, {} as unknown as ImagePort, config);
+
+    expect(service.copilotHybridRouting).toBe(true);
+    await service.converse('copilot.turn', { messages: [{ role: 'user', content: 'hi' }], tools: [], route: 'fast' });
+    await service.converse('copilot.turn', { messages: [{ role: 'user', content: 'hi' }], tools: [], route: 'reasoning' });
+    await service.converse('copilot.turn', { messages: [{ role: 'user', content: 'hi' }], tools: [] });
+
+    expect(models).toEqual([
+      'anthropic/claude-haiku-5.5',
+      'anthropic/claude-sonnet-5.5',
+      'anthropic/claude-sonnet-5.5',
+    ]);
+  });
+
   it('notifies onRunUsage listeners strictly for matching runIds and cleans up on unsubscribe', async () => {
     const service = makeService({
       embed: async (): Promise<EmbedResult> => ({

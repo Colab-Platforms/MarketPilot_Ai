@@ -11,7 +11,7 @@ export {
   type ReelClipBrief,
 } from './tasks/reel/reel-clip-prompt';
 export type { VideoDownload, VideoJobState } from '@/infra/llm-providers';
-export type { ConverseInput, EmbedOptions, RunUsageListener, StructuredInput } from './ai.service';
+export type { ConverseInput, ConverseRoute, EmbedOptions, RunUsageListener, StructuredInput } from './ai.service';
 export type { ProfileExtractInput, ProfileExtractResult } from './tasks/profile-extract/profile-extract.task';
 export type { AiSuggestion } from './tasks/profile-extract/verify';
 export type { EvidencePage } from './tasks/profile-extract/evidence';

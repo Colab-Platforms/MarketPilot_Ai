@@ -25,6 +25,11 @@ const envSchema = z.object({
   // Copilot tiers: the tool-calling agent, and the cheap screening, suggestion and summary calls.
   OPENROUTER_MODEL_REASONING: z.string().min(1).default('anthropic/claude-sonnet-5.5'),
   OPENROUTER_MODEL_FAST: z.string().min(1).default('anthropic/claude-haiku-5.5'),
+  // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).
+  COPILOT_HYBRID_ROUTING: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // INR per USD for billing display (docs/PRICING_COSTS.md: ₹95/USD + 5.5% OpenRouter fee).
   USD_TO_INR_RATE: z.coerce.number().positive().default(100.225),
   // Competitor discovery (ADR 0007): the model that reads each web search, and which search runs.

@@ -70,12 +70,15 @@ export interface EmbedOptions {
   runId?: string;
 }
 
+export type ConverseRoute = 'fast' | 'reasoning';
+
 export interface ConverseInput {
   messages: ChatMessage[];
   tools: ToolSpec[];
   onText?: (text: string) => void;
   signal?: AbortSignal;
   runId?: string;
+  route?: ConverseRoute;
 }
 
 export interface StructuredInput<T> {
@@ -97,6 +100,7 @@ export class AiService {
   private readonly logger = new Logger(AiService.name);
   private readonly extractModel: string;
   readonly embeddingModel: string;
+  readonly copilotHybridRouting: boolean;
   readonly usdToInrRate: number;
   private readonly tierModels: Record<ModelTier, string | undefined>;
   private readonly search: { search: string; engine: WebSearchEngine };
@@ -111,6 +115,7 @@ export class AiService {
     this.imageModels = config.get('OPENROUTER_MODEL_IMAGE', { infer: true });
     this.extractModel = config.get('OPENROUTER_MODEL_EXTRACT', { infer: true });
     this.embeddingModel = config.get('OPENROUTER_MODEL_EMBED', { infer: true });
+    this.copilotHybridRouting = Boolean(config.get('COPILOT_HYBRID_ROUTING', { infer: true }));
     this.usdToInrRate = Number(config.get('USD_TO_INR_RATE', { infer: true })) || DEFAULT_USD_TO_INR_RATE;
     const reasoning = config.get('OPENROUTER_MODEL_REASONING', { infer: true });
     const fast = config.get('OPENROUTER_MODEL_FAST', { infer: true });
@@ -281,7 +286,7 @@ export class AiService {
   // One streamed, tool-calling turn of a conversation.
   async converse(task: ConverseTask, input: ConverseInput): Promise<ConverseResult> {
     const started = Date.now();
-    const tier: ModelTier = CONVERSE_TASKS[task];
+    const tier: ModelTier = input.route === 'fast' ? 'writing' : input.route === 'reasoning' ? 'reasoning' : CONVERSE_TASKS[task];
     let firstTextMs: number | null = null;
     try {
       const result = await this.llm.converse({
