@@ -74,6 +74,17 @@ const envSchema = z.object({
   HIGGSFIELD_KEY_ID: z.string().min(1).optional(),
   // strict = zero-data-retention providers only. Never relax this in production.
   OPENROUTER_PRIVACY: z.enum(['strict', 'standard']).default('strict'),
+  // Explicit prompt caching for Claude calls (5-minute TTL). Off until strict-ZDR caching is verified.
+  OPENROUTER_PROMPT_CACHE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Required whenever OPENROUTER_PROMPT_CACHE is on: cache-enabled calls are limited to the providers named
+  // in prompt-cache.ts, and caching refuses to start without this. Off until the account's ZDR settings are confirmed.
+  OPENROUTER_CACHE_PROVIDERS_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Google sign-in is off until both are set.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),

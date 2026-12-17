@@ -4,6 +4,13 @@ export interface OpenRouterSettings {
   apiKey: string;
   baseUrl: string;
   strictPrivacy: boolean;
+  // Explicit prompt caching (prompt-cache.ts). Off unless configured on; absent means off.
+  promptCache?: boolean;
+  // The configured reasoning model (OPENROUTER_MODEL_REASONING). Only a request for exactly this model
+  // can receive a cache breakpoint. Null or absent means no request is cached.
+  cacheModel?: string | null;
+  // When set, cache-enabled calls may only use these providers. Null leaves routing to the privacy settings.
+  cacheProviders?: readonly string[] | null;
 }
 
 export const DEFAULT_TIMEOUT_MS = 90_000;
@@ -18,6 +25,7 @@ export interface OpenRouterUsage {
 }
 
 interface ErrorBody {
+  id?: unknown;
   error?: { message?: string; code?: number | string };
 }
 
@@ -96,21 +104,24 @@ export function abortError(error: unknown): LlmError {
 async function toError(response: Response): Promise<LlmError> {
   const body = (await response.json().catch(() => null)) as ErrorBody | null;
   const message = (body?.error?.message ?? '').slice(0, 160);
+  const generationId = reportedId(body?.id);
+  const detail = generationId ? { generationId } : undefined;
   switch (response.status) {
     case 401:
     case 403:
-      return new LlmError('auth', 'The model gateway rejected the API key');
+      return new LlmError('auth', 'The model gateway rejected the API key', detail);
     case 402:
-      return new LlmError('insufficient_credits', 'The model gateway account is out of credits');
+      return new LlmError('insufficient_credits', 'The model gateway account is out of credits', detail);
     case 404:
       return new LlmError(
         'no_provider',
         `No provider meets the privacy and format requirements for this model${message ? `: ${message}` : ''}`,
+        detail,
       );
     case 429:
-      return new LlmError('rate_limited', 'The model gateway is rate limiting requests');
+      return new LlmError('rate_limited', 'The model gateway is rate limiting requests', detail);
     default:
-      return new LlmError('upstream', `The model gateway failed with status ${response.status}`);
+      return new LlmError('upstream', `The model gateway failed with status ${response.status}`, detail);
   }
 }
 
@@ -119,7 +130,14 @@ function reportedCount(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-export function toUsage(model: string, usage: OpenRouterUsage | undefined): LlmUsage {
+// Keep only a short, whitespace-free gateway ID so no prompt or error prose can slip in.
+export function reportedId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 128 && !/\s/.test(trimmed) ? trimmed : null;
+}
+
+export function toUsage(model: string, usage: OpenRouterUsage | undefined, generationId?: unknown): LlmUsage {
   return {
     model,
     promptTokens: usage?.prompt_tokens ?? 0,
@@ -128,5 +146,6 @@ export function toUsage(model: string, usage: OpenRouterUsage | undefined): LlmU
     cachedTokens: reportedCount(usage?.prompt_tokens_details?.cached_tokens),
     cacheWriteTokens: reportedCount(usage?.prompt_tokens_details?.cache_write_tokens),
     reasoningTokens: reportedCount(usage?.completion_tokens_details?.reasoning_tokens),
+    ...(generationId !== undefined && { generationId: reportedId(generationId) }),
   };
 }

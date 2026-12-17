@@ -2,13 +2,17 @@ export interface LlmUsage {
   model: string;
   promptTokens: number;
   completionTokens: number;
-  // As reported by the gateway, when it reports one.
+  // As reported by the gateway, when it reports one. Never computed from token counts here, so it
+  // reflects whatever the gateway charged. The docs do not say whether it includes cache discounts
+  // or write premiums; that needs a live check before any saving is claimed from it.
   costUsd: number | null;
-  // Provider detail, null when the gateway did not report it. cachedTokens is part of
-  // promptTokens (OpenRouter's usage example), so it must not be added to it again.
+  // Provider detail, null when the gateway did not report it (unavailable, not zero). The docs do
+  // not say whether promptTokens already includes cachedTokens, so promptTokens is stored exactly as
+  // reported and cachedTokens is never added to it.
   cachedTokens?: number | null;
   cacheWriteTokens?: number | null;
   reasoningTokens?: number | null;
+  generationId?: string | null;
 }
 
 export interface StructuredRequest {
@@ -105,10 +109,17 @@ export type LlmFailure =
   | 'cancelled'
   | 'upstream';
 
+export interface LlmErrorDetail {
+  model?: string;
+  generationId?: string | null;
+  usage?: LlmUsage;
+}
+
 export class LlmError extends Error {
   constructor(
     readonly reason: LlmFailure,
     message: string,
+    readonly detail?: LlmErrorDetail,
   ) {
     super(message);
     this.name = 'LlmError';

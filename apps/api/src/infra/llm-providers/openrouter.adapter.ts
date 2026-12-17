@@ -6,6 +6,7 @@ import {
   type ConverseResult,
   type EmbedRequest,
   type EmbedResult,
+  type LlmErrorDetail,
   type StructuredRequest,
   type StructuredResult,
 } from './llm.port';
@@ -19,6 +20,7 @@ import {
   type OpenRouterSettings,
   type OpenRouterUsage as Usage,
 } from './openrouter-http';
+import { CACHE_PROVIDERS, prefixLongEnough, withSystemBreakpoint, type CacheableWireMessage } from './prompt-cache';
 import { TurnAccumulator, readSseChunks } from './openrouter-stream';
 
 export type { OpenRouterSettings } from './openrouter-http';
@@ -66,6 +68,7 @@ export class OpenRouterAdapter extends LlmPort {
       usage: { include: true },
     };
     const json = (await this.post('/chat/completions', body, request.timeoutMs)) as {
+      id?: string;
       model?: string;
       choices?: {
         message?: { content?: string | null; annotations?: Annotation[] };
@@ -74,16 +77,22 @@ export class OpenRouterAdapter extends LlmPort {
       usage?: Usage;
     };
 
+    const usage = toUsage(json.model ?? request.model, json.usage, json.id ?? null);
+    const errorDetail: LlmErrorDetail = {
+      model: usage.model,
+      generationId: usage.generationId ?? null,
+      ...(json.usage && { usage }),
+    };
     const choice = json.choices?.[0];
     if (choice?.finish_reason === 'length') {
-      throw new LlmError('invalid_output', 'The model ran out of output space before finishing');
+      throw new LlmError('invalid_output', 'The model ran out of output space before finishing', errorDetail);
     }
     const content = choice?.message?.content;
-    if (!content) throw new LlmError('invalid_output', 'The model returned no content');
+    if (!content) throw new LlmError('invalid_output', 'The model returned no content', errorDetail);
 
     return {
-      data: parseJson(content),
-      usage: toUsage(json.model ?? request.model, json.usage),
+      data: parseJson(content, errorDetail),
+      usage,
       sources: citedUrls(choice?.message?.annotations),
     };
   }
@@ -97,26 +106,39 @@ export class OpenRouterAdapter extends LlmPort {
       provider: this.privacy(),
     };
     const json = (await this.post('/embeddings', body, request.timeoutMs)) as {
+      id?: string;
       model?: string;
       data?: { embedding?: number[]; index?: number }[];
       usage?: Usage;
     };
 
+    const usage = toUsage(json.model ?? request.model, json.usage, json.id ?? null);
     const rows = [...(json.data ?? [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     const vectors = rows.map((row) => row.embedding);
     const valid =
       vectors.length === request.inputs.length &&
       vectors.every((v): v is number[] => Array.isArray(v) && v.length === request.dimensions);
     // A model that ignores `dimensions` would silently corrupt the index, so refuse it.
-    if (!valid) throw new LlmError('invalid_output', `Embeddings did not come back as ${request.dimensions} dimensions`);
+    if (!valid) {
+      throw new LlmError('invalid_output', `Embeddings did not come back as ${request.dimensions} dimensions`, {
+        model: usage.model,
+        generationId: usage.generationId ?? null,
+        ...(json.usage && { usage }),
+      });
+    }
 
-    return { vectors: vectors as number[][], usage: toUsage(json.model ?? request.model, json.usage) };
+    return { vectors: vectors as number[][], usage };
   }
 
   async converse(request: ConverseRequest): Promise<ConverseResult> {
+    const cached = this.cachedMessages(request);
+    // Fail closed: a cache-enabled request is never sent without the provider restriction in place.
+    if (cached.cached && !this.settings.cacheProviders) {
+      throw new LlmError('unavailable', 'Prompt caching needs the provider restriction, so this call was not sent');
+    }
     const body = {
       model: request.model,
-      messages: request.messages.map(toWireMessage),
+      messages: cached.messages,
       ...(request.tools.length > 0 && {
         tools: request.tools.map((tool) => ({
           type: 'function',
@@ -125,8 +147,13 @@ export class OpenRouterAdapter extends LlmPort {
       }),
       max_tokens: request.maxOutputTokens,
       stream: true,
-      // Only providers that support tool calling.
-      provider: { ...(request.tools.length > 0 && { require_parameters: true }), ...this.privacy() },
+      // Only providers that support tool calling. A cache-enabled call is limited to the approved
+      // providers in prompt-cache.ts; the privacy settings still apply to every call.
+      provider: {
+        ...(request.tools.length > 0 && { require_parameters: true }),
+        ...this.privacy(),
+        ...(cached.cached && { only: [...CACHE_PROVIDERS] }),
+      },
       usage: { include: true },
     };
     const signal = withTimeout(request.signal, request.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -134,26 +161,49 @@ export class OpenRouterAdapter extends LlmPort {
     if (!response.body) throw new LlmError('upstream', 'The model gateway returned an empty stream');
 
     const turn = new TurnAccumulator();
+    const detailFromTurn = (): LlmErrorDetail => {
+      const model = turn.model ?? request.model;
+      const usage = turn.usage ? toUsage(model, turn.usage, turn.id) : undefined;
+      return { model, generationId: usage?.generationId ?? turn.id, ...(usage && { usage }) };
+    };
     try {
       for await (const chunk of readSseChunks(response.body)) {
         const text = turn.add(chunk);
         if (text) request.onText?.(text);
       }
     } catch (error) {
-      throw error instanceof LlmError ? error : abortError(error);
+      const base = error instanceof LlmError ? error : abortError(error);
+      const detail = detailFromTurn();
+      throw new LlmError(base.reason, base.message, { ...detail, ...base.detail });
     }
-    if (turn.finishReason === 'error') throw new LlmError('upstream', 'The model failed mid-answer');
+    if (turn.finishReason === 'error') {
+      throw new LlmError('upstream', 'The model failed mid-answer', detailFromTurn());
+    }
 
     return {
       content: turn.content,
       toolCalls: turn.toolCalls(),
       finishReason: turn.finishReason,
-      usage: toUsage(turn.model ?? request.model, turn.usage),
+      usage: toUsage(turn.model ?? request.model, turn.usage, turn.id),
     };
   }
 
   private privacy(): Record<string, unknown> {
     return privacyOf(this.settings);
+  }
+
+  // Off unless the flag is on, and then only for a request for exactly the configured reasoning model, and
+  // only when the stable prefix (tools and system) is long enough for the provider to cache. Haiku, other
+  // Anthropic models and non-Anthropic models are sent exactly as they were before caching existed.
+  private cachedMessages(request: ConverseRequest): { messages: CacheableWireMessage[]; cached: boolean } {
+    const wire = request.messages.map(toWireMessage) as unknown as CacheableWireMessage[];
+    const cacheModel = this.settings.cacheModel;
+    // The breakpoint is Anthropic's format, so a non-Anthropic model never gets one, even if configured as the reasoning model.
+    const eligible = Boolean(cacheModel) && request.model === cacheModel && request.model.startsWith('anthropic/');
+    if (!this.settings.promptCache || !eligible) return { messages: wire, cached: false };
+    const system = wire[0]?.role === 'system' && typeof wire[0].content === 'string' ? wire[0].content : '';
+    if (!prefixLongEnough(system, JSON.stringify(request.tools))) return { messages: wire, cached: false };
+    return { messages: withSystemBreakpoint(wire), cached: true };
   }
 
   private post(path: string, body: unknown, timeoutMs?: number): Promise<unknown> {
@@ -196,11 +246,11 @@ function userContent({ user, imageUrls }: StructuredRequest): unknown {
   return [{ type: 'text', text: user }, ...imageUrls.map((url) => ({ type: 'image_url', image_url: { url } }))];
 }
 
-function parseJson(content: string): unknown {
+function parseJson(content: string, detail?: LlmErrorDetail): unknown {
   const text = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
     return JSON.parse(text);
   } catch {
-    throw new LlmError('invalid_output', 'The model returned text that is not valid JSON');
+    throw new LlmError('invalid_output', 'The model returned text that is not valid JSON', detail);
   }
 }

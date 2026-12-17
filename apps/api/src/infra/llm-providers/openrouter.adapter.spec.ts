@@ -129,9 +129,35 @@ describe('OpenRouterAdapter.generateStructured', () => {
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
   });
 
-  it('treats a truncated answer and an empty answer as invalid output', async () => {
-    respond = () => ({ status: 200, body: { choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }] } });
-    await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
+  it('captures generationId when present and sets null when omitted', async () => {
+    respond = () => completion('{"a":"x"}', { id: 'gen-struct-1' });
+    const withId = await adapter().generateStructured(request);
+    expect(withId.usage.generationId).toBe('gen-struct-1');
+
+    respond = () => completion('{"a":"x"}');
+    const withoutId = await adapter().generateStructured(request);
+    expect(withoutId.usage.generationId).toBeNull();
+  });
+
+  it('treats a truncated answer and an empty answer as invalid output and keeps generation detail', async () => {
+    respond = () => ({
+      status: 200,
+      body: {
+        id: 'gen-trunc-1',
+        model: 'anthropic/claude-haiku-5.5',
+        choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }],
+        usage: { prompt_tokens: 50, completion_tokens: 20, cost: 0.0002 },
+      },
+    });
+    const truncated = await adapter().generateStructured(request).catch((e: unknown) => e);
+    expect(truncated).toMatchObject({
+      reason: 'invalid_output',
+      detail: {
+        generationId: 'gen-trunc-1',
+        usage: { promptTokens: 50, completionTokens: 20, costUsd: 0.0002, generationId: 'gen-trunc-1' },
+      },
+    });
+
     respond = () => ({ status: 200, body: { choices: [{ message: { content: null }, finish_reason: 'stop' }] } });
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
   });
@@ -183,7 +209,19 @@ describe('OpenRouterAdapter.embed', () => {
       provider: { zdr: true, data_collection: 'deny' },
     });
     expect(result.vectors).toEqual([vector(4, 1), vector(4, 2)]);
-    expect(result.usage).toMatchObject({ promptTokens: 20, completionTokens: 0, costUsd: 0.000003 });
+    expect(result.usage).toMatchObject({ promptTokens: 20, completionTokens: 0, costUsd: 0.000003, generationId: null });
+
+    respond = () => ({
+      status: 200,
+      body: {
+        id: 'gen-emb-7',
+        model: 'openai/text-embedding-3-large',
+        data: [{ index: 0, embedding: vector(4, 3) }],
+        usage: { prompt_tokens: 10 },
+      },
+    });
+    const withId = await adapter().embed({ task: 'e', model: 'openai/text-embedding-3-large', inputs: ['a'], dimensions: 4 });
+    expect(withId.usage).toMatchObject({ promptTokens: 10, completionTokens: 0, costUsd: null, generationId: 'gen-emb-7' });
   });
 
   it('refuses vectors of the wrong size or count instead of corrupting the index', async () => {
