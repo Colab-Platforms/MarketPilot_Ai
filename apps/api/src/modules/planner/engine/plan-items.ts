@@ -10,6 +10,8 @@ export interface ItemCounts {
   total: number;
   skipped: number;
   short: number;
+  // Posting times that had already passed when the plan was prepared; they are left out, not moved.
+  passed: number;
 }
 
 export interface PlanItemsInput {
@@ -20,11 +22,13 @@ export interface PlanItemsInput {
   pools: Map<string, PlanIdea[]>;
   // "day time" keys of slots that already hold a post on the calendar.
   taken: Set<string>;
+  // Posting times skipped because they had passed.
+  passed?: number;
 }
 
 // Pairs each slot with an idea from its day. A slot with a post already is skipped, and a slot with
 // no idea left is counted as short; neither blocks the rest of the plan.
-export function planItems({ plan, settings, slots, pools, taken }: PlanItemsInput): {
+export function planItems({ plan, settings, slots, pools, taken, passed = 0 }: PlanItemsInput): {
   rows: Omit<PostPlanItem, 'id' | 'createdAt' | 'generationId' | 'postId' | 'message'>[];
 } & ItemCounts {
   const rows: { workspaceId: string; planId: string; position: number; day: string; time: string; ideaId: string; format: string; productId: string | null; platforms: PostPlatform[]; status: 'proposed' }[] = [];
@@ -53,15 +57,16 @@ export function planItems({ plan, settings, slots, pools, taken }: PlanItemsInpu
       status: 'proposed',
     });
   }
-  return { rows, planned: rows.length, total: slots.length, skipped, short };
+  return { rows, planned: rows.length, total: slots.length, skipped, short, passed };
 }
 
 // Says why a plan came out shorter than asked for. Null when it came out whole.
 export function reviewMessage(items: ItemCounts, problems: string[]): string | null {
-  if (items.planned >= items.total && problems.length === 0) return null;
+  if (items.planned >= items.total && problems.length === 0 && items.passed === 0) return null;
   const reasons = [
     ...(items.skipped > 0 ? [`${items.skipped} ${items.skipped === 1 ? 'slot' : 'slots'} ${SLOT_TAKEN_NOTE}`] : []),
     ...(items.short > 0 ? [`ideas ran short for ${items.short} ${items.short === 1 ? 'slot' : 'slots'}`] : []),
+    ...(items.passed > 0 ? [`${items.passed} ${items.passed === 1 ? 'posting time had' : 'posting times had'} already passed and ${items.passed === 1 ? 'was' : 'were'} skipped`] : []),
     ...problems.slice(0, 1),
   ];
   return `Planned ${items.planned} of ${items.total}: ${reasons.join('; ')}`;

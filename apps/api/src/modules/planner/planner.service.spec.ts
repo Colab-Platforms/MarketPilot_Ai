@@ -14,7 +14,7 @@ const request = {
   startDay: future,
   postsPerDay: 1,
   postingDays: [0, 2, 4],
-  time: '18:00',
+  times: ['18:00'],
   productIds: [] as string[],
   platforms: ['instagram' as const],
 };
@@ -43,7 +43,8 @@ function build(overrides: { tx?: Partial<Record<string, unknown>>; formats?: Pla
   const images = { available: true };
   const handler: PlanFormatHandler = { format: 'image', start: jest.fn(), complete: jest.fn() };
   const formats = new PlanFormatRegistry(overrides.formats ?? [handler]);
-  const service = new PlannerService(prisma, ai as never, images as never, profiles as never, scanner as never, formats);
+  const ideas = { readyDays: jest.fn(async () => new Set<string>()) };
+  const service = new PlannerService(prisma, ai as never, images as never, profiles as never, scanner as never, formats, ideas as never);
   const read = jest.spyOn(service, 'read').mockResolvedValue({} as Planner);
   return { service, tx, withTenant, scanner, read };
 }
@@ -71,6 +72,48 @@ describe('PlannerService.createPlan', () => {
     });
     expect(scanner.wake).toHaveBeenCalled();
     expect(read).toHaveBeenCalled();
+  });
+
+  it('stores the time chosen for each post, and plans with those exact times', async () => {
+    const { service, tx } = build();
+    await service.createPlan(principal, { ...request, postsPerDay: 2, times: ['09:00', '18:00'] }, 'key-times');
+    const created = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data;
+    expect(created.config).toEqual(expect.objectContaining({ postsPerDay: 2, times: ['09:00', '18:00'] }));
+    expect(created.config).not.toHaveProperty('time');
+  });
+
+  describe('the start date', () => {
+    // 11:30 on Monday 4 January 2027 in Asia/Kolkata, which is the brand's zone in these tests.
+    const NOW = new Date('2027-01-04T06:00:00Z');
+    beforeEach(() => jest.useFakeTimers({ now: NOW }));
+    afterEach(() => jest.useRealTimers());
+
+    it('starts today, in the brand timezone, when no start day is given', async () => {
+      const { service, tx } = build();
+      await service.createPlan(principal, { ...request, startDay: null }, 'key-default');
+      expect(tx.postPlan.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fromDay: '2027-01-04', toDay: '2027-01-10' }) });
+    });
+
+    it('saves a future start day as the first of the seven days', async () => {
+      const { service, tx } = build();
+      await service.createPlan(principal, { ...request, startDay: '2027-01-08' }, 'key-future');
+      expect(tx.postPlan.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fromDay: '2027-01-08', toDay: '2027-01-14' }) });
+    });
+
+    it('refuses a start day in the past', async () => {
+      const { service, tx } = build();
+      await expectValidation(service.createPlan(principal, { ...request, startDay: '2027-01-03' }, 'key-past'), 'startDay');
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a plan with no posting time left in its week, before saving anything', async () => {
+      const { service, tx } = build();
+      await expectValidation(
+        service.createPlan(principal, { ...request, startDay: '2027-01-04', postingDays: [0], times: ['09:00'], postsPerDay: 1 }, 'key-none'),
+        'startDay',
+      );
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
   });
 
   it('returns the first plan again for a repeated request with the same key', async () => {
@@ -126,7 +169,7 @@ describe('PlannerService.confirmPlan', () => {
     brandId: 'b1',
     status: 'review',
     version: 3,
-    config: { format: 'image', period: 'week', postsPerDay: 1, postingDays: [0], time: '18:00', productIds: [], platforms: ['instagram'] },
+    config: { format: 'image', period: 'week', postsPerDay: 1, postingDays: [0], times: ['18:00'], productIds: [], platforms: ['instagram'] },
     confirmedAt: null,
     items: [{ id: 'i1', status: 'proposed' }],
     ...overrides,

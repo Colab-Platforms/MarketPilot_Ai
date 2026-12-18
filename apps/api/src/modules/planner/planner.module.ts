@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AiModule } from '@/modules/ai';
 import { BrandModule } from '@/modules/brand';
-import { CalendarModule, CalendarReadService, CaptionService, PostsService } from '@/modules/calendar';
+import { CalendarModule, CaptionService, PostsService } from '@/modules/calendar';
 import { StudioModule, IdeasService, ImageGenerationService } from '@/modules/studio';
 import { PlanFormatRegistry } from './plan-format.registry';
 import { ImagePlanHandler } from './handlers/image-plan.handler';
@@ -20,8 +20,8 @@ import { PlannerService } from './planner.service';
     PlanScanner,
     {
       provide: ImagePlanHandler,
-      inject: [IdeasService, ImageGenerationService, CaptionService, PostsService, CalendarReadService],
-      useFactory: (ideas, images, captions, posts, calendar) => new ImagePlanHandler(ideas, images, captions, posts, calendar),
+      inject: [IdeasService, ImageGenerationService, CaptionService, PostsService],
+      useFactory: (ideas, images, captions, posts) => new ImagePlanHandler(ideas, images, captions, posts),
     },
     {
       provide: PlanFormatRegistry,

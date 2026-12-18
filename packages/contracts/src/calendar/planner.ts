@@ -10,12 +10,22 @@ export const PLAN_DAYS = 7;
 export const planRunStatusSchema = z.enum(['queued', 'running', 'ready', 'failed']);
 export type PlanRunStatus = z.infer<typeof planRunStatusSchema>;
 
+// A day and the posting time, as the brand's wall clock.
+export const planSlotSchema = z.object({ day: z.string(), time: z.string() });
+export type PlanSlot = z.infer<typeof planSlotSchema>;
+
 export const planRunSchema = z.object({
   id: z.string().uuid(),
   status: planRunStatusSchema,
   // Both 0 while today's ideas are still being written.
   total: z.number().int(),
   drafted: z.number().int(),
+  // Posts whose picture or caption could not be made.
+  failed: z.number().int().default(0),
+  // The first day of the plan, so the Calendar can open on it.
+  from: z.string().nullable().default(null),
+  // The post being made now, or the next one; null when none is left.
+  current: planSlotSchema.nullable().default(null),
   message: z.string().nullable(),
 });
 export type PlanRun = z.infer<typeof planRunSchema>;
@@ -40,9 +50,19 @@ export const planItemSchema = z.object({
 });
 export type PlanItem = z.infer<typeof planItemSchema>;
 
+// While the ideas for a plan are being written: how many of its posts have their day's ideas, and the next one.
+export const planProgressSchema = z.object({
+  done: z.number().int(),
+  total: z.number().int(),
+  day: z.string().nullable(),
+  time: z.string().nullable(),
+});
+export type PlanProgress = z.infer<typeof planProgressSchema>;
+
 export const planReviewSchema = z.object({
   id: z.string().uuid(),
   status: planReviewStatusSchema,
+  progress: planProgressSchema.nullable().default(null),
   // Changes with every edit. Edits and confirmation must quote the version they were made from.
   version: z.number().int().positive(),
   period: planPeriodSchema,
@@ -59,6 +79,8 @@ export const plannerSchema = z.object({
   available: z.boolean(),
   // Whether next weeks are planned without being asked.
   enabled: z.boolean(),
+  // The brand's today, the earliest start day a plan can have. Null from servers that did not send it.
+  today: z.string().nullable().default(null),
   canManage: z.boolean(),
   // Planned drafts still waiting for a yes or no.
   waiting: z.number().int(),

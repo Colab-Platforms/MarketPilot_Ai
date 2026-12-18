@@ -10,6 +10,7 @@ const TICK_MS = 5_000;
 const WEEKLY_CHECK_MS = 60 * 60_000;
 // Plans the scanner moves along: being prepared, or being drafted. Review waits for the owner.
 const OPEN_STATUSES = ['building', 'queued', 'running'] as const;
+type OpenStatus = (typeof OPEN_STATUSES)[number];
 // Longer than one step takes, so a held plan is only taken over when its holder died.
 const LEASE_MS = 5 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -54,7 +55,7 @@ export class PlanScanner implements OnApplicationBootstrap, OnModuleDestroy {
         orderBy: { createdAt: 'asc' },
         take: 20,
       });
-      for (const plan of open) await this.step(plan.id, plan.workspaceId, plan.leaseUntil);
+      for (const plan of open) await this.step(plan.id, plan.workspaceId, plan.leaseUntil, plan.status as OpenStatus);
     } catch (error) {
       this.logger.warn(`Plan scan failed (${error instanceof Error ? error.message : 'unknown'})`);
     } finally {
@@ -62,11 +63,13 @@ export class PlanScanner implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  private async step(id: string, workspaceId: string, heldUntil: Date | null): Promise<void> {
+  // The claim matches the status the scanner read, so a plan another worker has moved on is not taken.
+  // Only a queued plan becomes running here; a building plan stays building so the runner prepares it.
+  private async step(id: string, workspaceId: string, heldUntil: Date | null, heldStatus: OpenStatus): Promise<void> {
     const claimed = await this.prisma.withTenant(workspaceId, (tx) =>
       tx.postPlan.updateMany({
-        where: { id, leaseUntil: heldUntil, status: { in: [...OPEN_STATUSES] } },
-        data: { status: 'running', leaseUntil: new Date(Date.now() + LEASE_MS) },
+        where: { id, leaseUntil: heldUntil, status: heldStatus },
+        data: { status: heldStatus === 'queued' ? 'running' : heldStatus, leaseUntil: new Date(Date.now() + LEASE_MS) },
       }),
     );
     if (claimed.count === 0) return;

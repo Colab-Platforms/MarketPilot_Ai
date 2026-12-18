@@ -11,7 +11,7 @@ Read this before touching `modules/planner` or the Home approval cards.
 - **Content format.** Image posts only. Reels are registered in the contract but switched off, and there is no reel handler. A format is offered only when its handler is registered on the server and its flag is on (`PLAN_FORMATS`).
 - **Period.** Week is offered. Month is accepted by the server and switched on in the contract (`PLAN_PERIODS`) when the popup is ready for it.
 - **Posts per day** (1 to 4, one day's ideas batch) and **posting days** (Monday to Sunday, several allowed).
-- **Preferred time** in the brand's time zone. Extra posts on a day are spaced an hour apart, and a day cannot run past midnight.
+- **Times**: one time for each post a day, in the brand's time zone (1 post: one time; 2 to 4 posts: one independent time each). Two posts cannot share a time. Plans saved before this had one time, and their later posts were an hour apart; they keep that.
 - **Products and services.** All, or one or more chosen ones. Ideas for a chosen selection come from a batch that holds only those products, and the ideas prompt names them. A selection never falls back to other products.
 - **Platforms.** One or more connected accounts. Each post target is made for each platform. A platform that is not connected is refused.
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, Columns3, Inbox, LayoutGrid, List, Plus } from 'lucide-react';
 import { upcomingOccasions, type Occasion, type Post } from '@marketpilot/contracts';
@@ -54,6 +55,14 @@ export function CalendarPage() {
   const [showReady, setShowReady] = useState(true);
   const [dismissedWeek, setDismissedWeek] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  // A link from a finished plan names its first day; the calendar opens on that month.
+  const requestedFrom = useSearchParams().get('from');
+  useEffect(() => {
+    if (requestedFrom && /^\d{4}-\d{2}-\d{2}$/.test(requestedFrom)) {
+      setAnchor(requestedFrom);
+      setView('month');
+    }
+  }, [requestedFrom]);
 
   const month = anchor.slice(0, 7);
   const grid = view === 'week' ? daysFrom(mondayOf(anchor), 7) : monthGrid(anchor);

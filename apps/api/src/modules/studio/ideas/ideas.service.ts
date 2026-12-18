@@ -115,6 +115,20 @@ export class IdeasService {
     return this.stateOf(found.batch, day, new Date());
   }
 
+  // Which of these days already have their ideas, for the same products, so a plan can show its progress.
+  async readyDays(workspaceId: string, days: readonly string[], productIds: string[]): Promise<Set<string>> {
+    if (days.length === 0) return new Set();
+    const scope = scopeOf(productIds);
+    const batches = await this.prisma.withTenant(workspaceId, async (tx) => {
+      const brandId = await this.profiles.brandIdOf(tx, workspaceId);
+      return tx.ideaBatch.findMany({
+        where: { brandId, kind: 'post', scope, status: 'ready', day: { in: days.map(dayAsDate) } },
+        select: { day: true },
+      });
+    });
+    return new Set(batches.map((batch) => dateAsDay(batch.day)));
+  }
+
   private async readBatch(workspaceId: string, day: string, scope: string) {
     return this.prisma.withTenant(workspaceId, async (tx) => {
       const brandId = await this.profiles.brandIdOf(tx, workspaceId);

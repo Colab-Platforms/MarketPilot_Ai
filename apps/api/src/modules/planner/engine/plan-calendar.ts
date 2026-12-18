@@ -2,9 +2,6 @@ import { ErrorCode, type PlanPeriod } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { addCalendarDays } from '@/modules/calendar';
 
-// Minutes between the posts of one day, so a busy day does not stack them on the same minute.
-export const SLOT_GAP_MINUTES = 60;
-
 export interface PlannedSlot {
   day: string;
   time: string;
@@ -30,36 +27,44 @@ export function periodEnd(period: PlanPeriod, from: string): string {
   return period === 'week' ? addCalendarDays(from, 6) : addCalendarDays(addMonths(from, 1), -1);
 }
 
-const minutesOf = (time: string) => {
-  const [hours, minutes] = time.split(':').map(Number) as [number, number];
-  return hours * 60 + minutes;
-};
-const clockOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
 export interface PlanCalendarInput {
   period: PlanPeriod;
   from: string;
   postingDays: readonly number[];
   postsPerDay: number;
-  time: string;
+  // One time for each post a day, as the owner chose them.
+  times: readonly string[];
+  // The brand's wall clock now. A post at or before it has passed and is not planned.
+  notBefore?: { day: string; time: string };
 }
+
+// A slot has passed when it is on an earlier day, or on this day at or before the current time.
+const hasPassed = (slot: PlannedSlot, now: { day: string; time: string }) =>
+  slot.day < now.day || (slot.day === now.day && slot.time <= now.time);
 
 // The posting slots for a plan, in day order. The same function serves weekly and monthly plans;
 // the period only changes how far the plan reaches. Times are the brand's wall clock; the
 // calendar turns them into instants with the brand's time zone when each draft is saved.
-export function planCalendar(input: PlanCalendarInput): { to: string; slots: PlannedSlot[] } {
-  const to = periodEnd(input.period, input.from);
-  const start = minutesOf(input.time);
-  const offsets = Array.from({ length: input.postsPerDay }, (_, index) => start + index * SLOT_GAP_MINUTES);
-  if (offsets.some((minutes) => minutes >= 24 * 60)) {
-    throw new DomainError(ErrorCode.Validation, 'These posts do not fit in one day. Pick an earlier time or fewer posts a day', 400, {
-      fields: { time: 'Too late for this many posts a day' },
-    });
+// Passed slots are left out and counted, never moved to another time. An empty result is for the
+// caller to refuse: a plan with nothing to post cannot be made.
+export function planCalendar(input: PlanCalendarInput): { to: string; slots: PlannedSlot[]; passed: number } {
+  if (input.times.length !== input.postsPerDay) {
+    throw new DomainError(ErrorCode.Validation, 'Give one time for each post a day', 400, { fields: { times: 'Give one time for each post a day' } });
   }
+  const to = periodEnd(input.period, input.from);
+  const times = [...input.times].sort();
   const slots: PlannedSlot[] = [];
+  let passed = 0;
   for (let day = input.from; day <= to; day = addCalendarDays(day, 1)) {
     if (!input.postingDays.includes(weekdayOf(day))) continue;
-    for (const minutes of offsets) slots.push({ day, time: clockOf(minutes) });
+    for (const time of times) {
+      const slot = { day, time };
+      if (input.notBefore && hasPassed(slot, input.notBefore)) {
+        passed += 1;
+        continue;
+      }
+      slots.push(slot);
+    }
   }
-  return { to, slots };
+  return { to, slots, passed };
 }

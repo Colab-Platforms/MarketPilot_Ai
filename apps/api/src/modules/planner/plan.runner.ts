@@ -10,7 +10,7 @@ import {
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
-import { CalendarReadService, type PostActor } from '@/modules/calendar';
+import { CalendarReadService, toLocal, type PostActor } from '@/modules/calendar';
 import { IdeasService, type PlanIdea } from '@/modules/studio';
 import { planCalendar } from './engine/plan-calendar';
 import { draftingBudgetMs } from './drafting-budget';
@@ -31,6 +31,10 @@ const NO_IDEAS = 'Today’s ideas are all used. Plan again tomorrow';
 const NO_ROOM = 'The next 7 days already have posts';
 const NO_ACCESS = 'The person who asked for this plan can no longer create posts';
 const SLOW = 'Making the drafts took too long. Try again';
+const NO_PICTURES = 'No pictures were prepared for this plan. Try again';
+// A plan that ends with no drafts must say why, even when no picture recorded a reason.
+const NOTHING_DRAFTED = 'No drafts could be made for this plan. Try again';
+const NO_SLOTS = 'No posting time is left in this period. Start a new plan with a later start day';
 const GENERIC = 'We could not make this draft';
 
 type PlanRow = PostPlan & { items: PostPlanItem[] };
@@ -94,6 +98,9 @@ export class PlanRunner {
     // Under review or cancelled: nothing to move along, and nothing to expire.
     if (!(DRAFTING as readonly string[]).includes(plan.status)) return;
     if (draftingExpired(plan, new Date())) return this.finish(plan, SLOW);
+    const timeZone = await this.timeZoneOf(plan);
+    // A configured plan is only confirmed from its reviewed items, so an empty one has nothing to draft.
+    if (plan.period !== null && plan.items.length === 0) return this.finish(plan, NO_PICTURES);
 
     // Plans made before configurable planning have no period; they keep the original path.
     if (plan.period === null && plan.items.length === 0) {
@@ -106,10 +113,10 @@ export class PlanRunner {
     // Started one after another so each counts toward the daily limit before the next is checked.
     // The pictures themselves are then made at the same time.
     for (const item of plan.items.filter((i) => i.status === 'waiting')) {
-      await this.attempt(item, async () => this.handlerOf(item).start(await this.contextOf(actor, plan, item)));
+      await this.attempt(item, async () => this.handlerOf(item).start(await this.contextOf(actor, plan, item, timeZone)));
     }
     await Promise.all(
-      making.map((item) => this.attempt(item, async () => this.handlerOf(item).complete(await this.contextOf(actor, plan, item)))),
+      making.map((item) => this.attempt(item, async () => this.handlerOf(item).complete(await this.contextOf(actor, plan, item, timeZone)))),
     );
 
     const after = await this.load(planId, workspaceId);
@@ -120,13 +127,17 @@ export class PlanRunner {
   // are being written, and does nothing if the plan was cancelled in the meantime.
   private async prepare(plan: PlanRow): Promise<void> {
     const settings = planSettingsSchema.parse(plan.config);
-    const { slots } = planCalendar({
+    // Times that have already passed in the brand's zone are skipped at this step, and counted in the review.
+    const now = toLocal(new Date(), await this.timeZoneOf(plan));
+    const { slots, passed } = planCalendar({
       period: plan.period as PlanPeriod,
       from: plan.fromDay!,
       postingDays: settings.postingDays,
       postsPerDay: settings.postsPerDay,
-      time: settings.time,
+      times: settings.times,
+      notBefore: now,
     });
+    if (slots.length === 0) return this.finish(plan, NO_SLOTS);
     const days = [...new Set(slots.map((slot) => slot.day))];
     const batches = await Promise.all(days.map((day) => this.ideas.planBatch(plan.workspaceId, day, settings.productIds)));
     if (buildStalled(plan, batches, new Date())) return this.finish(plan, BUILD_STALLED);
@@ -137,7 +148,7 @@ export class PlanRunner {
     const { posts } = await this.calendar.range(plan.workspaceId, { from: plan.fromDay!, to: plan.toDay! });
     const taken = new Set(posts.flatMap((p) => (p.day && p.time && p.approval !== 'rejected' ? [`${p.day} ${p.time}`] : [])));
 
-    const items = planItems({ plan, settings, slots, pools, taken });
+    const items = planItems({ plan, settings, slots, pools, taken, passed });
     if (items.planned === 0) return this.finish(plan, problems[0] ?? reviewMessage(items, problems) ?? NO_IDEAS);
 
     await this.prisma.withTenant(plan.workspaceId, async (tx) => {
@@ -147,6 +158,14 @@ export class PlanRunner {
       });
       if (count === 0) return;
       await tx.postPlanItem.createMany({ data: items.rows });
+    });
+  }
+
+  // The brand's zone decides which posting times are still ahead.
+  private timeZoneOf(plan: PlanRow): Promise<string> {
+    return this.prisma.withTenant(plan.workspaceId, async (tx) => {
+      const brand = await tx.brand.findUniqueOrThrow({ where: { id: plan.brandId }, select: { timeZone: true } });
+      return brand.timeZone;
     });
   }
 
@@ -175,9 +194,9 @@ export class PlanRunner {
     return this.formats.handlerFor(item.format);
   }
 
-  private async contextOf(actor: PostActor, plan: PlanRow, item: PostPlanItem): Promise<PlanStepContext> {
+  private async contextOf(actor: PostActor, plan: PlanRow, item: PostPlanItem, timeZone: string): Promise<PlanStepContext> {
     const platforms = item.platforms.length > 0 ? (item.platforms as PostPlatform[]) : await this.platformsOf(plan);
-    return { actor, plan, item, platforms };
+    return { actor, plan, item, platforms, timeZone };
   }
 
   // Original weekly plans: today's unused ideas, spread over the coming week.
@@ -256,7 +275,7 @@ export class PlanRunner {
         where: { id: plan.id, status: { in: [...OPEN_STATUSES] } },
         data: {
           status: drafted > 0 ? 'ready' : 'failed',
-          message: problem ?? failed ?? plan.message,
+          message: problem ?? failed ?? plan.message ?? (drafted > 0 ? null : NOTHING_DRAFTED),
           leaseUntil: null,
           finishedAt: new Date(),
         },

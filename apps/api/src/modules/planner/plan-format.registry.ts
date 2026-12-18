@@ -14,6 +14,8 @@ export interface PlanStepContext {
   item: PostPlanItem;
   // The places this item is posted to, already resolved for the plan.
   platforms: PostPlatform[];
+  // The brand's zone: the posting time is a wall clock in it.
+  timeZone: string;
 }
 
 // One content format's work inside a plan. The scheduler and the plan workflow do not know which

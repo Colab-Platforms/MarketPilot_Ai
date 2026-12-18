@@ -6,6 +6,8 @@ import {
   planSettingsSchema,
   type CreatePlan,
   type Planner,
+  type PlanPeriod,
+  type PlanProgress,
   type PlanReview,
   type PlanRunStatus,
   type UpdatePlanItem,
@@ -15,13 +17,14 @@ import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
-import { addCalendarDays, canApprove, toLocal } from '@/modules/calendar';
+import { canApprove, toLocal } from '@/modules/calendar';
 import type { AuthPrincipal } from '@/modules/identity';
-import { GENERATE_ROLES, ImageGenerationService } from '@/modules/studio';
+import { GENERATE_ROLES, IdeasService, ImageGenerationService } from '@/modules/studio';
 import { planCalendar } from './engine/plan-calendar';
 import { assertPlatforms, assertProducts } from './plan-guards';
 import { toReview, type ReviewSource } from './plan-review.mapper';
 import { PlanFormatRegistry } from './plan-format.registry';
+import { currentSlotOf, ideaProgressOf } from './plan-progress';
 import { PlanScanner } from './plan.scanner';
 
 // Planning spends money and fills the approval queue, so it takes someone who can do both.
@@ -44,17 +47,21 @@ export class PlannerService {
     private readonly profiles: BrandProfileService,
     private readonly scanner: PlanScanner,
     private readonly formats: PlanFormatRegistry,
+    private readonly ideas: IdeasService,
   ) {}
 
-  read(principal: AuthPrincipal): Promise<Planner> {
-    return this.prisma.withTenant(principal.workspaceId, async (tx) => {
+  // Reads the planner for the screen. While a plan's ideas are being written, its progress is counted
+  // from the days whose ideas are ready; the count is taken outside the tenant transaction.
+  async read(principal: AuthPrincipal): Promise<Planner> {
+    const { planner, building } = await this.prisma.withTenant(principal.workspaceId, async (tx) => {
       const brandId = await this.profiles.brandIdOf(tx, principal.workspaceId);
+      const brand = await tx.brand.findUniqueOrThrow({ where: { id: brandId }, select: { timeZone: true } });
       const [setting, latest, open, waiting] = await Promise.all([
         tx.plannerSetting.findUnique({ where: { brandId } }),
         tx.postPlan.findFirst({
           where: { brandId, status: { in: ['queued', 'running', 'ready', 'failed'] } },
           orderBy: { createdAt: 'desc' },
-          include: { items: true },
+          include: { items: { orderBy: { position: 'asc' } } },
         }),
         tx.postPlan.findFirst({
           where: { brandId, status: { in: ['building', 'review'] } },
@@ -63,9 +70,10 @@ export class PlannerService {
         }),
         this.waiting(tx, brandId),
       ]);
-      return {
+      const planner: Planner = {
         available: this.ai.available && this.images.available,
         enabled: setting?.enabled ?? false,
+        today: toLocal(new Date(), brand.timeZone).day,
         canManage: canManage(principal.role),
         waiting,
         run: latest && isRunStatus(latest.status)
@@ -74,12 +82,33 @@ export class PlannerService {
               status: latest.status,
               total: latest.items.filter((i) => i.status !== 'removed').length,
               drafted: latest.items.filter((i) => i.status === 'done').length,
+              failed: latest.items.filter((i) => i.status === 'failed').length,
+              from: latest.fromDay,
+              current: currentSlotOf(latest.items.filter((i) => i.status !== 'removed')),
               message: latest.message,
             }
           : null,
         review: open ? await this.reviewOf(tx, open) : null,
       };
+      return { planner, building: open?.status === 'building' ? open : null };
     });
+    if (building && planner.review) {
+      planner.review = { ...planner.review, progress: await this.ideaProgress(principal.workspaceId, building) };
+    }
+    return planner;
+  }
+
+  // Counts the posts of a plan being prepared whose day already has its ideas. A plan from before
+  // configured planning has no slots to count, so it reports no progress.
+  private async ideaProgress(
+    workspaceId: string,
+    plan: { config: Prisma.JsonValue; period: string | null; fromDay: string | null },
+  ): Promise<PlanProgress | null> {
+    const settings = planSettingsSchema.safeParse(plan.config);
+    if (!settings.success || plan.period === null || plan.fromDay === null) return null;
+    const { slots } = planCalendar({ ...settings.data, period: plan.period as PlanPeriod, from: plan.fromDay });
+    const readyDays = await this.ideas.readyDays(workspaceId, [...new Set(slots.map((slot) => slot.day))], settings.data.productIds);
+    return ideaProgressOf(slots, readyDays);
   }
 
   // "Plan my week" with no settings: the original automatic weekly plan. Kept for the weekly
@@ -124,17 +153,18 @@ export class PlannerService {
         if (await this.findByKey(tx, workspaceId, idempotencyKey)) return;
         const brandId = await this.profiles.brandIdOf(tx, workspaceId);
         const { timeZone } = await tx.brand.findUniqueOrThrow({ where: { id: brandId }, select: { timeZone: true } });
-        const tomorrow = addCalendarDays(toLocal(new Date(), timeZone).day, 1);
-        const from = input.startDay ?? tomorrow;
-        if (from < tomorrow) {
-          throw new DomainError(ErrorCode.Validation, 'Plan from tomorrow or later', 400, { fields: { startDay: 'Pick tomorrow or a later day' } });
+        // The brand's own today and wall clock decide the start and which posting times have passed.
+        const now = toLocal(new Date(), timeZone);
+        const from = input.startDay ?? now.day;
+        if (from < now.day) {
+          throw new DomainError(ErrorCode.Validation, 'Pick today or a later day', 400, { fields: { startDay: 'Pick today or a later day' } });
         }
         const settings = planSettingsSchema.parse({
           format: input.format,
           period: input.period,
           postsPerDay: input.postsPerDay,
           postingDays: input.postingDays,
-          time: input.time,
+          times: input.times,
           productIds: input.productIds,
           platforms: input.platforms,
         });
@@ -143,7 +173,12 @@ export class PlannerService {
         if (await tx.postPlan.count({ where: { brandId, status: { in: [...OPEN] } } })) {
           throw new DomainError(ErrorCode.Conflict, 'A plan is already open. Review or cancel it first', 409);
         }
-        const { to } = planCalendar({ ...settings, from });
+        const { to, slots } = planCalendar({ ...settings, from, notBefore: now });
+        if (slots.length === 0) {
+          throw new DomainError(ErrorCode.Validation, 'No posting time is left in this period. Pick a later start day or later times', 400, {
+            fields: { startDay: 'No posting time is left in this period' },
+          });
+        }
         await tx.postPlan.create({
           data: {
             workspaceId,

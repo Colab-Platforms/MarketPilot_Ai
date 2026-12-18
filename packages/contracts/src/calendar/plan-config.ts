@@ -27,13 +27,17 @@ export const PLAN_MIN_SLOT_GAP_MINUTES = 60;
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-21');
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 18:30');
 
+// Suggested times for each post, in the order they are offered when another post is added.
+export const PLAN_DEFAULT_TIMES = ['18:00', '09:00', '13:00', '20:00'] as const;
+
 const settingsShape = {
   format: planFormatSchema,
   period: planPeriodSchema,
   postsPerDay: z.number().int().min(1).max(PLAN_MAX_POSTS_PER_DAY),
   // Monday is 0, Sunday is 6.
   postingDays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
-  time: clock,
+  // One time for each post a day, in the owner's own words: 09:00 and 18:00 are not an hourly step.
+  times: z.array(clock).min(1).max(PLAN_MAX_POSTS_PER_DAY),
   productIds: z.array(z.string().uuid()).max(PLAN_MAX_PRODUCTS),
   platforms: z.array(postPlatformSchema).min(1).max(2),
 };
@@ -48,9 +52,39 @@ function distinctLists(value: Partial<Record<'postingDays' | 'productIds' | 'pla
   }
 }
 
+// One time for each post, and no two posts at the same time on a day.
+function checkTimes(value: { postsPerDay?: number; times?: string[] }, ctx: z.RefinementCtx) {
+  const times = value.times ?? [];
+  if (value.postsPerDay !== undefined && times.length !== value.postsPerDay) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['times'], message: 'Give one time for each post a day' });
+  }
+  if (new Set(times).size !== times.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['times'], message: 'Each post needs its own time' });
+  }
+}
+
+const minutesOf = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  return hours * 60 + minutes;
+};
+const clockOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+// A plan saved before per-post times has one `time`; its later posts were one hour apart, and it keeps that.
+function withTimes(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const { time, times, ...rest } = value as { time?: unknown; times?: unknown; postsPerDay?: unknown };
+  if (times !== undefined || typeof time !== 'string') return value;
+  const count = typeof rest.postsPerDay === 'number' ? rest.postsPerDay : 1;
+  const start = minutesOf(time);
+  return { ...rest, times: Array.from({ length: count }, (_, index) => clockOf(start + index * PLAN_MIN_SLOT_GAP_MINUTES)) };
+}
+
 // The settings the owner chose in the popup. The plan stores this as a snapshot, so later account
 // changes do not alter a plan already in review.
-export const planSettingsSchema = z.object(settingsShape).strict().superRefine(distinctLists);
+export const planSettingsSchema = z.preprocess(
+  withTimes,
+  z.object(settingsShape).strict().superRefine(distinctLists).superRefine(checkTimes),
+);
 export type PlanSettings = z.infer<typeof planSettingsSchema>;
 
 // The request: the settings plus the first day to plan, in the brand's time zone. Null means
@@ -58,6 +92,18 @@ export type PlanSettings = z.infer<typeof planSettingsSchema>;
 export const createPlanSchema = z
   .object({ ...settingsShape, startDay: isoDay.nullable().default(null) })
   .strict()
-  .superRefine(distinctLists);
+  .superRefine(distinctLists)
+  .superRefine(checkTimes);
 export type CreatePlanInput = z.input<typeof createPlanSchema>;
 export type CreatePlan = z.output<typeof createPlanSchema>;
+
+// The times to show when the owner changes the number of posts a day: the ones already chosen are kept,
+// new ones are filled from the suggestions, and removed posts take their times with them.
+export function resizePlanTimes(times: readonly string[], count: number): string[] {
+  const kept = times.slice(0, count);
+  for (const candidate of PLAN_DEFAULT_TIMES) {
+    if (kept.length >= count) break;
+    if (!kept.includes(candidate)) kept.push(candidate);
+  }
+  return kept;
+}

@@ -34,6 +34,7 @@ export function toReview(
   return {
     id: plan.id,
     status: plan.status as PlanReview['status'],
+    progress: null,
     version: plan.version,
     period: (plan.period ?? 'week') as PlanReview['period'],
     from: plan.fromDay ?? '',

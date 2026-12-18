@@ -17,7 +17,7 @@ const settings = {
   period: 'week',
   postsPerDay: 1,
   postingDays: [0],
-  time: '18:00',
+  times: ['18:00'],
   productIds: [],
   platforms: ['instagram'],
 };
@@ -53,6 +53,7 @@ function setup(options: { plan: ReturnType<typeof plan>; batchStatus?: 'ready' |
       createMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     membership: { findFirst: jest.fn().mockResolvedValue({ role: 'owner' }) },
+    brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'UTC' }) },
   } as unknown as TenantTx;
   const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx) } as unknown as PrismaService;
   const ideas = {
@@ -257,6 +258,7 @@ function setupTransient(error: Error) {
     postPlan: { findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'p1', workspaceId: 'w1', brandId: 'b1', requestedByUserId: 'u1', status: 'queued', period: 'week', fromDay: '2027-01-04', toDay: '2027-01-10', config: {}, message: null, createdAt: new Date(), items: [{ id: 'i0', workspaceId: 'w1', planId: 'p1', position: 0, day: '2027-01-04', time: '18:00', ideaId: 'd1', format: 'image', productId: null, platforms: ['instagram'], status: 'waiting', generationId: null, postId: null, message: null }] }), updateMany: jest.fn(), update: jest.fn() },
     postPlanItem: { update: jest.fn(async (args: { data: Record<string, unknown> }) => updates.push(args.data)) },
     membership: { findFirst: jest.fn().mockResolvedValue({ role: 'owner' }) },
+    brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'UTC' }) },
   };
   const prisma = { withTenant: (_w: string, work: (t: unknown) => unknown) => work(tx) } as never;
   const runner = new PlanRunner(prisma, { planBatch: jest.fn() } as never, { range: jest.fn() } as never, new PlanFormatRegistry([handler]));

@@ -3,12 +3,25 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CalendarDays, CalendarRange, CheckCircle2, Circle, Facebook, Film, Image as ImageIcon, Instagram, Minus, Package, Plus } from 'lucide-react';
-import { PLAN_FORMATS, PLAN_MAX_POSTS_PER_DAY, PLAN_PERIODS, type CreatePlanInput, type PlanFormat, type PlanPeriod, type PostPlatform } from '@marketpilot/contracts';
+import {
+  PLAN_DAYS,
+  PLAN_FORMATS,
+  PLAN_MAX_POSTS_PER_DAY,
+  PLAN_PERIODS,
+  planPeriodEnd,
+  postingDatesOf,
+  resizePlanTimes,
+  type CreatePlanInput,
+  type PlanFormat,
+  type PlanPeriod,
+  type PostPlatform,
+} from '@marketpilot/contracts';
 import { Alert, Button, ChoiceCard, Input, cn } from '@marketpilot/ui';
 import { useProducts, useServices } from '@/features/profile/profile-api';
 import { useConnections } from '@/features/publishing/connections-api';
 import { ApiError } from '@/lib/api-client';
 import { type usePlanCommand } from './planner-api';
+import { dayLabel, longDayLabel } from './plan-format';
 
 export type PlanCommand = ReturnType<typeof usePlanCommand>;
 
@@ -63,7 +76,8 @@ const chipClass = (selected: boolean) =>
 
 // The settings for a new plan, in one compact block. Submitting creates the plan; the dialog's
 // footer submits this form through its id.
-export function PlanSettingsForm({ formId, command }: { formId: string; command: PlanCommand }) {
+// `today` is the brand's today: the earliest day a plan can start.
+export function PlanSettingsForm({ formId, command, today }: { formId: string; command: PlanCommand; today: string }) {
   const t = useTranslations('dashboard.planner');
   const { connected, catalogue } = usePlanOptions();
 
@@ -71,7 +85,12 @@ export function PlanSettingsForm({ formId, command }: { formId: string; command:
   const [period, setPeriod] = useState<PlanPeriod>('week');
   const [postsPerDay, setPostsPerDay] = useState(1);
   const [postingDays, setPostingDays] = useState<number[]>([0, 2, 4]);
-  const [time, setTime] = useState('18:00');
+  // One time for each post a day; changing the count keeps the times already chosen.
+  const [times, setTimes] = useState<string[]>(['18:00']);
+  // The start day: today unless the owner picks a later one.
+  const [startDay, setStartDay] = useState<string | null>(null);
+  const start = startDay ?? today;
+  const postingDates = postingDatesOf({ from: start, postingDays });
   const [allProducts, setAllProducts] = useState(true);
   const [productIds, setProductIds] = useState<string[]>([]);
   const [platforms, setPlatforms] = useState<PostPlatform[] | null>(null);
@@ -83,6 +102,11 @@ export function PlanSettingsForm({ formId, command }: { formId: string; command:
   const error = (key: string) => localErrors[key] ?? serverFields[key];
 
   const toggle = <T,>(list: T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  const changePosts = (count: number) => {
+    setPostsPerDay(count);
+    setTimes((current) => resizePlanTimes(current, count));
+  };
+  const setTimeAt = (index: number, value: string) => setTimes((current) => current.map((time, i) => (i === index ? value : time)));
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -90,15 +114,19 @@ export function PlanSettingsForm({ formId, command }: { formId: string; command:
     if (postingDays.length === 0) next.postingDays = t('needOneDay');
     if (!allProducts && productIds.length === 0) next.productIds = t('needOneProduct');
     if (chosenPlatforms.length === 0) next.platforms = t('needOnePlatform');
+    if (start < today) next.startDay = t('pastStart');
+    else if (postingDates.length === 0) next.postingDays = t('noPostingDay');
+    if (times.some((time) => !time)) next.times = t('needTime');
+    else if (new Set(times).size !== times.length) next.times = t('sameTime');
     setLocalErrors(next);
     if (Object.keys(next).length > 0) return;
     const settings: CreatePlanInput = {
       format,
       period,
-      startDay: null,
+      startDay: start,
       postsPerDay,
       postingDays,
-      time,
+      times,
       productIds: allProducts ? [] : productIds,
       platforms: chosenPlatforms,
     };
@@ -148,20 +176,54 @@ export function PlanSettingsForm({ formId, command }: { formId: string; command:
         </Field>
       </div>
 
+      <Field label={t('startQuestion')} error={error('startDay')}>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={t('startDate')}>
+              <Input type="date" min={today} value={start} onChange={(event) => setStartDay(event.target.value || null)} />
+            </Field>
+          </div>
+          <div className="flex flex-col gap-1 rounded-lg border border-line bg-subtle p-3 text-caption text-ink-secondary" aria-live="polite">
+            <p>{t('startsOn')}: {longDayLabel(start)}</p>
+            <p>{t('endsOn')}: {longDayLabel(planPeriodEnd(start))}</p>
+            <p>{t('duration')}: {t('durationDays', { count: PLAN_DAYS })}</p>
+            {postingDates.length > 0 ? (
+              <p>{t('postingDates')}: {postingDates.map(dayLabel).join(', ')}</p>
+            ) : (
+              <p className="text-danger">{t('noPostingDay')}</p>
+            )}
+            {start === today ? <p>{t('todayNote')}</p> : null}
+          </div>
+        </div>
+      </Field>
+
       <div className="grid gap-5 md:grid-cols-2">
         <Field label={t('postsPerDay')} error={error('postsPerDay')}>
           <div className="flex h-control items-center gap-3" role="group" aria-label={t('postsPerDay')}>
-            <Button type="button" variant="secondary" size="sm" aria-label={t('fewerPosts')} disabled={postsPerDay <= 1} onClick={() => setPostsPerDay((n) => Math.max(1, n - 1))}>
+            <Button type="button" variant="secondary" size="sm" aria-label={t('fewerPosts')} disabled={postsPerDay <= 1} onClick={() => changePosts(Math.max(1, postsPerDay - 1))}>
               <Minus className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </Button>
             <span className="min-w-8 text-center text-heading font-semibold tabular-nums text-ink" aria-live="polite">{postsPerDay}</span>
-            <Button type="button" variant="secondary" size="sm" aria-label={t('morePosts')} disabled={postsPerDay >= PLAN_MAX_POSTS_PER_DAY} onClick={() => setPostsPerDay((n) => Math.min(PLAN_MAX_POSTS_PER_DAY, n + 1))}>
+            <Button type="button" variant="secondary" size="sm" aria-label={t('morePosts')} disabled={postsPerDay >= PLAN_MAX_POSTS_PER_DAY} onClick={() => changePosts(Math.min(PLAN_MAX_POSTS_PER_DAY, postsPerDay + 1))}>
               <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </Button>
           </div>
         </Field>
-        <Field label={t('time')} error={error('time')}>
-          <Input id="plan-time" type="time" value={time} onChange={(event) => setTime(event.target.value)} />
+        <Field label={postsPerDay === 1 ? t('time') : t('postTimes')} error={error('times')}>
+          <div className={cn('grid gap-3', postsPerDay > 1 && 'grid-cols-2')}>
+            {times.map((time, index) => (
+              <div key={index} className="flex flex-col gap-1">
+                {postsPerDay > 1 ? <span className="text-caption text-ink-tertiary">{t('postTime', { number: index + 1 })}</span> : null}
+                <Input
+                  id={index === 0 ? 'plan-time' : `plan-time-${index + 1}`}
+                  type="time"
+                  aria-label={postsPerDay > 1 ? t('postTime', { number: index + 1 }) : t('time')}
+                  value={time}
+                  onChange={(event) => setTimeAt(index, event.target.value)}
+                />
+              </div>
+            ))}
+          </div>
         </Field>
       </div>
 
