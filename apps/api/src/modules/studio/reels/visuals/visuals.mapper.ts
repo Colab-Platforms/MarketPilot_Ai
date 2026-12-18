@@ -61,17 +61,35 @@ export const productOf = (row: ProjectRow): ProductForPictures => ({
   service: briefOf(row).offeringKind === 'service',
 });
 
-function slot(subject: string, takes: TakeRow[], expectedHash: string | null): ReelVisual {
+function slot(
+  subject: string,
+  takes: TakeRow[],
+  expectedHash: string | null,
+  clip = false,
+): ReelVisual {
   const current = selectedTake(takes);
   const latest = takes[0];
+  const done = takes.filter(isDone);
+  const matching = clip ? done.find((take) => take.inputsHash === expectedHash) : undefined;
+  const review = matching && matching.id !== current?.id ? matching : undefined;
+  const history = done.filter(
+    (take, index) =>
+      index < HISTORY || take.id === review?.id || (clip && take.id === current?.id),
+  );
+  const present = (take: TakeRow & { url: string }): ReelTake => ({
+    ...view(take),
+    ...(clip && { matchesScene: take.inputsHash === expectedHash }),
+    ...(clip && take.message && { warning: take.message }),
+  });
   return {
     subject,
-    current: current ? view(current) : null,
+    current: current ? present(current) : null,
+    ...(review && { review: present(review) }),
     // No expected hash means the picture can no longer be drawn as is (someone lost a portrait).
     outdated: current !== null && current.inputsHash !== expectedHash,
     drawing: takes.some(isOpen),
     failure: latest?.status === 'failed' ? (latest.message ?? DEFAULT_FAILURE) : null,
-    takes: takes.filter(isDone).slice(0, HISTORY).map(view),
+    takes: history.map(present),
   };
 }
 
@@ -91,18 +109,24 @@ export function toVisuals(row: ProjectRow, availability: VisualsAvailability): R
     const scene = sceneOf(sceneRow);
     return scene ? [scene] : [];
   });
+  const expectedKeyframes = scenes.map((scene, index) => {
+    const brief = keyframeBrief(scene, cast, portraitUrls, product, scenes[index - 1]?.endingState);
+    return brief ? keyframeHash(brief) : null;
+  });
   return {
     portraits: cast.map((c) =>
       slot(c.id, portraits.get(c.id) ?? [], portraitHash(portraitBrief(c))),
     ),
-    keyframes: scenes.map((scene) => {
-      const brief = keyframeBrief(scene, cast, portraitUrls, product);
-      return slot(scene.id, keyframes.get(scene.id) ?? [], brief ? keyframeHash(brief) : null);
-    }),
-    clips: scenes.map((scene) => {
+    keyframes: scenes.map((scene, index) =>
+      slot(scene.id, keyframes.get(scene.id) ?? [], expectedKeyframes[index] ?? null),
+    ),
+    clips: scenes.map((scene, index) => {
       const keyframe = selectedTake(keyframes.get(scene.id));
-      const expected = keyframe ? clipHash(clipBrief(scene, keyframe.url, product.service)) : null;
-      return slot(scene.id, clips.get(scene.id) ?? [], expected);
+      const expected =
+        keyframe && keyframe.inputsHash === expectedKeyframes[index]
+          ? clipHash(clipBrief(scene, keyframe.url, briefOf(row).language, product.service))
+          : null;
+      return slot(scene.id, clips.get(scene.id) ?? [], expected, true);
     }),
     available: availability.pictures,
     videoAvailable: availability.video,

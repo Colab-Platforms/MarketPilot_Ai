@@ -3,7 +3,7 @@ import { ErrorCode } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import type { TenantTx } from '@/infra/prisma';
 import { clipSeconds } from '@/modules/ai';
-import { castOf, sceneOf, type ProjectRow } from '../reel.mapper';
+import { briefOf, castOf, sceneOf, type ProjectRow } from '../reel.mapper';
 import {
   clipBrief,
   clipHash,
@@ -45,8 +45,8 @@ export function keyframeTargets(row: ProjectRow): Candidate[] {
   const cast = castOf(row);
   const portraits = portraitUrlsOf(row);
   const product = productOf(row);
-  return scenesOf(row).map((scene): Candidate => {
-    const brief = keyframeBrief(scene, cast, portraits, product);
+  return scenesOf(row).map((scene, index, scenes): Candidate => {
+    const brief = keyframeBrief(scene, cast, portraits, product, scenes[index - 1]?.endingState);
     if (!brief)
       return {
         kind: 'keyframe',
@@ -74,7 +74,7 @@ export function clipTargets(row: ProjectRow): Candidate[] {
         blockedBy: 'Draw the keyframes before rendering clips',
       };
     }
-    const brief = clipBrief(scene, keyframe.url, service);
+    const brief = clipBrief(scene, keyframe.url, briefOf(row).language, service);
     return {
       kind: 'clip',
       subject: scene.id,
@@ -91,6 +91,7 @@ export function drawable(candidate: Candidate): Target {
 }
 
 export function isUpToDate(row: ProjectRow, target: Target): boolean {
+  if (target.kind === 'clip') return row.takes.some((take) => isSameDrawing(take, target));
   return (
     selectedTake(takesBySubject(row, target.kind).get(target.subject))?.inputsHash === target.hash
   );
@@ -98,6 +99,7 @@ export function isUpToDate(row: ProjectRow, target: Target): boolean {
 
 export const isSameDrawing = (take: TakeRow, target: Target) =>
   take.status === 'succeeded' &&
+  take.url !== null &&
   take.kind === target.kind &&
   take.subject === target.subject &&
   take.inputsHash === target.hash;

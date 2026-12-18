@@ -1,5 +1,4 @@
-import { Minus, Plus } from 'lucide-react';
-import { Container, focusRing } from './section';
+import { FaqSection } from './faq-section';
 
 const questions = [
   {
@@ -8,49 +7,22 @@ const questions = [
   },
   {
     q: 'Do I need marketing or design skills?',
-    a: 'No. Share your website or Instagram page and MarketPilot learns your products, prices and tone from there. Your part is saying yes, or asking for a change.',
+    a: 'No. If you can check a post on your phone and tap Approve, you can use MarketPilot. It learns your business from your website or Instagram.',
   },
   {
     q: 'Which platforms does it support?',
-    a: 'Instagram and Facebook first. Google Business, LinkedIn, YouTube and WhatsApp are on the way and come with the plans that list them.',
+    a: 'Instagram and Facebook from the start. WhatsApp, Google Business Profile, and Meta and Google ads are coming next.',
   },
   {
     q: 'Does it write in Hindi?',
-    a: 'Yes. Posts can be in Hindi, English or both, in the way your customers actually talk. More Indian languages are planned.',
+    a: 'Yes. Posts can be in Hindi, English or a mix of both, with more Indian languages on the way.',
   },
   {
     q: 'How does pricing work?',
-    a: 'Each plan includes credits every month. Every action, like an image post or a reel, shows its credit cost before you confirm. You pay in rupees, with UPI, cards or net banking, and get a GST invoice.',
+    a: 'Pay monthly in rupees with UPI or card, with a GST invoice. Each plan includes credits, and every action shows its credit cost before you confirm.',
   },
 ];
 
 export function Faq() {
-  return (
-    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-4 bg-canvas pb-16 pt-6 md:pb-24">
-      <Container className="flex max-w-content flex-col gap-6">
-        <h2 id="faq-title" className="font-display text-section">
-          Questions, answered.
-        </h2>
-        <div className="border-t border-line">
-          {questions.map(({ q, a }, index) => (
-            <details key={q} open={index === 0} className="group border-b border-line">
-              <summary
-                className={`flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-5 text-lead-lg font-semibold [&::-webkit-details-marker]:hidden ${focusRing}`}
-              >
-                {q}
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-subtle group-open:bg-highlight group-open:text-highlight-on"
-                >
-                  <Plus className="size-5 group-open:hidden" strokeWidth={2} />
-                  <Minus className="hidden size-5 group-open:block" strokeWidth={2} />
-                </span>
-              </summary>
-              <p className="pb-6 text-lead text-ink-secondary md:pr-12">{a}</p>
-            </details>
-          ))}
-        </div>
-      </Container>
-    </section>
-  );
+  return <FaqSection id="faq" title="Questions, answered." questions={questions} className="bg-surface" />;
 }

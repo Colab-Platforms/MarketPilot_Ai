@@ -108,5 +108,16 @@ export function castBlock(cast: ReelCharacter[]): string {
 export function sceneLine(scene: ReelSceneSpec): string {
   const people = scene.characterIds.length > 0 ? scene.characterIds.join(', ') : 'no people';
   const text = scene.onScreenText ? ` Text: "${scene.onScreenText}".` : '';
-  return `${scene.durationSeconds}s ${scene.shot}, ${scene.camera}, ${people}${scene.showsProduct ? ', product visible' : ''}. ${scene.setting}. ${scene.action}.${text}`;
+  const requirements = scene.shotRequirements;
+  const notes = [
+    scene.openingState && ` Opening state: ${scene.openingState}.`,
+    scene.endingState && ` Ending state: ${scene.endingState}.`,
+    scene.continuesPrevious && ' Continues from the preceding scene.',
+    requirements?.motion && ` Motion: ${requirements.motion}.`,
+    requirements?.dialogueTiming && ` Dialogue timing: ${requirements.dialogueTiming}.`,
+    requirements?.continuity && ` Continuity: ${requirements.continuity}.`,
+  ]
+    .filter(Boolean)
+    .join('');
+  return `${scene.durationSeconds}s ${scene.shot}, ${scene.camera}, ${people}${scene.showsProduct ? ', product visible' : ''}. ${scene.setting}. ${scene.action}.${text}${notes}`;
 }

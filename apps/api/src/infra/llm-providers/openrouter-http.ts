@@ -26,7 +26,7 @@ export interface OpenRouterUsage {
 
 interface ErrorBody {
   id?: unknown;
-  error?: { message?: string; code?: number | string };
+  error?: { message?: string; code?: number | string; metadata?: { raw?: unknown } };
 }
 
 // Zero-data-retention providers that do not train on inputs (ADR 0004).
@@ -55,7 +55,7 @@ export async function sendToOpenRouter(
   } catch (error) {
     throw abortError(error);
   }
-  if (!response.ok) throw await toError(response);
+  if (!response.ok) throw await toError(response, path);
   return response;
 }
 
@@ -101,11 +101,20 @@ export function abortError(error: unknown): LlmError {
 }
 
 // Error bodies can echo prompt text, so only status and the gateway's short message are kept.
-async function toError(response: Response): Promise<LlmError> {
+async function toError(response: Response, path?: string): Promise<LlmError> {
   const body = (await response.json().catch(() => null)) as ErrorBody | null;
   const message = (body?.error?.message ?? '').slice(0, 160);
   const generationId = reportedId(body?.id);
   const detail = generationId ? { generationId } : undefined;
+  const raw = body?.error?.metadata?.raw;
+  const providerMessage = typeof raw === 'string' ? raw : message;
+  if (
+    response.status === 400 &&
+    path === '/videos' &&
+    /may contain (?:a )?real person/i.test(providerMessage)
+  ) {
+    return new LlmError('incompatible_keyframe', 'OpenRouter Seedance rejected the face in this keyframe', detail);
+  }
   switch (response.status) {
     case 401:
     case 403:

@@ -174,10 +174,10 @@ export class ReelStoryboardService {
     }
 
     return this.edit(actor, id, async (tx, fresh) => {
-      specOf(fresh, sceneId);
+      const current = specOf(fresh, sceneId);
       await tx.reelScene.update({
         where: { id: sceneId },
-        data: { spec: validSpec(result.scene, fresh) },
+        data: { spec: validSpec({ ...current, ...result.scene }, fresh) },
       });
       await tx.reelProject.update({
         where: { id },

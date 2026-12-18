@@ -27,6 +27,8 @@ const RETRY_LATER_MS = 30_000;
 const SERVICE_DOWN = 'Video rendering is not available right now. Try again later.';
 const MESSAGES: Partial<Record<LlmFailure | 'moderated', string>> = {
   moderated: 'The video model refused this keyframe. Try redrawing it.',
+  incompatible_keyframe:
+    'OpenRouter Seedance could not use this face. For this route, redraw the keyframe with Seedream 5.5 or Seedream 5.0 Lite on OpenRouter.',
   timeout: 'This clip took too long to render. Try again.',
   auth: SERVICE_DOWN,
   insufficient_credits: SERVICE_DOWN,
@@ -180,19 +182,20 @@ export class ClipScanner implements OnApplicationBootstrap, OnModuleDestroy {
     costUsd: number | null,
   ): Promise<void> {
     const stored = await this.storage.uploadVideo(download, generatedFolder(take.workspaceId));
+    const brief = take.inputs as unknown as ReelClipBrief;
+    const short =
+      stored.durationSeconds !== null && stored.durationSeconds + 0.05 < brief.durationSeconds;
     await this.prisma.withTenant(take.workspaceId, async (tx) => {
-      await tx.reelTake.updateMany({
-        where: { projectId: take.projectId, kind: 'clip', subject: take.subject, selected: true },
-        data: { selected: false },
-      });
       await tx.reelTake.update({
         where: { id: take.id },
         data: {
           status: 'succeeded',
-          selected: true,
           url: stored.url,
           width: stored.width,
           height: stored.height,
+          message: short
+            ? 'This clip is shorter than the planned scene. Preview it before using this take.'
+            : null,
           costUsd,
           finishedAt: new Date(),
           leaseUntil: null,
@@ -210,7 +213,8 @@ export class ClipScanner implements OnApplicationBootstrap, OnModuleDestroy {
 
   // A refusal or failure another route may not share moves the clip to the next VIDEO_MODELS entry.
   private async moveOnOrFail(take: TakeRow, failure: LlmFailure | 'moderated'): Promise<void> {
-    if (!this.video.canMoveOn(take.attempt, failure)) {
+    const brief = take.inputs as unknown as ReelClipBrief;
+    if (!this.video.canMoveOn(take.attempt, failure, Boolean(brief.audio))) {
       await this.fail(take, failure);
       return;
     }

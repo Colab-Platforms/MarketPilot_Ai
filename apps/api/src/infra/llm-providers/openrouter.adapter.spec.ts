@@ -139,25 +139,24 @@ describe('OpenRouterAdapter.generateStructured', () => {
     expect(withoutId.usage.generationId).toBeNull();
   });
 
-  it('treats a truncated answer and an empty answer as invalid output and keeps generation detail', async () => {
+  it('treats a truncated answer and an empty answer as invalid output, with a diagnostic message and generation detail', async () => {
     respond = () => ({
       status: 200,
       body: {
         id: 'gen-trunc-1',
-        model: 'anthropic/claude-haiku-5.5',
+        model: 'resolved-model',
         choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }],
-        usage: { prompt_tokens: 50, completion_tokens: 20, cost: 0.0002 },
+        usage: { prompt_tokens: 250, completion_tokens: 500, cost: 0.0002 },
       },
     });
-    const truncated = await adapter().generateStructured(request).catch((e: unknown) => e);
-    expect(truncated).toMatchObject({
+    await expect(adapter().generateStructured(request)).rejects.toMatchObject({
       reason: 'invalid_output',
+      message: expect.stringContaining('model=resolved-model, maxOutputTokens=500, promptTokens=250, completionTokens=500'),
       detail: {
         generationId: 'gen-trunc-1',
-        usage: { promptTokens: 50, completionTokens: 20, costUsd: 0.0002, generationId: 'gen-trunc-1' },
+        usage: { promptTokens: 250, completionTokens: 500, costUsd: 0.0002, generationId: 'gen-trunc-1' },
       },
     });
-
     respond = () => ({ status: 200, body: { choices: [{ message: { content: null }, finish_reason: 'stop' }] } });
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
   });

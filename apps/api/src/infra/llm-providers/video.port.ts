@@ -8,6 +8,7 @@ export interface VideoRequest {
   // Public HTTPS URL of the image the clip starts from.
   firstFrameUrl: string;
   durationSeconds: number;
+  generateAudio?: boolean;
   // The provider dedupes a retried submit with this, so a network retry never pays twice.
   idempotencyKey: string;
 }

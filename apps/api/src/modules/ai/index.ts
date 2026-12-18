@@ -7,6 +7,7 @@ export type { GeneratedAudio } from '@/infra/llm-providers';
 export {
   MIN_CLIP_SECONDS,
   REEL_CLIP_PROMPT_VERSION,
+  clipPromptVersion,
   clipSeconds,
   type ReelClipBrief,
 } from './tasks/reel/reel-clip-prompt';
@@ -41,6 +42,7 @@ export type { ReelBrand, ReelBriefFacts, ReelProduct, ReelTrend } from './tasks/
 export type { ReelIdeaDraft, ReelStoryboardDraft } from './tasks/reel/storyboard-normalize';
 export {
   REEL_KEYFRAME_PROMPT_VERSION,
+  keyframePromptVersion,
   REEL_PORTRAIT_PROMPT_VERSION,
   type ReelKeyframeBrief,
   type ReelPortraitBrief,

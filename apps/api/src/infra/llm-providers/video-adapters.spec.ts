@@ -70,6 +70,38 @@ describe('OpenRouterVideoAdapter', () => {
     });
   });
 
+  it('requests native audio with Seedance while keeping the first frame and vertical format', async () => {
+    const calls = mockFetch({ status: 202, body: { id: 'job-1', status: 'pending' } });
+    await adapter.submit({
+      ...request,
+      model: 'bytedance/seedance-2.5',
+      durationSeconds: 4,
+      generateAudio: true,
+    });
+    expect(bodyOf(calls[0]!)).toMatchObject({
+      model: 'bytedance/seedance-2.5',
+      generate_audio: true,
+      duration: 4,
+      aspect_ratio: '9:16',
+      frame_images: [{ frame_type: 'first_frame', image_url: { url: request.firstFrameUrl } }],
+    });
+  });
+
+  it('reports a rejected face reference as a keyframe compatibility error', async () => {
+    mockFetch({
+      status: 400,
+      body: {
+        error: {
+          message: 'Provider returned an error',
+          metadata: { raw: "The input image 'content[1]' may contain real person." },
+        },
+      },
+    });
+    await expect(
+      adapter.submit({ ...request, model: 'bytedance/seedance-2.5', generateAudio: true }),
+    ).rejects.toMatchObject({ reason: 'incompatible_keyframe' });
+  });
+
   it('falls back to the authenticated content endpoint when there is no signed URL', async () => {
     mockFetch({ body: { status: 'completed', urls: [] } });
     const state = await adapter.status('job-1');
@@ -123,6 +155,16 @@ describe('HiggsfieldVideoAdapter', () => {
       generate_audio: false,
       resolution: '720p',
     });
+  });
+
+  it('enables Seedance audio when requested by the scene', async () => {
+    const calls = mockFetch({ body: { request_id: 'r2' } });
+    await adapter.submit({
+      ...request,
+      model: 'bytedance/seedance-2.5/image-to-video',
+      generateAudio: true,
+    });
+    expect(bodyOf(calls[0]!)).toMatchObject({ generate_audio: true });
   });
 
   it('maps moderation and a low balance to failures the chain can act on', async () => {

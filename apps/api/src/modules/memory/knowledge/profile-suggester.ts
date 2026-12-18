@@ -49,6 +49,7 @@ const FAILURE_MESSAGES: Record<LlmFailure, string> = {
   rate_limited: 'AI suggestions are busy. Try reading your website again in a minute.',
   timeout: 'AI suggestions took too long. Try reading your website again.',
   invalid_output: 'AI suggestions did not come back in a usable form. Try reading your website again.',
+  incompatible_keyframe: 'AI suggestions are unavailable right now.',
   cancelled: 'AI suggestions were stopped. Try reading your website again.',
   upstream: 'AI suggestions are unavailable right now.',
 };

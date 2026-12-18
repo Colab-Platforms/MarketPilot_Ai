@@ -161,3 +161,5 @@ The public landing page may use a display face and larger type. These are market
 - Theme: every section follows the global light or dark theme, except the closing band and sample tiles, which keep fixed colours. Never hardcode `data-theme` on a section.
 - Sample content (posts, numbers, businesses) is always labelled as a sample. No invented testimonials or customer counts. Prices shown are the indicative launch prices approved with the landing design and must be labelled as indicative.
 - Ambient motion must be pausable and is disabled under `prefers-reduced-motion`. The design's flying-plane animation is not implemented for this reason.
+- Public pages are Home, About, Pricing, Contact and Help, sharing one header and footer from the `(marketing)` layout. The source design is in `docs/designs/`.
+- Product screens on the landing page are stills in `apps/web/public/marketing/app/` (light and dark, desktop and phone), captured from the design reference. Recapture them when the product UI changes.

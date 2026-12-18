@@ -75,6 +75,28 @@ const SCENE_PROPERTIES = {
   action: text(
     'The one continuous action in this scene, beat by beat, filling its seconds. English.',
   ),
+  shotRequirements: object({
+    motion: text(
+      'Describe the key motion, its pace and how it ends. English, or "" when the action is enough.',
+    ),
+    dialogueTiming: text(
+      'For dialogue, specify who speaks and after which visible action. English, or "" for a scene without speech.',
+    ),
+    continuity: text(
+      'Name the one detail of the actor, props or packaging that must stay consistent. English, or "" when there is none.',
+    ),
+  }),
+  openingState: text(
+    'Visible state at the first frame: describe the important prop, its condition, and who holds it. English or "" if unnecessary.',
+  ),
+  endingState: text(
+    'Visible state after the action: describe what changed and what the next connected scene must retain. English or "" if unnecessary.',
+  ),
+  continuesPrevious: {
+    type: 'boolean',
+    description:
+      'True only if the opening must preserve a visual detail from the immediately preceding scene.',
+  },
   characterIds: {
     type: 'array',
     items: { type: 'string' },
@@ -118,6 +140,13 @@ const sceneAnswer = z.object({
   camera: reelCameraSchema.catch('static'),
   setting: str,
   action: str,
+  shotRequirements: z
+    .object({ motion: str, dialogueTiming: str, continuity: str })
+    .optional()
+    .catch(undefined),
+  openingState: z.string().optional().catch(undefined),
+  endingState: z.string().optional().catch(undefined),
+  continuesPrevious: z.boolean().optional().catch(undefined),
   characterIds: z.array(z.string()).catch([]),
   showsProduct: z.boolean().catch(false),
   onScreenText: str,

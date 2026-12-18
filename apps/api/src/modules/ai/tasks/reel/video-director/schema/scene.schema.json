@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market-pilot/video-director/storyboard",
+  "title": "Reel storyboard (core)",
+  "description": "Mirrors the app's storyboard contract: the reelSceneSpecSchema fields on main, plus continuesPrevious and generateClipAudio from the local contract. If your local contract has more fields (for example opening and ending states), the contract wins; add them here with the same names. No other fields are requested, to keep responses short.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cast", "scenes"],
+  "properties": {
+    "cast": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "ageRange", "look", "wardrobe"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^c[1-9]$" },
+          "name": { "type": "string", "maxLength": 40 },
+          "ageRange": { "type": "string", "maxLength": 20 },
+          "look": { "type": "string", "maxLength": 300 },
+          "wardrobe": { "type": "string", "maxLength": 200 }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["durationSeconds", "shot", "camera", "setting", "action", "characterIds", "showsProduct", "onScreenText", "voiceover", "continuesPrevious", "generateClipAudio"],
+        "properties": {
+          "durationSeconds": { "type": "integer", "minimum": 2, "maximum": 8 },
+          "shot": { "type": "string", "enum": ["close_up", "medium", "wide", "detail"] },
+          "camera": { "type": "string", "enum": ["static", "push_in", "pull_out", "pan", "tracking", "handheld"] },
+          "setting": { "type": "string", "maxLength": 300, "description": "One sentence. English." },
+          "action": { "type": "string", "maxLength": 400, "description": "One action, 2-3 beats, at most two sentences. English." },
+          "characterIds": { "type": "array", "maxItems": 2, "items": { "type": "string", "pattern": "^c[1-9]$" } },
+          "showsProduct": { "type": "boolean" },
+          "onScreenText": { "type": "string", "maxLength": 80, "description": "At most 6 words in the reel language, or \"\"." },
+          "voiceover": { "type": "string", "maxLength": 200, "description": "The scene's line within the word budget, or \"\". Spoken on camera when generateClipAudio is true, else read by Sarvam." },
+          "continuesPrevious": { "type": "boolean", "description": "true only for the same people in the same place as the previous scene." },
+          "generateClipAudio": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

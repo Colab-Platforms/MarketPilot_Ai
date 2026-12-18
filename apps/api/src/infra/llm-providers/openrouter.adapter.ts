@@ -85,7 +85,14 @@ export class OpenRouterAdapter extends LlmPort {
     };
     const choice = json.choices?.[0];
     if (choice?.finish_reason === 'length') {
-      throw new LlmError('invalid_output', 'The model ran out of output space before finishing', errorDetail);
+      const model = json.model ?? request.model;
+      const promptTokens = json.usage?.prompt_tokens ?? 'unknown';
+      const completionTokens = json.usage?.completion_tokens ?? 'unknown';
+      throw new LlmError(
+        'invalid_output',
+        `The model ran out of output space before finishing (task=${request.task}, model=${model}, maxOutputTokens=${request.maxOutputTokens}, promptTokens=${promptTokens}, completionTokens=${completionTokens})`,
+        errorDetail,
+      );
     }
     const content = choice?.message?.content;
     if (!content) throw new LlmError('invalid_output', 'The model returned no content', errorDetail);

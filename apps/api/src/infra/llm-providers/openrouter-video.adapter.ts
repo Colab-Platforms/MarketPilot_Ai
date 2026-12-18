@@ -34,7 +34,7 @@ export class OpenRouterVideoAdapter extends VideoPort {
         duration: request.durationSeconds,
         resolution: '720p',
         aspect_ratio: '9:16',
-        generate_audio: false,
+        generate_audio: request.generateAudio ?? false,
         frame_images: [
           {
             type: 'image_url',

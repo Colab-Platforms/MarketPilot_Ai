@@ -11,9 +11,9 @@ import {
   type ReelProduct,
   type ReelTrend,
 } from './reel-prompt';
-import { normalizeIdea, type ReelIdeaDraft } from './storyboard-normalize';
+import { normalizeIdea, shortReelSceneDurations, type ReelIdeaDraft } from './storyboard-normalize';
 
-export const REEL_IDEAS_PROMPT_VERSION = 'reel.ideas@2';
+export const REEL_IDEAS_PROMPT_VERSION = 'reel.ideas@4';
 
 export interface ReelIdeasInput {
   brand: ReelBrand;
@@ -40,6 +40,7 @@ What makes a good idea:
 - The product is the hero and appears clearly, at the latest in the final scene with the call to action.
 - It feels native to Reels, not like a TV advert, and fits the brand's personality and audience.
 - The ${IDEAS_PER_BATCH} ideas differ in format and angle (for example: problem to solution, POV, day in the life, before and after, behind the scenes, how-to, myth versus fact).
+- Keep each pitch concise. Use a short hook, a brief beat-by-beat story and one call to action. Save detailed directions for the storyboard.
 - Use a trend from the trend list only when it truly fits the brand, and say why. Describe music as a mood, never as a named song.
 
 ${PRODUCTION_RULES}`;
@@ -59,6 +60,10 @@ function pastChoicesBlock(choices: string[]): string | null {
 
 // The stable part (brand and product) leads, so repeated calls share a cacheable prefix.
 export function composeIdeasPrompt(input: ReelIdeasInput): { system: string; user: string } {
+  const timing =
+    input.brief.lengthSeconds === 15
+      ? '\nFor a dialogue-led idea, plan three 5-second scenes. For a four-scene idea, plan 4 + 3 + 4 + 4 seconds with a visual-only quick cut as scene 2. Save room for the closing call to action.'
+      : '';
   const avoid =
     input.avoidTitles.length > 0
       ? `\n\nAlready offered (propose different ones): ${input.avoidTitles.map((t) => `"${t}"`).join(', ')}`
@@ -68,7 +73,7 @@ export function composeIdeasPrompt(input: ReelIdeasInput): { system: string; use
     briefBlock(input.brief),
     trendBlock(input.trends),
     pastChoicesBlock(input.pastChoices),
-    `${languageRule(input.brief.language)}\n\nPropose exactly ${IDEAS_PER_BATCH} ideas.${avoid}`,
+    `${languageRule(input.brief.language)}\n\nPropose exactly ${IDEAS_PER_BATCH} ideas.${timing}${avoid}`,
   ]
     .filter((block): block is string => block !== null)
     .join('\n\n');
@@ -88,7 +93,7 @@ export async function proposeReelIdeas(
     user,
     schemaName: 'reel_ideas',
     jsonSchema: IDEAS_JSON_SCHEMA,
-    maxOutputTokens: 3_000,
+    maxOutputTokens: 8_000,
     timeoutMs: 120_000,
   });
   const parsed = ideasAnswerSchema.safeParse(response.data);
@@ -97,6 +102,11 @@ export async function proposeReelIdeas(
   const ideas = parsed.data.ideas
     .map(normalizeIdea)
     .filter((idea): idea is ReelIdeaDraft => idea !== null)
+    .map((idea) =>
+      input.brief.lengthSeconds === 15
+        ? { ...idea, sceneCount: shortReelSceneDurations(idea.sceneCount).length }
+        : idea,
+    )
     .slice(0, IDEAS_PER_BATCH);
   if (ideas.length === 0)
     throw new LlmError('invalid_output', 'The model proposed no usable reel ideas');

@@ -33,7 +33,7 @@ export function PicturesBar({ reel }: { reel: ReelProject }) {
   // Clips are rendered for every scene that lacks an up-to-date one, at the model's minimum length.
   const clipScenes = reel.scenes.filter((_, i) => {
     const clip = visuals.clips[i];
-    return clip ? needsDrawing(clip) : false;
+    return clip ? needsDrawing(clip) && !clip.review : false;
   });
   const clipSeconds = clipScenes.reduce(
     (sum, s) => sum + Math.max(s.durationSeconds, visuals.minClipSeconds),
