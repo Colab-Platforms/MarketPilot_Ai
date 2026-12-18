@@ -43,6 +43,8 @@ const envSchema = z.object({
     .pipe(z.array(z.string().min(1)).min(1)),
   // Images one workspace may generate in 24 hours. A spend guard until credits (M13) exist.
   STUDIO_DAILY_IMAGE_LIMIT: z.coerce.number().int().min(0).default(40),
+  // Times a day's ideas batch may be claimed before it stays failed (docs/DAILY_IDEAS.md).
+  IDEA_BATCH_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   // Reel portraits and keyframes one workspace may draw in 24 hours (docs/REEL_STUDIO.md).
   STUDIO_DAILY_REEL_IMAGE_LIMIT: z.coerce.number().int().min(0).default(60),
   // Seconds of reel video one workspace may render in 24 hours. A spend guard until credits exist.

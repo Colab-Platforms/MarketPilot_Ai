@@ -1,10 +1,15 @@
 // Weekly auto planning (docs/AUTO_PLANNER.md): daily ideas turned into drafts that wait for approval.
 
+// building: ideas are being gathered; review: the owner can edit the items; queued and running:
+// drafts are being made; cancelled: the owner dropped a plan before confirming it.
 enum PostPlanStatus {
   queued
   running
   ready
   failed
+  building
+  review
+  cancelled
 }
 
 enum PlanItemStatus {
@@ -12,6 +17,8 @@ enum PlanItemStatus {
   making
   done
   failed
+  proposed
+  removed
 }
 
 // Planning every week is off until someone turns it on.
@@ -31,22 +38,33 @@ model PlannerSetting {
 }
 
 model PostPlan {
-  id              String         @id @default(uuid(7)) @db.Uuid
-  workspaceId     String         @map("workspace_id") @db.Uuid
-  brandId         String         @map("brand_id") @db.Uuid
-  requestedByUserId String       @map("requested_by_user_id") @db.Uuid
-  status          PostPlanStatus @default(queued)
+  id                String         @id @default(uuid(7)) @db.Uuid
+  workspaceId       String         @map("workspace_id") @db.Uuid
+  brandId           String         @map("brand_id") @db.Uuid
+  requestedByUserId String         @map("requested_by_user_id") @db.Uuid
+  status            PostPlanStatus @default(queued)
+  // What the owner chose. Empty for plans made before configurable planning existed.
+  config            Json           @default("{}")
+  // Plans of one workspace can be created at most once per key (a retried request is the same plan).
+  idempotencyKey    String?        @map("idempotency_key")
+  // Changes with every edit; an edit or confirmation must quote the version it was made from.
+  version           Int            @default(1)
+  period            String?
+  fromDay           String?        @map("from_day")
+  toDay             String?        @map("to_day")
+  confirmedAt       DateTime?      @map("confirmed_at")
   // Held while a server moves the plan one step; a lapsed lease means its holder died.
-  leaseUntil      DateTime?      @map("lease_until")
-  message         String?
-  createdAt       DateTime       @default(now()) @map("created_at")
-  finishedAt      DateTime?      @map("finished_at")
+  leaseUntil        DateTime?      @map("lease_until")
+  message           String?
+  createdAt         DateTime       @default(now()) @map("created_at")
+  finishedAt        DateTime?      @map("finished_at")
 
   brand Brand          @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   items PostPlanItem[]
 
-  // One unfinished plan per brand is enforced by a partial unique index in the migration.
+  // One open plan per brand, and one plan per idempotency key, are enforced by indexes in the migrations.
   @@unique([id, workspaceId])
+  @@unique([workspaceId, idempotencyKey])
   @@index([brandId, createdAt])
   @@index([status, leaseUntil])
   @@index([workspaceId])
@@ -62,6 +80,10 @@ model PostPlanItem {
   day          String
   time         String
   ideaId       String         @map("idea_id") @db.Uuid
+  format       String         @default("image")
+  productId    String?        @map("product_id") @db.Uuid
+  // The places this draft will be posted to; one post target is made for each.
+  platforms    String[]       @default([])
   status       PlanItemStatus @default(waiting)
   generationId String?        @map("generation_id") @db.Uuid
   postId       String?        @map("post_id") @db.Uuid

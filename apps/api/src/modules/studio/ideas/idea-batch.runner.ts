@@ -33,10 +33,14 @@ export class IdeaBatchRunner {
   async build(batch: BatchRow): Promise<void> {
     const today = dateAsDay(batch.day);
     try {
-      const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId);
+      const scoped = batch.productIds.length > 0;
+      const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, { productIds: batch.productIds });
       const history = await this.history(batch, today);
       const offerings = pickOfferings(context.offerings, history, today, DAILY_IDEAS_PER_KIND);
-      const slots: IdeaSlot[] = Array.from({ length: DAILY_IDEAS_PER_KIND }, (_, i) => ({
+      // A selection of products gets ideas only for those products, never brand-wide ones to fill the gap.
+      if (scoped && offerings.length === 0) throw new Error('None of the selected products is in stock');
+      const slotCount = scoped ? offerings.length : DAILY_IDEAS_PER_KIND;
+      const slots: IdeaSlot[] = Array.from({ length: slotCount }, (_, i) => ({
         position: i + 1,
         offering: offerings[i] ? offeringFacts(offerings[i]) : null,
       }));

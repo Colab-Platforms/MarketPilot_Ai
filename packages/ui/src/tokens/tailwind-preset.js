@@ -142,7 +142,8 @@ module.exports = {
       // wide: the Home bento grid, which uses the full width of large screens.
       maxWidth: { page: '1200px', wide: '1560px', content: '720px', form: '400px', prose: '68ch', tour: '760px', dialog: '920px' },
       // A full-size image or video in a dialog, leaving room for its details below.
-      maxHeight: { preview: '60dvh' },
+      // Compact modals: at most 680px tall, and never taller than the viewport allows.
+      maxHeight: { preview: '60dvh', 'dialog-compact': 'min(42.5rem, 88dvh)' },
       width: {
         tile: '168px',
         sidebar: '248px',

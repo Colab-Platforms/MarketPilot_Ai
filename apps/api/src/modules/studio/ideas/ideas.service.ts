@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { DailyIdea as IdeaRow, IdeaBatch as BatchRow } from '@prisma/client';
 import {
   ErrorCode,
@@ -10,6 +11,7 @@ import {
   type PostPrefill,
   upcomingOccasions,
 } from '@marketpilot/contracts';
+import type { Env } from '@/config';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
@@ -18,14 +20,31 @@ import type { AuthPrincipal } from '@/modules/identity';
 import { GENERATE_ROLES } from '../images/image-generation.service';
 import { dateAsDay, dayAsDate, localDay } from './idea-day';
 import { IdeaScanner } from './idea.scanner';
+import { ALL_PRODUCTS_SCOPE, scopeOf } from './idea-scope';
 
 const CAN_USE = new Set<string>(GENERATE_ROLES);
 const REBUILD_ROLES = new Set(['owner', 'admin']);
 const LOST = 'We could not write today’s ideas. They will be back tomorrow.';
-// Matches the scanner: after this many claims a batch whose holder died is given up on.
-const MAX_ATTEMPTS = 3;
+const retriesExhausted = (attempts: number) =>
+  `Ideas could not be written for this day after ${attempts} tries. Try again tomorrow or choose other products.`;
 
 type BatchWithIdeas = BatchRow & { ideas: IdeaRow[] };
+
+// `touchedAt`: when the batch last changed. `live`: a server holds a running batch with an unexpired lease.
+export interface PlanBatchState {
+  status: 'queued' | 'running' | 'ready' | 'failed';
+  ideas: PlanIdea[];
+  message: string | null;
+  touchedAt: Date | null;
+  live: boolean;
+}
+
+// Waiting before a failed batch is tried again: one minute, doubling each time, at most fifteen.
+const BASE_RETRY_DELAY_MS = 60_000;
+const MAX_RETRY_DELAY_MS = 15 * 60_000;
+export function batchRetryDelayMs(attempts: number): number {
+  return Math.min(MAX_RETRY_DELAY_MS, BASE_RETRY_DELAY_MS * 2 ** Math.max(0, attempts - 1));
+}
 
 // What the weekly planner needs of a post idea.
 export interface PlanIdea {
@@ -40,12 +59,17 @@ export interface PlanIdea {
 
 @Injectable()
 export class IdeasService {
+  private readonly maxAttempts: number;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly profiles: BrandProfileService,
     private readonly scanner: IdeaScanner,
-  ) {}
+    config: ConfigService<Env, true>,
+  ) {
+    this.maxAttempts = config.get('IDEA_BATCH_MAX_ATTEMPTS', { infer: true });
+  }
 
   // Today's ideas of one kind. A missing batch is queued now (build on visit); the client polls.
   async today(principal: Pick<AuthPrincipal, 'workspaceId'>, kind: IdeaKind): Promise<IdeasResponse> {
@@ -56,7 +80,7 @@ export class IdeasService {
       this.prisma.withTenant(workspaceId, async (tx) => {
         const brandId = await this.profiles.brandIdOf(tx, workspaceId);
         const batch = await tx.ideaBatch.findUnique({
-          where: { brandId_day_kind: { brandId, day: dayAsDate(day), kind } },
+          where: { brandId_day_kind_scope: { brandId, day: dayAsDate(day), kind, scope: ALL_PRODUCTS_SCOPE } },
           include: { ideas: { orderBy: { position: 'asc' } } },
         });
         return { brandId, batch };
@@ -69,7 +93,81 @@ export class IdeasService {
       this.scanner.wake();
       ({ batch } = await read());
     }
-    return { available: true, batch: batch ? present(batch) : null };
+    return { available: true, batch: batch ? present(batch, this.maxAttempts) : null };
+  }
+
+  // The post ideas for one day and product selection, for a plan being prepared. A missing batch
+  // is queued; the caller waits for `ready` and asks again.
+  async planBatch(workspaceId: string, day: string, productIds: string[]): Promise<PlanBatchState> {
+    const scope = scopeOf(productIds);
+    const found = await this.readBatch(workspaceId, day, scope);
+    if (!found.batch) {
+      await this.scanner.queuePostBatch(workspaceId, found.brandId, day, productIds);
+      this.scanner.wake();
+      return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
+    }
+    if (this.retryDue(found.batch, new Date())) {
+      const retried = await this.retryFailed(workspaceId, found.batch.id, found.batch.attempts);
+      if (retried) return retried;
+      // Another request moved the batch first; answer with its state now.
+      return this.stateOf((await this.readBatch(workspaceId, day, scope)).batch, day, new Date());
+    }
+    return this.stateOf(found.batch, day, new Date());
+  }
+
+  private async readBatch(workspaceId: string, day: string, scope: string) {
+    return this.prisma.withTenant(workspaceId, async (tx) => {
+      const brandId = await this.profiles.brandIdOf(tx, workspaceId);
+      const batch = await tx.ideaBatch.findUnique({
+        where: { brandId_day_kind_scope: { brandId, day: dayAsDate(day), kind: 'post', scope } },
+        include: { ideas: { orderBy: { position: 'asc' } } },
+      });
+      return { brandId, batch };
+    });
+  }
+
+  // A failed batch is tried again only while it has attempts left, and only after its backoff has passed.
+  private retryDue(batch: BatchWithIdeas, now: Date): boolean {
+    if (batch.status !== 'failed' || batch.attempts >= this.maxAttempts) return false;
+    const failedAt = batch.finishedAt ?? batch.updatedAt;
+    return now.getTime() - failedAt.getTime() >= batchRetryDelayMs(batch.attempts);
+  }
+
+  // Puts a failed batch back in the queue, once. The conditional update is what makes a second request
+  // (or another server) lose the race instead of queuing it again.
+  private async retryFailed(workspaceId: string, batchId: string, attempts: number): Promise<PlanBatchState | null> {
+    const { count } = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.ideaBatch.updateMany({
+        where: { id: batchId, status: 'failed', attempts: { lt: this.maxAttempts } },
+        data: { status: 'queued', message: null, leaseUntil: null, finishedAt: null },
+      }),
+    );
+    if (count === 0 || attempts >= this.maxAttempts) return null;
+    this.scanner.wake();
+    return { status: 'queued', ideas: [], message: null, touchedAt: new Date(), live: false };
+  }
+
+  private stateOf(batch: BatchWithIdeas | null, day: string, now: Date): PlanBatchState {
+    if (!batch) return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
+    const touchedAt = batch.finishedAt ?? batch.updatedAt;
+    if (batch.status === 'failed') {
+      const exhausted = batch.attempts >= this.maxAttempts;
+      // Not due yet: it waits in the queue for its backoff, and nothing is run.
+      if (!exhausted && !this.retryDue(batch, now)) return { status: 'queued', ideas: [], message: null, touchedAt, live: false };
+      return { status: 'failed', ideas: [], message: exhausted ? retriesExhausted(this.maxAttempts) : batch.message, touchedAt, live: false };
+    }
+    if (batch.status === 'running') {
+      const leaseHeld = (batch.leaseUntil ?? new Date(0)) > now;
+      // A crashed server on its last attempt will never be claimed again: report it, rather than wait forever.
+      if (!leaseHeld && batch.attempts >= this.maxAttempts) {
+        return { status: 'failed', ideas: [], message: retriesExhausted(this.maxAttempts), touchedAt, live: false };
+      }
+      return { status: 'running', ideas: [], message: null, touchedAt, live: leaseHeld };
+    }
+    if (batch.status !== 'ready') return { status: batch.status, ideas: [], message: null, touchedAt, live: false };
+    const occasions = upcomingOccasions(day, 14);
+    const ideas = batch.ideas.filter((row) => row.status === 'new').flatMap((row) => planIdea(row, occasions) ?? []);
+    return { status: 'ready', ideas, message: null, touchedAt, live: false };
   }
 
   // Today's post ideas nobody has used or dismissed yet. Call after `today` says the batch is ready.
@@ -138,9 +236,9 @@ export class IdeasService {
   }
 }
 
-function present(batch: BatchWithIdeas): NonNullable<IdeasResponse['batch']> {
+function present(batch: BatchWithIdeas, maxAttempts: number): NonNullable<IdeasResponse['batch']> {
   // A batch whose server died on its last attempt would otherwise look busy forever.
-  const lost = batch.status === 'running' && batch.attempts >= MAX_ATTEMPTS && (batch.leaseUntil ?? new Date(0)) < new Date();
+  const lost = batch.status === 'running' && batch.attempts >= maxAttempts && (batch.leaseUntil ?? new Date(0)) < new Date();
   return {
     kind: batch.kind,
     day: dateAsDay(batch.day),

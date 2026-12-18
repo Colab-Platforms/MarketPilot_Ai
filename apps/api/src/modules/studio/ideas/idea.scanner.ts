@@ -1,9 +1,12 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { IdeaBatch as BatchRow, IdeaKind } from '@prisma/client';
+import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
 import { IdeaBatchRunner } from './idea-batch.runner';
-import { dayAsDate, localDay, localHour } from './idea-day';
+import { dayAsDate, daysAhead, localDay, localHour } from './idea-day';
+import { scopeOf } from './idea-scope';
 
 const TICK_MS = 60_000;
 // Ideas are ready before owners open the app.
@@ -11,8 +14,9 @@ const NIGHTLY_FROM_HOUR = 5;
 const ACTIVE_WITHIN_MS = 7 * 24 * 60 * 60_000;
 // Longer than a batch takes (two model calls at most), so a held batch is only taken over when its holder died.
 const LEASE_MS = 5 * 60_000;
-const MAX_ATTEMPTS = 3;
 const KINDS: IdeaKind[] = ['post', 'reel'];
+// Monthly plans reach a month ahead, so batches for future days are built ahead of time too.
+const MAX_DAYS_AHEAD = 31;
 
 // Queues and builds daily idea batches (docs/DAILY_IDEAS.md), claimed with a lease from the
 // database like clips and renders, so several servers can run it safely.
@@ -21,6 +25,7 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(IdeaScanner.name);
   private timer: NodeJS.Timeout | null = null;
   private busy = false;
+  private readonly maxAttempts: number;
   // The day this server last queued the nightly batches. Creating them is idempotent anyway.
   private queuedDay: string | null = null;
 
@@ -28,7 +33,10 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly runner: IdeaBatchRunner,
-  ) {}
+    config: ConfigService<Env, true>,
+  ) {
+    this.maxAttempts = config.get('IDEA_BATCH_MAX_ATTEMPTS', { infer: true });
+  }
 
   onApplicationBootstrap(): void {
     if (!this.ai.available) return;
@@ -87,12 +95,24 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     if (brands.length > 0) this.logger.log(`Queued daily ideas for ${brands.length} brands`);
   }
 
+  // Queues a post batch for one day and product selection, for a plan being prepared.
+  // Safe to repeat: the batch is unique per brand, day, kind and scope.
+  async queuePostBatch(workspaceId: string, brandId: string, day: string, productIds: string[]): Promise<void> {
+    await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.ideaBatch.createMany({
+        data: [{ workspaceId, brandId, day: dayAsDate(day), kind: 'post', scope: scopeOf(productIds), productIds }],
+        skipDuplicates: true,
+      }),
+    );
+  }
+
   private async claim(): Promise<BatchRow | null> {
     const now = new Date();
+    const today = localDay();
     const due = await this.prisma.ideaBatch.findFirst({
       where: {
-        day: dayAsDate(localDay()),
-        attempts: { lt: MAX_ATTEMPTS },
+        day: { gte: dayAsDate(today), lte: dayAsDate(daysAhead(today, MAX_DAYS_AHEAD)) },
+        attempts: { lt: this.maxAttempts },
         OR: [{ status: 'queued' }, { status: 'running', leaseUntil: { lt: now } }],
       },
       orderBy: { createdAt: 'asc' },

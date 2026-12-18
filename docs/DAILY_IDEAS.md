@@ -35,7 +35,7 @@ Read this before touching `modules/studio/ideas`, the `ideas.*` AI tasks or the 
 
 Two tenant tables with `workspace_id`, `brand_id` and row-level security like every other tenant table. Schema in `apps/api/prisma/schema/ideas.prisma`.
 
-- `idea_batch`: one per brand, IST day and kind (`post`, `reel`). Status (`queued`, `running`, `ready`, `failed`), lease, attempts, an input snapshot (trend digest id, occasions, competitor ids, chosen products) so a batch can be explained later, model, tokens and cost.
+- `idea_batch`: one per brand, IST day, kind (`post`, `reel`) and product scope (`all`, or the chosen products of a plan). Plans for future days build their batches ahead of time, up to a month out. Status (`queued`, `running`, `ready`, `failed`), lease, attempts, an input snapshot (trend digest id, occasions, competitor ids, chosen products) so a batch can be explained later, model, tokens and cost.
 - `daily_idea`: 4 per batch. Position, product id (null for a brand idea) and product name at the time, title, hook, the why-now reason and its source, format, the Create settings it fills (`prefill`), and status (`new`, `used`, `dismissed`) with links to the image job or reel project it became.
 
 Past days stay as history; they are what step 3 reads.

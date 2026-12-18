@@ -22,6 +22,7 @@ import { resolveInput, toImageBrief } from './image-brief';
 import { toImageGeneration, type GenerationRow } from './image-generation.mapper';
 import { ImageJobRunner } from './image-job.runner';
 import { RecipeHistoryReader } from './recipe-history.reader';
+import { claimPlannedImageSlot } from './planned-image-slots';
 import { pickRecipes } from './recipe-picker';
 import { StyleReferenceReader } from './style-reference.reader';
 
@@ -205,7 +206,9 @@ export class ImageGenerationService {
   // A spend guard until credits exist: images made in the last day plus those still being made.
   private async assertWithinLimits(tx: TenantTx, workspaceId: string, variants: number, planned: boolean): Promise<void> {
     const since = new Date(Date.now() - DAY_MS);
-    const open = { workspaceId, status: { in: [...ACTIVE] }, createdAt: { gt: new Date(Date.now() - STALE_AFTER_MS) } };
+    const openSince = new Date(Date.now() - STALE_AFTER_MS);
+    if (planned) await claimPlannedImageSlot(tx, workspaceId, PLANNED_KEY_PREFIX, openSince);
+    const open = { workspaceId, status: { in: [...ACTIVE] }, createdAt: { gt: openSince } };
     const [own, active, made] = await Promise.all([
       tx.studioGeneration.count({ where: { ...open, NOT: { idempotencyKey: { startsWith: PLANNED_KEY_PREFIX } } } }),
       tx.studioGeneration.aggregate({ where: open, _sum: { requested: true } }),

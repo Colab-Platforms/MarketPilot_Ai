@@ -4,6 +4,27 @@
 
 Read this before touching `modules/planner` or the Home approval cards.
 
+## Configured plans (2026-12-17)
+
+"Plan my week" opens a popup. The owner chooses the settings, reviews the plan, and only then drafts are made.
+
+- **Content format.** Image posts only. Reels are registered in the contract but switched off, and there is no reel handler. A format is offered only when its handler is registered on the server and its flag is on (`PLAN_FORMATS`).
+- **Period.** Week is offered. Month is accepted by the server and switched on in the contract (`PLAN_PERIODS`) when the popup is ready for it.
+- **Posts per day** (1 to 4, one day's ideas batch) and **posting days** (Monday to Sunday, several allowed).
+- **Preferred time** in the brand's time zone. Extra posts on a day are spaced an hour apart, and a day cannot run past midnight.
+- **Products and services.** All, or one or more chosen ones. Ideas for a chosen selection come from a batch that holds only those products, and the ideas prompt names them. A selection never falls back to other products.
+- **Platforms.** One or more connected accounts. Each post target is made for each platform. A platform that is not connected is refused.
+
+### Review, then drafts
+
+1. `POST /planner/plans` (Idempotency-Key required) saves the settings as `building` and starts gathering ideas.
+2. The scanner queues one ideas batch per day and waits for it. Slots that already have a post at that time are skipped, and days with no idea left are reported.
+3. The plan is `review`. The owner can move a draft's day or time, remove it or restore it. Each change quotes the plan `version`, so an edit from a stale screen is refused.
+4. `POST /planner/plans/:id/confirm` (with the version) queues the drafts. Confirming again is harmless. Nothing is published, and each draft still waits for approval on the calendar.
+5. `POST /planner/plans/:id/cancel` drops a plan that has not been confirmed.
+
+Only one plan may be open per brand: building, review, queued or running.
+
 ## Decisions (2026-12-10)
 
 | Question | Decision |
@@ -37,14 +58,16 @@ Every drafted post costs one image and one caption call, approved or not.
 
 ## Data and API
 
-`planner_setting`, `post_plan`, `post_plan_item` in `apps/api/prisma/schema/planner.prisma`.
+`planner_setting`, `post_plan`, `post_plan_item` in `apps/api/prisma/schema/planner.prisma`. The plan keeps a snapshot of its settings (`config`), its days (`from_day`, `to_day`), a `version`, and an `idempotency_key` per workspace. Items keep their `format`, `product_id` and `platforms`. Ideas batches are unique per brand, day, kind and product scope (`idea_batch.scope`).
 
-- `GET /planner`: setting, drafts waiting and the latest run. The client polls while it is queued or running.
-- `POST /planner/week`: turn on and plan now.
-- `PUT /planner` `{ enabled }`: turn weekly planning on or off.
+- `GET /planner`: setting, drafts waiting, the latest run, and the plan under review (`review`).
+- `POST /planner/plans`: create a configured plan (settings in the body, Idempotency-Key header).
+- `PATCH /planner/plans/:id/items/:itemId`: move, restore or remove a draft under review (with `version`).
+- `POST /planner/plans/:id/confirm` and `POST /planner/plans/:id/cancel`: with `version`.
+- `POST /planner/week` and `PUT /planner`: the original weekly plan and its on/off switch. Plans made this way have no period and keep the original path.
 
-The scanner (`plan.scanner.ts`) moves each open plan one step every 5 seconds under a database lease, and queues weekly runs.
+The scanner (`plan.scanner.ts`) moves each open plan one step every 5 seconds under a database lease, and queues weekly runs. `PlanRunner` prepares a configured plan into review items, and after confirmation sends each item to the handler for its format (`PlanFormatRegistry`). Format handlers are the only place format-specific generation lives.
 
 ## Not yet
 
-Reels, monthly planning, choosing how many posts or which days, notifications that drafts are waiting, and cross-tenant integration tests for these tables.
+Reels (their handler is not written), switching on the month option in the popup, notifications that drafts are waiting, retrying a draft whose generation failed (it stays failed), and cross-tenant integration tests for these tables. Those tests need Testcontainers, which the development machine cannot run yet.
