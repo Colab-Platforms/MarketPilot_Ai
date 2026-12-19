@@ -99,7 +99,10 @@ export class IdeaBatchRunner {
   private async buildPlanBatch(batch: BatchRow): Promise<void> {
     const today = dateAsDay(batch.day);
     try {
-      const slots = planSlotsOf(batch.inputs);
+      // Posts that reused an idea already have one; only the others are written now.
+      const allSlots = planSlotsOf(batch.inputs);
+      const slots = allSlots.filter((slot) => !slot.reusedIdeaId);
+      if (slots.length === 0) return this.markReady(batch);
       const chooses = slots.some((slot) => slot.choose);
       const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
       const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, { productIds: chooses ? [] : productIds });
@@ -114,7 +117,8 @@ export class IdeaBatchRunner {
         return { position: slot.position, offering: offeringFacts(offering) };
       });
       const history = await this.planHistory(batch);
-      const exclusions = history.texts;
+      // The reused ideas are written already, so the new ones must not repeat them either.
+      const exclusions = [...history.texts, ...(await this.textsOf(batch.workspaceId, allSlots.flatMap((slot) => (slot.reusedIdeaId ? [slot.reusedIdeaId] : []))))];
       const trends = await this.trends.trendsFor(context);
       const signals = buildSignals({ today, trends, competitors: context.competitors });
       const input = {
@@ -203,6 +207,20 @@ export class IdeaBatchRunner {
     return { ...rowOf(batch, context, result.ideas[0]!, position, offering), batchId: batch.id };
   }
 
+  private async textsOf(workspaceId: string, ideaIds: string[]): Promise<string[]> {
+    if (ideaIds.length === 0) return [];
+    const rows = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.dailyIdea.findMany({ where: { id: { in: ideaIds } }, select: { title: true, hook: true } }),
+    );
+    return rows.flatMap((row) => [row.title, row.hook]);
+  }
+
+  private async markReady(batch: BatchRow): Promise<void> {
+    await this.prisma.withTenant(batch.workspaceId, (tx) =>
+      tx.ideaBatch.update({ where: { id: batch.id }, data: { status: 'ready', message: null, leaseUntil: null, finishedAt: new Date() } }),
+    );
+  }
+
   // Titles and hooks already written for this plan, on any day, so no post repeats them; and the products
   // those posts are about, so the model prefers others where it can.
   private async planHistory(batch: BatchRow): Promise<{ texts: string[]; productIds: string[] }> {
@@ -280,6 +298,8 @@ export interface PlanSlot {
   productId: string | null;
   // The model picks this post's product, from the brand's products.
   choose?: boolean;
+  // The unused idea this post reuses, decided once when the day's batch was made.
+  reusedIdeaId?: string | null;
 }
 
 function offeringChoice(offering: IdeaOffering) {
@@ -296,7 +316,12 @@ function offeringChoice(offering: IdeaOffering) {
 // The slots a plan batch was queued with: one per post, in post order.
 function planSlotsOf(inputs: BatchRow['inputs']): PlanSlot[] {
   const slots = (inputs as { slots?: PlanSlot[] } | null)?.slots ?? [];
-  return slots.map((slot) => ({ position: slot.position, productId: slot.productId ?? null, choose: slot.choose === true }));
+  return slots.map((slot) => ({
+    position: slot.position,
+    productId: slot.productId ?? null,
+    choose: slot.choose === true,
+    reusedIdeaId: slot.reusedIdeaId ?? null,
+  }));
 }
 
 const normalized = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');

@@ -5,8 +5,9 @@ import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
 import { IdeaBatchRunner, type PlanSlot } from './idea-batch.runner';
+import { claimIdea, recoverStaleClaims, reusableCandidates } from './idea-claims';
 import { dayAsDate, daysAhead, localDay, localHour } from './idea-day';
-import { scopeOf } from './idea-scope';
+import { planScopeOf, scopeOf } from './idea-scope';
 
 const TICK_MS = 60_000;
 // Ideas are ready before owners open the app.
@@ -106,16 +107,52 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     );
   }
 
-  // A plan's ideas for one day, one per post with its product. Queued with the post slots in its inputs.
-  async queuePlanBatch(workspaceId: string, brandId: string, day: string, scope: string, slots: PlanSlot[]): Promise<void> {
-    const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
-    const inputs = { slots: slots.map((slot) => ({ position: slot.position, productId: slot.productId, choose: slot.choose === true })) };
-    await this.prisma.withTenant(workspaceId, (tx) =>
-      tx.ideaBatch.createMany({
-        data: [{ workspaceId, brandId, day: dayAsDate(day), kind: 'post', scope, productIds, inputs }],
-        skipDuplicates: true,
-      }),
-    );
+  // A plan's ideas for one day, one per post with its product. In AI mode some posts reuse unused ideas: they
+  // are claimed here, in the same transaction that creates the batch, and the batch records which. If the batch
+  // already exists (a concurrent request), the transaction fails and every claim it made is rolled back.
+  async queuePlanBatch(workspaceId: string, brandId: string, planId: string, day: string, slots: PlanSlot[]): Promise<void> {
+    const scope = planScopeOf(planId);
+    await this.prisma.withTenant(workspaceId, async (tx) => {
+      const chosen = slots.filter((slot) => slot.choose);
+      const reused = new Map<number, string>();
+      if (chosen.length > 0) {
+        await recoverStaleClaims(tx);
+        const candidates = await reusableCandidates(tx, brandId, new Date());
+        for (const slot of chosen) {
+          // A candidate another plan has just taken is passed over; the post is made new if none is left.
+          let claimed: string | null = null;
+          while (claimed === null && candidates.length > 0) {
+            const candidate = candidates.shift()!;
+            if (await claimIdea(tx, planId, candidate.id)) claimed = candidate.id;
+          }
+          if (claimed === null) break;
+          reused.set(slot.position, claimed);
+        }
+      }
+      const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
+      const inputs = {
+        slots: slots.map((slot) => ({
+          position: slot.position,
+          productId: slot.productId,
+          choose: slot.choose === true,
+          reusedIdeaId: reused.get(slot.position) ?? null,
+        })),
+      };
+      const allReused = slots.every((slot) => reused.has(slot.position));
+      await tx.ideaBatch.create({
+        data: {
+          workspaceId,
+          brandId,
+          day: dayAsDate(day),
+          kind: 'post',
+          scope,
+          productIds,
+          inputs,
+          status: allReused ? 'ready' : 'queued',
+          ...(allReused ? { finishedAt: new Date() } : {}),
+        },
+      });
+    });
   }
 
   // One post's new idea, for the product it has now (see IdeaBatchRunner.draftPostIdea).

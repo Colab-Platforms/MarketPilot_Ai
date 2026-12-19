@@ -23,7 +23,7 @@ import { useProducts, useServices } from '@/features/profile/profile-api';
 import { useConnections } from '@/features/publishing/connections-api';
 import { ApiError } from '@/lib/api-client';
 import { type usePlanCommand } from './planner-api';
-import { clockLabel, dayOfMonthLabel, longDayLabel, shortWeekdayLabel, weekdayLongLabel } from './plan-format';
+import { dayOfMonthLabel, longDayLabel, shortWeekdayLabel, weekdayLongLabel } from './plan-format';
 
 export type PlanCommand = ReturnType<typeof usePlanCommand>;
 
@@ -90,6 +90,8 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
   const [productMode, setProductMode] = useState<'ai' | 'manual'>('ai');
   // The owner's choice for each post, keyed by its day and time: a product id, NO_PRODUCT, or nothing yet.
   const [postProducts, setPostProducts] = useState<Record<string, string>>({});
+  // A day whose posts have their own times, when a post's time was changed on that day.
+  const [dayTimes, setDayTimes] = useState<Record<string, string[]>>({});
   const [platforms, setPlatforms] = useState<PostPlatform[] | null>(null);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -102,6 +104,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
   const changePosts = (count: number) => {
     setPostsPerDay(count);
     setTimes((current) => resizePlanTimes(current, count));
+    setDayTimes({});
   };
   const setTimeAt = (index: number, value: string) => setTimes((current) => current.map((time, i) => (i === index ? value : time)));
   // The products a post may be given: everything in the catalogue, or only the ones picked above.
@@ -109,7 +112,26 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
   const poolIds = new Set(productPool.map((item) => item.id));
   // Every post of the plan, in day and time order.
   const sortedTimes = [...times].sort();
-  const postSlots = [...postingDates].sort().flatMap((day) => sortedTimes.map((time) => ({ day, time })));
+  // The times of one day: its own when it has been changed, otherwise the plan's.
+  const timesOf = (day: string): string[] => {
+    const own = dayTimes[day];
+    return own && own.length === postsPerDay ? [...own].sort() : sortedTimes;
+  };
+  const postSlots = [...postingDates].sort().flatMap((day) => timesOf(day).map((time) => ({ day, time })));
+  // Changing a post's time on one day moves that post's product choice with it.
+  const setPostTime = (day: string, index: number, value: string) => {
+    const current = timesOf(day);
+    const oldTime = current[index];
+    if (oldTime === undefined || oldTime === value) return;
+    setDayTimes((existing) => ({ ...existing, [day]: current.map((time, i) => (i === index ? value : time)) }));
+    setPostProducts((existing) => {
+      const next = { ...existing };
+      const choice = next[`${day} ${oldTime}`];
+      delete next[`${day} ${oldTime}`];
+      if (choice !== undefined) next[`${day} ${value}`] = choice;
+      return next;
+    });
+  };
   // The owner's choice for a post, or undefined while none has been made. A product that has left the catalogue is no choice.
   const choiceOf = (day: string, time: string): string | undefined => {
     const id = postProducts[`${day} ${time}`];
@@ -136,6 +158,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
     if (start < today) next.startDay = t('pastStart');
     else if (postingDates.length === 0) next.postingDates = t('needOneDay');
     if (times.some((time) => !time)) next.times = t('needTime');
+    else if (postSlots.some((slot, i) => i > 0 && postSlots[i - 1]!.day === slot.day && postSlots[i - 1]!.time === slot.time)) next.assignments = t('sameTime');
     else if (new Set(times).size !== times.length) next.times = t('sameTime');
     setLocalErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -152,6 +175,10 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
       ...(productMode === 'manual'
         ? { assignments: postSlots.map((slot) => ({ day: slot.day, time: slot.time, productId: productOfPost(slot.day, slot.time) })) }
         : {}),
+      // Only the days whose times were changed are sent; the others use the plan's times.
+      dayTimes: Object.entries(dayTimes)
+        .filter(([day, own]) => postingDates.includes(day) && own.length === postsPerDay)
+        .map(([day, own]) => ({ day, times: [...own].sort() })),
       platforms: chosenPlatforms,
     };
     command.mutate({ type: 'create', settings, idempotencyKey });
@@ -306,27 +333,34 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
                 {longDayLabel(day)} · {t('postsCount', { count: sortedTimes.length })}
               </summary>
               <div className="flex flex-col gap-3 border-t border-line p-3">
-                {sortedTimes.map((time, index) => {
+                {timesOf(day).map((time, index) => {
                   const choice = choiceOf(day, time);
                   return (
-                    <div key={time} className="flex flex-wrap items-center gap-3">
-                      <span className="min-w-56 text-body">
-                        {`${weekdayLongLabel(day)} — ${t('postTime', { number: index + 1 })} — ${clockLabel(time)}`}
-                      </span>
-                      <Select
-                        aria-label={`${weekdayLongLabel(day)} ${t('postTime', { number: index + 1 })} ${t('product')}`}
-                        className="min-w-0 flex-1"
-                        value={choice ?? ''}
-                        onChange={(event) => setPostProduct([`${day} ${time}`], event.target.value)}
-                      >
-                        <option value="">{t('chooseProduct')}</option>
-                        <option value={NO_PRODUCT}>{t('noProduct')}</option>
-                        {productPool.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </Select>
+                    <div key={`${index}-${time}`} className="flex flex-col gap-2">
+                      <span className="text-body">{`${weekdayLongLabel(day)} — ${t('postTime', { number: index + 1 })}`}</span>
+                      <div className="flex items-center gap-3">
+                        <Input
+                          type="time"
+                          className="w-auto shrink-0"
+                          aria-label={`${weekdayLongLabel(day)} ${t('postTime', { number: index + 1 })} ${t('time')}`}
+                          value={time}
+                          onChange={(event) => event.target.value && setPostTime(day, index, event.target.value)}
+                        />
+                        <Select
+                          aria-label={`${weekdayLongLabel(day)} ${t('postTime', { number: index + 1 })} ${t('product')}`}
+                          className="min-w-0 flex-1"
+                          value={choice ?? ''}
+                          onChange={(event) => setPostProduct([`${day} ${time}`], event.target.value)}
+                        >
+                          <option value="">{t('chooseProduct')}</option>
+                          <option value={NO_PRODUCT}>{t('noProduct')}</option>
+                          {productPool.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                     </div>
                   );
                 })}

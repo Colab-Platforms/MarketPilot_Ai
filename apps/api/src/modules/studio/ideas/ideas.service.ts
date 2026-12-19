@@ -115,11 +115,36 @@ export class IdeasService {
     const scope = planScopeOf(planId);
     const found = await this.readBatch(workspaceId, day, scope);
     if (!found.batch) {
-      await this.scanner.queuePlanBatch(workspaceId, found.brandId, day, scope, slots);
+      try {
+        await this.scanner.queuePlanBatch(workspaceId, found.brandId, planId, day, slots);
+      } catch (error) {
+        // Another request queued this day first; its batch is the one to answer with.
+        if (!isUniqueViolation(error)) throw error;
+      }
       this.scanner.wake();
-      return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
+      const queued = await this.readBatch(workspaceId, day, scope);
+      if (!queued.batch) return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
+      return this.planBatchAnswer(workspaceId, day, scope, queued.batch);
     }
-    return this.answerFor(workspaceId, day, scope, found.batch);
+    return this.planBatchAnswer(workspaceId, day, scope, found.batch);
+  }
+
+  // A plan day's answer in post order: a reused idea for each post that reused one, and the generated idea
+  // for each other post. The planner maps the list to posts by position.
+  private async planBatchAnswer(workspaceId: string, day: string, scope: string, batch: BatchWithIdeas): Promise<PlanBatchState> {
+    const state = await this.answerFor(workspaceId, day, scope, batch);
+    if (state.status !== 'ready') return state;
+    const reusedIds = [...reusedOf(batch.inputs).values()];
+    if (reusedIds.length === 0) return state;
+    const reusedRows = await this.prisma.withTenant(workspaceId, (tx) => tx.dailyIdea.findMany({ where: { id: { in: reusedIds } } }));
+    const rowById = new Map(reusedRows.map((row) => [row.id, row]));
+    const generated = new Map(batch.ideas.map((row) => [row.position, row]));
+    const occasions = upcomingOccasions(day, 14);
+    const ideas = postsOf(batch.inputs).flatMap(({ position, reusedIdeaId }) => {
+      const row = reusedIdeaId ? rowById.get(reusedIdeaId) : generated.get(position);
+      return row ? (planIdea(row, occasions) ?? []) : [];
+    });
+    return { ...state, ideas };
   }
 
   // One post's idea made again for the product it has now. Nothing is stored here: the caller stores the
@@ -290,6 +315,21 @@ function present(batch: BatchWithIdeas, maxAttempts: number): NonNullable<IdeasR
       .map(presentIdea)
       .filter((idea): idea is DailyIdea => idea !== null),
   };
+}
+
+// The idea each post reused, by the post's position. Posts that generated theirs are not listed.
+function reusedOf(inputs: BatchRow['inputs']): Map<number, string> {
+  return new Map(postsOf(inputs).flatMap(({ position, reusedIdeaId }) => (reusedIdeaId ? [[position, reusedIdeaId] as const] : [])));
+}
+
+// Every post of a plan day in position order, with the idea it reused if any.
+function postsOf(inputs: BatchRow['inputs']): { position: number; reusedIdeaId: string | null }[] {
+  const slots = (inputs as { slots?: { position: number; reusedIdeaId?: string | null }[] } | null)?.slots ?? [];
+  return slots.map((slot) => ({ position: slot.position, reusedIdeaId: slot.reusedIdeaId ?? null })).sort((a, b) => a.position - b.position);
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
 }
 
 function planIdea(row: IdeaRow, occasions: { id: string; date: string }[]): PlanIdea | null {

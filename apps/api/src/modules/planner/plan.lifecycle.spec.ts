@@ -73,6 +73,7 @@ function matches(plan: StoredPlan, where: Where): boolean {
 function createStore(initial: StoredPlan[]) {
   const plans = new Map(initial.map((plan) => [plan.id, plan]));
   const statusLog: string[] = [];
+  const counters = { releases: 0 };
   const snapshot = (plan: StoredPlan): StoredPlan => ({ ...plan, items: plan.items.map((item) => ({ ...item })) });
   const tx = {
     postPlan: {
@@ -97,6 +98,10 @@ function createStore(initial: StoredPlan[]) {
     },
     membership: { findFirst: async () => ({ role: 'owner' }) },
     brand: { findUniqueOrThrow: async () => ({ timeZone: 'UTC' }) },
+    $executeRaw: jest.fn(async () => {
+      counters.releases += 1;
+      return 0;
+    }),
   };
   const prisma = {
     withTenant: (_workspaceId: string, work: (t: TenantTx) => unknown) => work(tx as unknown as TenantTx),
@@ -110,7 +115,7 @@ function createStore(initial: StoredPlan[]) {
     },
     plannerSetting: { findMany: async () => [] },
   } as unknown as PrismaService;
-  return { plans, statusLog, prisma };
+  return { plans, statusLog, prisma, counters };
 }
 
 function batchReady() {
@@ -403,6 +408,17 @@ describe('Plan lifecycle: AI picks each post’s product', () => {
       { position: 2, productId: null, choose: true },
     ]);
     expect(store.plans.get('plan-1')!.items.map((item) => item.productId)).toEqual(['ai-chosen', 'ai-chosen']);
+  });
+});
+
+describe('Plan lifecycle: a plan that fails gives its reserved ideas back', () => {
+  it('releases the plan’s claims when it closes as failed', async () => {
+    const config = { format: 'image', period: 'week', postsPerDay: 1, postingDates: ['2027-01-04'], times: ['09:00'], productIds: [], platforms: ['instagram'], productMode: 'ai' };
+    const items: StoredItem[] = [{ id: 'a', planId: 'plan-1', position: 0, day: '2027-01-04', time: '09:00', ideaId: 'i1', format: 'image', platforms: ['instagram'], status: 'failed', message: 'x' }];
+    const { store, tick } = setup({ plans: [newPlan({ status: 'running', config, items })] });
+    await tick();
+    expect(store.plans.get('plan-1')!.status).toBe('failed');
+    expect(store.counters.releases).toBeGreaterThan(0);
   });
 });
 

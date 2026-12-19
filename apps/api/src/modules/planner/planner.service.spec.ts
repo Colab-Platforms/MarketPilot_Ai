@@ -30,6 +30,7 @@ function build(overrides: { tx?: Partial<Record<string, unknown>>; formats?: Pla
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'Asia/Kolkata' }) },
+    $executeRaw: jest.fn().mockResolvedValue(0),
     brandProduct: { findMany: jest.fn().mockResolvedValue([]) },
     brandService: { findMany: jest.fn().mockResolvedValue([]) },
     socialConnection: { findMany: jest.fn().mockResolvedValue([{ platform: 'instagram' }]) },
@@ -418,6 +419,115 @@ describe('changing a post in review', () => {
     const tx = writes(reviewWith([item({ productId: P2 })]), { dailyIdea: { findMany: jest.fn().mockResolvedValue([{ id: 'd1', productId: P1 }]) } });
     const { service } = build({ tx: { ...tx, postPlanItem: { updateMany: jest.fn() } } });
     await expect(service.confirmPlan(principal, 'p1', 3)).rejects.toEqual(expect.objectContaining({ code: ErrorCode.Conflict }));
+  });
+});
+
+describe('reserved ideas when a post or plan changes', () => {
+  const P1 = '11111111-1111-4111-8111-111111111111';
+  const plan = (items: Record<string, unknown>[]) => ({
+    id: 'p1',
+    workspaceId: WORKSPACE,
+    brandId: 'b1',
+    status: 'review',
+    version: 3,
+    fromDay: '2099-01-05',
+    toDay: '2099-01-11',
+    config: { format: 'image', period: 'week', postsPerDay: 1, postingDates: ['2099-01-05'], times: ['09:00'], productIds: [], platforms: ['instagram'], productMode: 'ai' },
+    confirmedAt: null,
+    items,
+  });
+  const post = (overrides: Record<string, unknown> = {}) => ({
+    id: 'i1',
+    position: 0,
+    day: '2099-01-05',
+    time: '09:00',
+    ideaId: 'd1',
+    format: 'image',
+    productId: P1,
+    platforms: ['instagram'],
+    status: 'proposed',
+    message: null,
+    ...overrides,
+  });
+  const fixture = (items: Record<string, unknown>[], raw: unknown[] = []) => ({
+    postPlan: { findFirst: jest.fn().mockResolvedValue(plan(items)), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    postPlanItem: { update: jest.fn() },
+    dailyIdea: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn(async (args: { data: Record<string, unknown> }) => ({ id: 'd2', ...args.data })), updateMany: jest.fn() },
+    brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }]) },
+    brandService: { findMany: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue(raw),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+  });
+
+  it('cancelling a plan gives its reserved ideas back to the pool', async () => {
+    const tx = fixture([post()]);
+    const { service } = build({ tx });
+    await service.cancelPlan(principal, 'p1', 3);
+    expect(tx.$executeRaw.mock.calls[0]).toContain('p1');
+  });
+
+  it('removing a post gives its reused idea back', async () => {
+    const tx = fixture([post()]);
+    const { service } = build({ tx });
+    await service.updateItem(principal, 'p1', 'i1', { version: 3, removed: true });
+    const released = JSON.stringify(tx.$executeRaw.mock.calls[0]);
+    expect(released).toContain('p1');
+    expect(released).toContain('d1');
+  });
+
+  it('restoring a removed post takes its idea again, and refuses if another plan has taken it', async () => {
+    const tx = fixture([post({ status: 'removed' })], []);
+    const { service } = build({ tx });
+    await expect(service.updateItem(principal, 'p1', 'i1', { version: 3, removed: false })).rejects.toEqual(
+      expect.objectContaining({ code: ErrorCode.Conflict }),
+    );
+    expect((tx.postPlanItem as unknown as { update: jest.Mock }).update).not.toHaveBeenCalled();
+  });
+
+  it('making a reused post’s idea again gives the old idea back, without dismissing it', async () => {
+    const tx = fixture([post()]);
+    const regenerate = jest.fn(async () => ({
+      workspaceId: WORKSPACE,
+      batchId: 'batch-1',
+      position: 9,
+      productId: P1,
+      productName: 'Sneakers',
+      title: 'A new angle',
+      hook: 'h',
+      whyNow: { type: 'evergreen', label: 'E', signalId: null },
+      format: 'portrait',
+      prefill: {},
+    }));
+    const { service } = build({ tx, ideas: { regeneratePostIdea: regenerate } });
+    await service.updateItem(principal, 'p1', 'i1', { version: 3, regenerate: true });
+    expect((tx.dailyIdea as unknown as { updateMany: jest.Mock }).updateMany).not.toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'dismissed' } }));
+  });
+});
+
+describe('a day’s own times when a plan is made', () => {
+  const oneDay = {
+    ...request,
+    productMode: 'ai' as const,
+    postingDates: [future],
+    postsPerDay: 2,
+    times: ['09:00', '18:00'],
+    productIds: [],
+  };
+
+  it('stores the times set for a day, and plans that day with them', async () => {
+    const { service, tx } = build();
+    await service.createPlan(principal, { ...oneDay, dayTimes: [{ day: future, times: ['10:30', '20:00'] }] }, 'key-day-times');
+    const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+    expect(config.dayTimes).toEqual([{ day: future, times: ['10:30', '20:00'] }]);
+  });
+
+  it('refuses times for a day that is not one of the posting dates, before saving anything', async () => {
+    const { service, tx } = build();
+    await expectValidation(
+      service.createPlan(principal, { ...oneDay, dayTimes: [{ day: '2099-01-06', times: ['10:30', '20:00'] }] }, 'key-other-day'),
+      'dayTimes',
+    );
+    expect(tx.postPlan.create).not.toHaveBeenCalled();
   });
 });
 

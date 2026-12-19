@@ -21,7 +21,7 @@ import { AiService } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
 import { canApprove, toLocal } from '@/modules/calendar';
 import type { AuthPrincipal } from '@/modules/identity';
-import { GENERATE_ROLES, IdeasService, ImageGenerationService, planScopeOf, scopeOf } from '@/modules/studio';
+import { claimIdea, GENERATE_ROLES, IdeasService, ImageGenerationService, planScopeOf, releaseClaims, scopeOf } from '@/modules/studio';
 import { planCalendar } from './engine/plan-calendar';
 import { assertPlatforms, assertProducts } from './plan-guards';
 import { toReview, type ReviewSource } from './plan-review.mapper';
@@ -178,10 +178,17 @@ export class PlannerService {
           productIds: input.productMode === 'manual' ? productsOf(input.assignments ?? []) : [],
           productMode: input.productMode,
           assignments: input.assignments,
+          dayTimes: input.dayTimes,
           platforms: input.platforms,
         });
         // Only days inside the seven-day week can be posted on; the calendar never moves one outside it.
         const week = new Set(planWeekDays(from));
+        const chosen = new Set(settings.postingDates ?? []);
+        if (settings.dayTimes?.some((entry) => !week.has(entry.day) || !chosen.has(entry.day))) {
+          throw new DomainError(ErrorCode.Validation, 'Pick times for days inside the plan’s posting days', 400, {
+            fields: { dayTimes: 'Pick times for days inside the plan’s posting days' },
+          });
+        }
         if (settings.postingDates?.some((day) => !week.has(day))) {
           throw new DomainError(ErrorCode.Validation, 'Pick days inside the plan’s seven days', 400, {
             fields: { postingDates: 'Pick days inside the plan’s seven days' },
@@ -254,6 +261,15 @@ export class PlannerService {
 
       const data: Prisma.PostPlanItemUncheckedUpdateInput = {};
       if (input.removed !== undefined) data.status = input.removed ? 'removed' : item.status === 'removed' ? 'proposed' : item.status;
+      // A removed post gives its reused idea back; restoring it takes that idea again, if it is still free.
+      if (input.removed === true && item.status !== 'removed' && item.ideaId) {
+        await releaseClaims(tx, plan.id, [item.ideaId]);
+      }
+      if (input.removed === false && item.status === 'removed' && item.ideaId) {
+        if (!(await claimIdea(tx, plan.id, item.ideaId))) {
+          throw new DomainError(ErrorCode.Conflict, 'This idea was taken by another plan. Make the post’s idea again', 409);
+        }
+      }
       // Only the post's product changes; its day, time and platforms stay as they are.
       if (input.productId !== undefined && input.productId !== item.productId) {
         await assertProducts(tx, plan.brandId, input.productId ? [input.productId] : []);
@@ -306,7 +322,10 @@ export class PlannerService {
       if (count === 0) throw stale();
       const created = await tx.dailyIdea.create({ data: fresh });
       await tx.postPlanItem.update({ where: { id: item.id }, data: { ideaId: created.id, message: null } });
-      if (item.ideaId) await tx.dailyIdea.updateMany({ where: { id: item.ideaId }, data: { status: 'dismissed' } });
+      // A reused idea is given back to the pool, not dismissed; a generated one is dismissed as before.
+      if (item.ideaId && (await releaseClaims(tx, plan.id, [item.ideaId])) === 0) {
+        await tx.dailyIdea.updateMany({ where: { id: item.ideaId }, data: { status: 'dismissed' } });
+      }
     });
     return this.read(principal);
   }
@@ -364,6 +383,8 @@ export class PlannerService {
         data: { status: 'cancelled', leaseUntil: null, finishedAt: new Date() },
       });
       if (count === 0) throw stale();
+      // The ideas this plan reserved go back to the pool; nothing else of theirs changes.
+      await releaseClaims(tx, plan.id);
     });
     return this.read(principal);
   }

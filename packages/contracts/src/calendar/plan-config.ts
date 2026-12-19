@@ -53,6 +53,25 @@ const postingDatesSchema = z.array(isoDay).min(1).max(7);
 // Saved plans from before posting dates were chosen stored weekdays instead: Monday is 0, Sunday is 6.
 const postingDaysSchema = z.array(z.number().int().min(0).max(6)).min(1).max(7);
 
+// One day's own times, when the owner changed a post's time on that day. Replaces the plan's times for that day.
+const dayTimesSchema = z.object({ day: isoDay, times: z.array(clock).min(1).max(PLAN_MAX_POSTS_PER_DAY) }).strict();
+
+// Every day has one time for each post, and no two posts of a day share a time.
+function checkDayTimes(value: { postsPerDay?: number; dayTimes?: { day: string; times: string[] }[] }, ctx: z.RefinementCtx) {
+  const days = (value.dayTimes ?? []).map((entry) => entry.day);
+  if (new Set(days).size !== days.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['dayTimes'], message: 'Each day has one set of times' });
+  }
+  for (const entry of value.dayTimes ?? []) {
+    if (value.postsPerDay !== undefined && entry.times.length !== value.postsPerDay) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['dayTimes'], message: 'Give one time for each post on that day' });
+    }
+    if (new Set(entry.times).size !== entry.times.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['dayTimes'], message: 'Each post needs its own time' });
+    }
+  }
+}
+
 // The product for one post: the post's day and time, and the product it is about (null: the brand itself).
 const slotAssignmentSchema = z.object({ day: isoDay, time: clock, productId: z.string().uuid().nullable() }).strict();
 
@@ -133,12 +152,14 @@ export const planSettingsSchema = z.preprocess(
       postingDates: postingDatesSchema.optional(),
       assignments: z.array(slotAssignmentSchema).max(PLAN_MAX_POSTS_PER_DAY * 7).optional(),
       productMode: planProductModeSchema.optional(),
+      dayTimes: z.array(dayTimesSchema).max(7).optional(),
     })
     .strict()
     .superRefine(distinctLists)
     .superRefine(checkTimes)
     .superRefine(checkAssignments)
     .superRefine(checkProductMode)
+    .superRefine(checkDayTimes)
     .superRefine((value, ctx) => {
       if (!value.postingDays && !value.postingDates) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['postingDates'], message: 'Pick at least one day' });
@@ -155,13 +176,15 @@ export const createPlanSchema = z
     postingDates: postingDatesSchema,
     assignments: z.array(slotAssignmentSchema).max(PLAN_MAX_POSTS_PER_DAY * 7).optional(),
     productMode: planProductModeSchema,
+    dayTimes: z.array(dayTimesSchema).max(7).optional(),
     startDay: isoDay.nullable().default(null),
   })
   .strict()
   .superRefine(distinctLists)
   .superRefine(checkTimes)
   .superRefine(checkAssignments)
-  .superRefine(checkProductMode);
+  .superRefine(checkProductMode)
+  .superRefine(checkDayTimes);
 export type CreatePlanInput = z.input<typeof createPlanSchema>;
 export type CreatePlan = z.output<typeof createPlanSchema>;
 

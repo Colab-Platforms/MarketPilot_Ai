@@ -54,6 +54,7 @@ function setup(options: { plan: ReturnType<typeof plan>; batchStatus?: 'ready' |
     },
     membership: { findFirst: jest.fn().mockResolvedValue({ role: 'owner' }) },
     brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'UTC' }) },
+    $executeRaw: jest.fn().mockResolvedValue(0),
   } as unknown as TenantTx;
   const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx) } as unknown as PrismaService;
   const ideas = {
@@ -259,6 +260,7 @@ function setupTransient(error: Error) {
     postPlanItem: { update: jest.fn(async (args: { data: Record<string, unknown> }) => updates.push(args.data)) },
     membership: { findFirst: jest.fn().mockResolvedValue({ role: 'owner' }) },
     brand: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timeZone: 'UTC' }) },
+    $executeRaw: jest.fn().mockResolvedValue(0),
   };
   const prisma = { withTenant: (_w: string, work: (t: unknown) => unknown) => work(tx) } as never;
   const runner = new PlanRunner(prisma, { planBatch: jest.fn() } as never, { range: jest.fn() } as never, new PlanFormatRegistry([handler]));

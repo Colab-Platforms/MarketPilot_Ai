@@ -199,3 +199,18 @@ describe('planCalendar with chosen posting dates', () => {
   });
 });
 
+describe('planCalendar with a day’s own times', () => {
+  it('uses the times set for a day instead of the plan’s times, and keeps the other days as they are', () => {
+    const { slots } = planCalendar({
+      period: 'week',
+      from: '2027-01-04',
+      postingDates: ['2027-01-04', '2027-01-05'],
+      postsPerDay: 2,
+      times: ['09:00', '18:00'],
+      dayTimes: [{ day: '2027-01-04', times: ['10:30', '20:00'] }],
+    });
+    expect(slots.filter((slot) => slot.day === '2027-01-04').map((slot) => slot.time)).toEqual(['10:30', '20:00']);
+    expect(slots.filter((slot) => slot.day === '2027-01-05').map((slot) => slot.time)).toEqual(['09:00', '18:00']);
+  });
+});
+

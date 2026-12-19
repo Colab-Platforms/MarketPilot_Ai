@@ -202,3 +202,29 @@ describe('product modes', () => {
   });
 });
 
+describe('a day’s own times', () => {
+  const P1 = '11111111-1111-4111-8111-111111111111';
+  it('accepts a day with its own times, one per post', () => {
+    const parsed = planSettingsSchema.parse({
+      ...base,
+      postingDates: ['2099-01-05'],
+      postsPerDay: 2,
+      times: ['09:00', '18:00'],
+      productIds: [],
+      dayTimes: [{ day: '2099-01-05', times: ['10:30', '20:00'] }],
+      assignments: [
+        { day: '2099-01-05', time: '10:30', productId: P1 },
+        { day: '2099-01-05', time: '20:00', productId: null },
+      ],
+    });
+    expect(parsed.dayTimes).toEqual([{ day: '2099-01-05', times: ['10:30', '20:00'] }]);
+  });
+
+  it('refuses a day whose times do not match the posts per day, or repeat a time', () => {
+    const withDayTimes = (dayTimes: unknown) =>
+      planSettingsSchema.safeParse({ ...base, postingDates: ['2099-01-05'], postsPerDay: 2, times: ['09:00', '18:00'], productIds: [], dayTimes });
+    expect(withDayTimes([{ day: '2099-01-05', times: ['10:30'] }]).success).toBe(false);
+    expect(withDayTimes([{ day: '2099-01-05', times: ['10:30', '10:30'] }]).success).toBe(false);
+  });
+});
+

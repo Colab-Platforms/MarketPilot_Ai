@@ -77,6 +77,8 @@ model DailyIdea {
   // What the idea became, for learning which ideas owners act on.
   generationId  String?         @map("generation_id") @db.Uuid
   reelProjectId String?         @map("reel_project_id") @db.Uuid
+  // The plan that has reserved this idea while the plan is still open. Not a use: see usedAt and status.
+  claimedByPlanId String?       @map("claimed_by_plan_id") @db.Uuid
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
@@ -85,5 +87,6 @@ model DailyIdea {
   @@unique([batchId, position])
   @@index([workspaceId])
   @@index([productId])
+  @@index([claimedByPlanId])
   @@map("daily_idea")
 }

@@ -13,7 +13,7 @@ import {
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import { CalendarReadService, toLocal, type PostActor } from '@/modules/calendar';
-import { IdeasService, type PlanIdea } from '@/modules/studio';
+import { IdeasService, releaseClaims, type PlanIdea } from '@/modules/studio';
 import { planCalendar, type PlannedSlot } from './engine/plan-calendar';
 import { draftingBudgetMs } from './drafting-budget';
 import { isTransientError } from './retry-backoff';
@@ -143,6 +143,7 @@ export class PlanRunner {
       postingDays: settings.postingDays,
       postsPerDay: settings.postsPerDay,
       times: settings.times,
+      dayTimes: settings.dayTimes,
       notBefore: now,
     });
     if (slots.length === 0) return this.finish(plan, NO_SLOTS);
@@ -318,8 +319,8 @@ export class PlanRunner {
   private async finish(plan: PlanRow, problem?: string): Promise<void> {
     const drafted = plan.items.filter((i) => i.status === 'done').length;
     const failed = plan.items.find((i) => i.status === 'failed')?.message;
-    await this.prisma.withTenant(plan.workspaceId, (tx) =>
-      tx.postPlan.updateMany({
+    await this.prisma.withTenant(plan.workspaceId, async (tx) => {
+      const { count } = await tx.postPlan.updateMany({
         where: { id: plan.id, status: { in: [...OPEN_STATUSES] } },
         data: {
           status: drafted > 0 ? 'ready' : 'failed',
@@ -327,7 +328,9 @@ export class PlanRunner {
           leaseUntil: null,
           finishedAt: new Date(),
         },
-      }),
-    );
+      });
+      // A closed plan gives back the unused ideas it reserved; ideas it used stay used.
+      if (count > 0) await releaseClaims(tx, plan.id);
+    });
   }
 }

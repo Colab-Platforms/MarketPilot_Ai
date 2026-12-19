@@ -37,6 +37,8 @@ export interface PlanCalendarInput {
   postsPerDay: number;
   // One time for each post a day, as the owner chose them.
   times: readonly string[];
+  // A day whose posts have their own times, instead of the plan's.
+  dayTimes?: readonly { day: string; times: readonly string[] }[];
   // The brand's wall clock now. A post at or before it has passed and is not planned.
   notBefore?: { day: string; time: string };
 }
@@ -55,14 +57,15 @@ export function planCalendar(input: PlanCalendarInput): { to: string; slots: Pla
     throw new DomainError(ErrorCode.Validation, 'Give one time for each post a day', 400, { fields: { times: 'Give one time for each post a day' } });
   }
   const to = periodEnd(input.period, input.from);
-  const times = [...input.times].sort();
+  const planTimes = [...input.times].sort();
+  const dayTimes = new Map((input.dayTimes ?? []).map((entry) => [entry.day, [...entry.times].sort()]));
   const chosenDates = input.postingDates ? new Set(input.postingDates) : null;
   const slots: PlannedSlot[] = [];
   let passed = 0;
   for (let day = input.from; day <= to; day = addCalendarDays(day, 1)) {
     const posting = chosenDates ? chosenDates.has(day) : (input.postingDays ?? []).includes(weekdayOf(day));
     if (!posting) continue;
-    for (const time of times) {
+    for (const time of dayTimes.get(day) ?? planTimes) {
       const slot = { day, time };
       if (input.notBefore && hasPassed(slot, input.notBefore)) {
         passed += 1;
