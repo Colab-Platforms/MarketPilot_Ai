@@ -11,6 +11,7 @@ import { AssemblyPort } from '@/infra/media-assembly';
 import { PrismaService } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
 import { AssetsService } from '@/modules/assets';
+import { CreditService } from '@/modules/billing';
 import { generatedFolder } from '../../images/image-job.runner';
 import { ideaOf } from '../reel.mapper';
 import type { RenderInputs } from './assembly-inputs';
@@ -39,6 +40,7 @@ export class AssemblyScanner implements OnApplicationBootstrap, OnModuleDestroy 
     private readonly storage: MediaStoragePort,
     private readonly assets: AssetsService,
     private readonly soundMaker: ReelSoundMaker,
+    private readonly credits: CreditService,
     config: ConfigService<Env, true>,
   ) {
     this.enabled = config.get('REEL_ASSEMBLY_ENABLED', { infer: true });
@@ -151,6 +153,15 @@ export class AssemblyScanner implements OnApplicationBootstrap, OnModuleDestroy 
           });
         }
       });
+      if (made.costUsd > 0) {
+        await this.credits.meter({
+          workspaceId: render.workspaceId,
+          feature: 'reel',
+          costUsd: made.costUsd,
+          key: `reel-render:${render.id}`,
+          referenceId: render.projectId,
+        });
+      }
       this.logger.log(
         `Reel render ${render.id} assembled in ${Date.now() - started}ms (${video.bytes.length} bytes, music=${made.sound.music !== null}, voice lines=${made.sound.voice.length}, sound cost=${made.costUsd.toFixed(4)})`,
       );

@@ -9,6 +9,7 @@ import {
   type UpdateCompetitorInput,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
+import { EntitlementService } from '@/modules/billing';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { domainOf } from '@/modules/ai';
 import { toCompetitor, toDiscovery } from './competitor-mapping';
@@ -50,7 +51,10 @@ const NO_RESEARCH = { profile: Prisma.DbNull, researchStatus: null, researchStar
 // becomes verified, so it joins the Brand Brain.
 @Injectable()
 export class CompetitorService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementService,
+  ) {}
 
   list(tx: TenantTx, workspaceId: string, brandId: string): Promise<CompetitorList> {
     return Promise.all([
@@ -65,6 +69,7 @@ export class CompetitorService {
 
   async add(tx: TenantTx, actor: CompetitorActor, brandId: string, input: CreateCompetitorInput): Promise<void> {
     const count = await tx.brandCompetitor.count({ where: { brandId, status: { in: ['candidate', 'verified'] } } });
+    await this.entitlements.assertCompetitorSlot(actor.workspaceId, count);
     if (count >= MAX_COMPETITORS) {
       throw new DomainError(ErrorCode.Conflict, `You can list up to ${MAX_COMPETITORS} competitors`, 409);
     }

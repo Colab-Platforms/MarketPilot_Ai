@@ -1,4 +1,16 @@
 import { Module } from '@nestjs/common';
+import { BillingController } from './billing.controller';
+import { CashfreeGateway } from './cashfree.gateway';
+import { CheckoutService } from './checkout.service';
+import { CreditService } from './credit.service';
+import { EntitlementService } from './entitlement.service';
+import { EnterpriseService } from './enterprise.service';
+import { FxRateService } from './fx-rate.service';
+import { SubscriptionService } from './subscription.service';
 
-@Module({})
+@Module({
+  controllers: [BillingController],
+  providers: [CreditService, SubscriptionService, FxRateService, CashfreeGateway, CheckoutService, EnterpriseService, EntitlementService],
+  exports: [CreditService, EntitlementService],
+})
 export class BillingModule {}

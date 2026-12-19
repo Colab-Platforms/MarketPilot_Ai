@@ -14,6 +14,7 @@ import type { Env } from '@/config';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
 import { AiService, DESIGN_RECIPES, type DesignRecipe } from '@/modules/ai';
+import { CreditService } from '@/modules/billing';
 import { AssetFeedbackService, type OutputAssetState } from '@/modules/assets';
 import { BrandProfileService } from '@/modules/brand';
 import type { AuthPrincipal } from '@/modules/identity';
@@ -60,6 +61,7 @@ export class ImageGenerationService {
     private readonly runner: ImageJobRunner,
     private readonly references: StyleReferenceReader,
     private readonly feedback: AssetFeedbackService,
+    private readonly credits: CreditService,
     private readonly recipes: RecipeHistoryReader,
     config: ConfigService<Env, true>,
   ) {
@@ -78,6 +80,7 @@ export class ImageGenerationService {
     const { workspaceId } = actor;
     const replay = await this.prisma.withTenant(workspaceId, (tx) => this.findByKey(tx, workspaceId, idempotencyKey));
     if (replay) return toImageGeneration(replay);
+    await this.credits.assertCanSpend(workspaceId);
     if (!this.available) {
       throw new DomainError(ErrorCode.Conflict, 'Image creation is not set up for this workspace yet', 409);
     }

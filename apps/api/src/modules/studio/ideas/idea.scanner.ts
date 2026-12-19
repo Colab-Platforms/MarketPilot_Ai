@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy }
 import type { IdeaBatch as BatchRow, IdeaKind } from '@prisma/client';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
+import { EntitlementService } from '@/modules/billing';
 import { IdeaBatchRunner } from './idea-batch.runner';
 import { dayAsDate, localDay, localHour } from './idea-day';
 
@@ -28,6 +29,7 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly runner: IdeaBatchRunner,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -47,6 +49,10 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
 
   // Creates today's queued batches for one brand. Safe to repeat: the batch is unique per brand, day and kind.
   async queueFor(workspaceId: string, brandId: string, day = localDay()): Promise<void> {
+    const earlier = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.ideaBatch.count({ where: { brandId, day: { not: dayAsDate(day) } } }),
+    );
+    if (!(await this.entitlements.mayQueueIdeas(workspaceId, earlier > 0))) return;
     await this.prisma.withTenant(workspaceId, (tx) =>
       tx.ideaBatch.createMany({
         data: KINDS.map((kind) => ({ workspaceId, brandId, day: dayAsDate(day), kind })),

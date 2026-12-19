@@ -11,6 +11,7 @@ import { CopilotService } from './copilot/copilot.service';
 import { RunDriver } from './copilot/run-driver';
 import { ExecutionGate } from './runtime/execution-gate';
 import { ExecutionService } from './runtime/execution.service';
+import { BillingModule } from '@/modules/billing';
 import { RunStore } from './runtime/run-store';
 import { ToolRanker } from './runtime/tool-ranker';
 import { ToolRegistry } from './runtime/tool-registry';
@@ -18,7 +19,7 @@ import { ToolRunner } from './runtime/tool-runner';
 
 // Every module that contributes copilot tools is listed here (docs/COPILOT_AGENT.md section 2).
 @Module({
-  imports: [AiModule, BrandModule, MemoryModule, ProfileModule, StudioModule],
+  imports: [AiModule, BillingModule, BrandModule, MemoryModule, ProfileModule, StudioModule],
   controllers: [CopilotController],
   providers: [
     {

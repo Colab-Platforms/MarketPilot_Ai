@@ -1,0 +1,116 @@
+// Plans, credits and payments (docs/BILLING.md). Plan definitions live in code; these tables hold what a workspace has.
+
+enum CreditBucket {
+  plan
+  topup
+}
+
+// grant: monthly plan credits. topup: bought credits. spend and release: a charge and its refund.
+// expire: unused plan credits dropped at renewal. adjust: a manual correction by support.
+enum CreditEntryKind {
+  grant
+  topup
+  spend
+  release
+  expire
+  adjust
+}
+
+enum PaymentPurpose {
+  plan
+  topup
+}
+
+enum PaymentOrderStatus {
+  created
+  paid
+  failed
+  expired
+}
+
+// One row per workspace. The paid period runs from periodStart to periodEnd; once it passes
+// without a renewal the workspace drops to the free plan.
+model Subscription {
+  workspaceId String   @id @map("workspace_id") @db.Uuid
+  planCode    String   @map("plan_code")
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("subscription")
+}
+
+// Append-only. Balance is the sum of delta per bucket; rows are never updated or deleted.
+// A spend stores the provider cost in dollars and the rupee rate used, so any charge can be explained later.
+model CreditLedgerEntry {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  workspaceId    String          @map("workspace_id") @db.Uuid
+  bucket         CreditBucket
+  kind           CreditEntryKind
+  delta          Decimal         @db.Decimal(14, 6)
+  feature        String?
+  costUsd        Float?          @map("cost_usd")
+  usdInr         Float?          @map("usd_inr")
+  referenceId    String?         @map("reference_id")
+  idempotencyKey String          @map("idempotency_key")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, createdAt])
+  @@map("credit_ledger_entry")
+}
+
+model PaymentOrder {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  workspaceId      String             @map("workspace_id") @db.Uuid
+  userId           String             @map("user_id") @db.Uuid
+  purpose          PaymentPurpose
+  planCode         String?            @map("plan_code")
+  topupPackCode    String?            @map("topup_pack_code")
+  credits          Int?
+  basePaise        Int                @map("base_paise")
+  gstPaise         Int                @map("gst_paise")
+  totalPaise       Int                @map("total_paise")
+  status           PaymentOrderStatus @default(created)
+  // Our id, sent to Cashfree as order_id. It carries the workspace so a webhook can find its tenant.
+  gatewayOrderId   String             @unique @map("gateway_order_id")
+  gatewayPaymentId String?            @map("gateway_payment_id")
+  idempotencyKey   String             @map("idempotency_key")
+  paidAt           DateTime?          @map("paid_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, createdAt])
+  @@map("payment_order")
+}
+
+// Filled from the public form; sales follows up by hand. Not tenant data: the sender may have no account.
+model EnterpriseInquiry {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String
+  email       String
+  phone       String
+  company     String
+  teamSize    String?  @map("team_size")
+  message     String?
+  workspaceId String?  @map("workspace_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("enterprise_inquiry")
+}
+
+// Daily USD to INR rate. Append-only; the newest row is the one in force. `rate` is the market rate;
+// the provider fee is applied on top when a cost is converted (docs/BILLING.md).
+model FxRate {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  base      String
+  quote     String
+  rate      Float
+  source    String
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+
+  @@index([base, quote, fetchedAt])
+  @@map("fx_rate")
+}

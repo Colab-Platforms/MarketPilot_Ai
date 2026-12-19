@@ -6,7 +6,7 @@ import { AppModule } from './app.module';
 import type { Env } from './config';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   app.setGlobalPrefix('v1');

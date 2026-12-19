@@ -15,6 +15,7 @@ import { ConversationStore, toMessageDto, toSummary, type Owner } from '../conve
 import { RunStore } from '../runtime/run-store';
 import { ToolRegistry } from '../runtime/tool-registry';
 import type { CopilotRun } from './graph/deps';
+import { CreditService } from '@/modules/billing';
 import { RunDriver, type EventSink, type TurnInput } from './run-driver';
 
 // A turn that passed every check and can start streaming. Checks run before the SSE response
@@ -44,6 +45,7 @@ export class CopilotService {
     private readonly runs: RunStore,
     private readonly registry: ToolRegistry,
     private readonly driver: RunDriver,
+    private readonly credits: CreditService,
   ) {}
 
   async create(principal: AuthPrincipal): Promise<ConversationSummary> {
@@ -78,6 +80,7 @@ export class CopilotService {
     input: SendCopilotMessageInput,
     idempotencyKey: string | undefined,
   ): Promise<PreparedTurn> {
+    await this.credits.assertCanSpend(principal.workspaceId);
     const conversation = await this.conversations.get(owner(principal), conversationId);
     const { run, userMessage, replay } = await this.conversations.startRun(owner(principal), conversation, {
       text: input.text,
