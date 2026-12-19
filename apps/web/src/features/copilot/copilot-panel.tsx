@@ -193,7 +193,7 @@ export function CopilotPanel() {
             >
               <History className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={startNew} disabled={chat.turns.length === 0 && !chat.streaming}>
+            <Button variant="ghost" size="sm" onClick={startNew} disabled={!conversationId && chat.turns.length === 0 && !chat.streaming}>
               <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
               {t('newChat')}
             </Button>

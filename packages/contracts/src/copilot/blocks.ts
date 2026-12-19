@@ -57,15 +57,38 @@ export const selectedImageBlockSchema = z.object({
   details: z.string().max(8000),
 });
 
+export const modelUsageBreakdownSchema = z.object({
+  model: z.string(),
+  promptTokens: z.number().int().nonnegative(),
+  completionTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative().nullable(),
+  costInr: z.number().nonnegative().nullable(),
+  calls: z.number().int().positive(),
+});
+
+// Measured actual cost and token breakdown of a completed copilot run, correlated by runId.
+export const runCostBlockSchema = z.object({
+  type: z.literal('run_cost'),
+  runId: z.string(),
+  promptTokens: z.number().int().nonnegative(),
+  completionTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative().nullable(),
+  costInr: z.number().nonnegative().nullable(),
+  models: z.array(modelUsageBreakdownSchema),
+});
+
 export const uiBlockSchema = z.discriminatedUnion('type', [
   selectedImageBlockSchema,
   sourcesBlockSchema,
   approvalBlockSchema,
   imageGenerationBlockSchema,
+  runCostBlockSchema,
 ]);
 
 export type SelectedImageBlock = z.infer<typeof selectedImageBlockSchema>;
 export type SourcesBlock = z.infer<typeof sourcesBlockSchema>;
 export type ApprovalBlock = z.infer<typeof approvalBlockSchema>;
 export type ImageGenerationBlock = z.infer<typeof imageGenerationBlockSchema>;
+export type ModelUsageBreakdown = z.infer<typeof modelUsageBreakdownSchema>;
+export type RunCostBlock = z.infer<typeof runCostBlockSchema>;
 export type UiBlock = z.infer<typeof uiBlockSchema>;

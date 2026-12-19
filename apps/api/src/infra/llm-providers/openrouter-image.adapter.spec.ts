@@ -60,7 +60,8 @@ describe('OpenRouterImageAdapter', () => {
     });
     expect(result.images[0]?.mediaType).toBe('image/png');
     expect(result.images[0]?.bytes.length).toBe(4);
-    expect(result.usage).toEqual({ model: request.model, promptTokens: 50, completionTokens: 1290, costUsd: 0.039 });
+    // Original usage fields unchanged; cache and reasoning details are null when the gateway omits them.
+    expect(result.usage).toMatchObject({ model: request.model, promptTokens: 50, completionTokens: 1290, costUsd: 0.039 });
   });
 
   it('sends no references field when there are none', async () => {

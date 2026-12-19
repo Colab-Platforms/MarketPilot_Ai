@@ -1,11 +1,17 @@
 import { interrupt, type LangGraphRunnableConfig } from '@langchain/langgraph';
 import { Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { LlmError } from '@/modules/ai';
 import { BLOCKED_REPLY, LIMIT_REPLIES, SUGGEST_SYSTEM } from '../prompts';
 import { emit, type CopilotDeps } from './deps';
-import type { ApprovalInterrupt, ApprovalResume, CopilotStateUpdate, CopilotStateValue } from './state';
+import { toModelUsageEntry, type ApprovalInterrupt, type ApprovalResume, type CopilotStateUpdate, type CopilotStateValue } from './state';
 
 const logger = new Logger('CopilotReply');
+
+// Three short suggestions fit well under this. The cap counts every generated token, so a model that
+// spends part of its budget before the JSON (reasoning) can run out at 200 and lose all suggestions.
+// Only tokens actually generated are billed, so a higher cap adds nothing to a normal reply.
+export const SUGGEST_MAX_OUTPUT_TOKENS = 400;
 
 const suggestSchema = z.object({ suggestions: z.array(z.string().trim().min(1).max(80)).max(3) });
 const suggestJsonSchema = {
@@ -61,13 +67,18 @@ export async function respond(
       schemaName: 'copilot_suggestions',
       jsonSchema: suggestJsonSchema,
       schema: suggestSchema,
-      maxOutputTokens: 200,
+      maxOutputTokens: SUGGEST_MAX_OUTPUT_TOKENS,
       timeoutMs: 8_000,
+      runId: deps.run.runId,
     });
     await deps.runs.addUsage(deps.run.workspaceId, deps.run.runId, usage, state.steps);
     if (data.suggestions.length > 0) emit(config, { type: 'suggestions', items: data.suggestions.slice(0, 3) });
+    return { modelUsage: [toModelUsageEntry(usage)] };
   } catch (error) {
     logger.warn(`Suggestions skipped: ${error instanceof Error ? error.message : 'unknown'}`);
+    if (error instanceof LlmError && error.detail?.usage) {
+      return { modelUsage: [toModelUsageEntry(error.detail.usage)] };
+    }
+    return {};
   }
-  return {};
 }

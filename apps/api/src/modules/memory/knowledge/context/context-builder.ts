@@ -49,6 +49,8 @@ export interface ContextRequest {
   withCatalogue?: boolean;
   // Narrows the catalogue to the products the task is about.
   productIds?: string[];
+  // Correlates retrieval embedding calls triggered during an agent run.
+  runId?: string;
 }
 
 export interface BrandContext extends AssembledContext {
@@ -128,7 +130,10 @@ export class ContextBuilder {
         ]);
         return { profile, products, services, guidance };
       }),
-      this.retriever.retrieve(workspaceId, brandId, request.objective, { limit: PASSAGES_TO_CONSIDER }),
+      this.retriever.retrieve(workspaceId, brandId, request.objective, {
+        limit: PASSAGES_TO_CONSIDER,
+        ...(request.runId ? { runId: request.runId } : {}),
+      }),
     ]);
 
     const assembled = assembleContext(

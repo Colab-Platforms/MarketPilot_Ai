@@ -1,10 +1,11 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '@/config';
 import { ImagePort } from './image.port';
 import { LlmPort } from './llm.port';
 import { OpenRouterAdapter } from './openrouter.adapter';
 import type { OpenRouterSettings } from './openrouter-http';
+import { resolvePromptCacheSettings } from './prompt-cache';
 import { OpenRouterImageAdapter } from './openrouter-image.adapter';
 import { UnavailableImageAdapter } from './unavailable-image.adapter';
 import { UnavailableLlmAdapter } from './unavailable-llm.adapter';
@@ -22,10 +23,19 @@ function openRouterSettings(config: ConfigService<Env, true>): OpenRouterSetting
   if (privacy === 'standard' && config.get('NODE_ENV', { infer: true }) === 'production') {
     throw new Error('OPENROUTER_PRIVACY must be strict in production');
   }
+  const cache = resolvePromptCacheSettings({
+    promptCache: config.get('OPENROUTER_PROMPT_CACHE', { infer: true }),
+    providersOnly: config.get('OPENROUTER_CACHE_PROVIDERS_ONLY', { infer: true }),
+    reasoningModel: config.get('OPENROUTER_MODEL_REASONING', { infer: true }),
+    warn: (message) => new Logger('OpenRouter').warn(message),
+  });
   return {
     apiKey,
     baseUrl: config.get('OPENROUTER_BASE_URL', { infer: true }).replace(/\/+$/, ''),
     strictPrivacy: privacy === 'strict',
+    promptCache: cache.enabled,
+    cacheModel: cache.model,
+    cacheProviders: cache.providers,
   };
 }
 

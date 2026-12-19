@@ -35,6 +35,7 @@ const answer = (extra: Partial<DailyIdeaAnswer> = {}): DailyIdeaAnswer => ({
   shape: 'portrait',
   goal: '',
   seconds: 0,
+  offeringId: '',
   ...extra,
 });
 
@@ -95,3 +96,40 @@ describe('daily ideas prompt language', () => {
     expect(user).toContain('title, hook, format and reasonLabel in Hindi in Devanagari script');
   });
 });
+
+const choice = (id: string, name: string) => ({ id, kind: 'product' as const, name, category: 'Sweets', description: null, price: null });
+
+describe('daily ideas: the model chooses the product of a post', () => {
+  const chooseInput: DailyIdeasInput = {
+    ...input,
+    slots: [
+      { position: 1, offering: null, choose: true },
+      { position: 2, offering: null, choose: true },
+    ],
+    choices: [choice('p-kaju', 'Kaju katli'), choice('p-box', 'Gift box')],
+    avoidOfferingIds: ['p-kaju'],
+  };
+
+  it('keeps the product the model chose from the brand’s list', () => {
+    expect(normalizeDailyIdea(answer({ slot: 1, offeringId: 'p-box' }), chooseInput)).toMatchObject({ position: 1, offeringId: 'p-box' });
+  });
+
+  it('refuses a product that is not in the brand’s list, rather than inventing one', () => {
+    expect(normalizeDailyIdea(answer({ slot: 1, offeringId: 'p-made-up' }), chooseInput)).toBeNull();
+    expect(normalizeDailyIdea(answer({ slot: 1, offeringId: '' }), chooseInput)).toBeNull();
+  });
+
+  it('ignores the model’s product for a post that was given one, which stays as the owner set it', () => {
+    const fixed: DailyIdeasInput = { ...input, slots: [{ position: 1, offering: null }] };
+    expect(normalizeDailyIdea(answer({ slot: 1, offeringId: 'p-box' }), fixed)).toMatchObject({ offeringId: null });
+  });
+
+  it('tells the model the choices, and asks it to avoid the products already used in the plan', () => {
+    const { user } = composeDailyIdeasPrompt(chooseInput);
+    expect(user).toContain('p-kaju');
+    expect(user).toContain('p-box');
+    expect(user).toMatch(/offeringId/);
+    expect(user).toMatch(/avoid/i);
+  });
+});
+

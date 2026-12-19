@@ -1,5 +1,5 @@
 export * from './ai.module';
-export { AiService, EMBEDDING_DIMENSIONS } from './ai.service';
+export { AiService, DEFAULT_USD_TO_INR_RATE, EMBEDDING_DIMENSIONS } from './ai.service';
 export { VideoService, type SubmittedClip } from './video.service';
 export { SoundService, type ReelMusicBrief } from './sound.service';
 export { REEL_MUSIC_PROMPT_VERSION, REEL_VOICE_VERSION } from './tasks/reel/reel-sound-prompt';
@@ -12,7 +12,7 @@ export {
   type ReelClipBrief,
 } from './tasks/reel/reel-clip-prompt';
 export type { VideoDownload, VideoJobState } from '@/infra/llm-providers';
-export type { ConverseInput, StructuredInput } from './ai.service';
+export type { ConverseInput, ConverseRoute, EmbedOptions, RunUsageListener, StructuredInput } from './ai.service';
 export type { ProfileExtractInput, ProfileExtractResult } from './tasks/profile-extract/profile-extract.task';
 export type { AiSuggestion } from './tasks/profile-extract/verify';
 export type { EvidencePage } from './tasks/profile-extract/evidence';

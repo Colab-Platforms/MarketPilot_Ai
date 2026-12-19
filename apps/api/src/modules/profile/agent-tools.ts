@@ -13,7 +13,7 @@ const getArgs = z
     section: z
       .enum(SECTION_IDS)
       .optional()
-      .describe(`One section to read. Omit for the whole profile. Sections: ${SECTION_IDS.join(', ')}.`),
+      .describe('One section to read. Omit for the whole profile.'),
   })
   .strict();
 

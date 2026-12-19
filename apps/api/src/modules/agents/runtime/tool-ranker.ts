@@ -26,11 +26,14 @@ export class ToolRanker {
   constructor(private readonly ai: AiService) {}
 
   // Best first. Empty when embeddings are unavailable; selection then relies on domains.
-  async rank(message: string, tools: readonly AnyTool[]): Promise<string[]> {
+  async rank(message: string, tools: readonly AnyTool[], runId?: string): Promise<string[]> {
     if (!this.ai.available) return [];
     try {
       const missing = tools.filter((tool) => !this.vectors.has(tool.name));
-      const { vectors } = await this.ai.embed([message, ...missing.map((t) => `${t.name}: ${t.description}`)]);
+      const { vectors } = await this.ai.embed(
+        [message, ...missing.map((t) => `${t.name}: ${t.description}`)],
+        runId ? { runId } : undefined,
+      );
       missing.forEach((tool, i) => {
         const vector = vectors[i + 1];
         if (vector) this.vectors.set(tool.name, vector);

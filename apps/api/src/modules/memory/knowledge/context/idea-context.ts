@@ -14,6 +14,11 @@ const DESCRIPTION_CHARS = 240;
 
 export type IdeaOffering = Omit<Offering, 'imageUrls'> & { hasPhotos: boolean };
 
+export interface IdeaContextOptions {
+  // Only these products and services are used; empty or absent means all of them.
+  productIds?: string[];
+}
+
 export interface IdeaCompetitor {
   id: string;
   name: string;
@@ -42,26 +47,29 @@ export class IdeaContextReader {
     private readonly contexts: ContextBuilder,
   ) {}
 
-  async read(workspaceId: string, brandId: string): Promise<IdeaContext> {
-    const [records, context] = await Promise.all([
-      this.prisma.withTenant(workspaceId, async (tx) => {
-        const [profile, offerings, competitors] = await Promise.all([
-          this.profiles.read(tx, workspaceId),
-          listOfferings(tx, brandId),
-          tx.brandCompetitor.findMany({
-            where: { brandId, status: 'verified' },
-            orderBy: { updatedAt: 'desc' },
-            take: MAX_COMPETITORS,
-          }),
-        ]);
-        return { profile, offerings, competitors };
-      }),
-      this.contexts.build(workspaceId, brandId, {
-        objective: OBJECTIVE,
-        budgetTokens: IDEA_CONTEXT_TOKENS,
-        withCatalogue: false,
-      }),
-    ]);
+  // `productIds` limits the ideas to those products; the objective names them so retrieval stays on them.
+  async read(workspaceId: string, brandId: string, options: IdeaContextOptions = {}): Promise<IdeaContext> {
+    const records = await this.prisma.withTenant(workspaceId, async (tx) => {
+      const [profile, offerings, competitors] = await Promise.all([
+        this.profiles.read(tx, workspaceId),
+        listOfferings(tx, brandId),
+        tx.brandCompetitor.findMany({
+          where: { brandId, status: 'verified' },
+          orderBy: { updatedAt: 'desc' },
+          take: MAX_COMPETITORS,
+        }),
+      ]);
+      return { profile, offerings, competitors };
+    });
+    const chosen = options.productIds?.length ? records.offerings.filter((o) => options.productIds!.includes(o.id)) : records.offerings;
+    const objective = chosen.length && options.productIds?.length
+      ? `${OBJECTIVE}. Only these products and services: ${chosen.map((o) => o.name).join(', ')}`
+      : OBJECTIVE;
+    const context = await this.contexts.build(workspaceId, brandId, {
+      objective,
+      budgetTokens: IDEA_CONTEXT_TOKENS,
+      withCatalogue: false,
+    });
 
     const fields = fieldsOf(records.profile);
     const category = confirmedFacts(fields, ['category', 'subcategory'])
@@ -81,7 +89,7 @@ export class IdeaContextReader {
         onlineStoreUrl: confirmedText(fields, 'onlineStoreUrl'),
       }),
       defaultLanguage: contentLanguageFromCode(confirmedText(fields, 'brand.language')),
-      offerings: records.offerings.map(({ imageUrls, ...offering }) => ({
+      offerings: chosen.map(({ imageUrls, ...offering }) => ({
         ...offering,
         description: offering.description ? offering.description.slice(0, DESCRIPTION_CHARS) : null,
         hasPhotos: imageUrls.length > 0,

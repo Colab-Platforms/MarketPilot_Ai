@@ -80,7 +80,8 @@ describe('OpenRouterAdapter.generateStructured', () => {
       { role: 'user', content: 'hello' },
     ]);
     expect(result.data).toEqual({ a: 'x' });
-    expect(result.usage).toEqual({ model: 'anthropic/claude-haiku-5.5', promptTokens: 120, completionTokens: 30, costUsd: 0.0004 });
+    // Original usage fields unchanged; cache and reasoning details are null when the gateway omits them.
+    expect(result.usage).toMatchObject({ model: 'anthropic/claude-haiku-5.5', promptTokens: 120, completionTokens: 30, costUsd: 0.0004 });
   });
 
   it('adds Exa web search only when asked, keeps strict privacy, and returns the cited URLs', async () => {
@@ -128,18 +129,33 @@ describe('OpenRouterAdapter.generateStructured', () => {
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
   });
 
-  it('treats a truncated answer and an empty answer as invalid output', async () => {
+  it('captures generationId when present and sets null when omitted', async () => {
+    respond = () => completion('{"a":"x"}', { id: 'gen-struct-1' });
+    const withId = await adapter().generateStructured(request);
+    expect(withId.usage.generationId).toBe('gen-struct-1');
+
+    respond = () => completion('{"a":"x"}');
+    const withoutId = await adapter().generateStructured(request);
+    expect(withoutId.usage.generationId).toBeNull();
+  });
+
+  it('treats a truncated answer and an empty answer as invalid output, with a diagnostic message and generation detail', async () => {
     respond = () => ({
       status: 200,
       body: {
+        id: 'gen-trunc-1',
         model: 'resolved-model',
         choices: [{ message: { content: '{"a":' }, finish_reason: 'length' }],
-        usage: { prompt_tokens: 250, completion_tokens: 500 },
+        usage: { prompt_tokens: 250, completion_tokens: 500, cost: 0.0002 },
       },
     });
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({
       reason: 'invalid_output',
       message: expect.stringContaining('model=resolved-model, maxOutputTokens=500, promptTokens=250, completionTokens=500'),
+      detail: {
+        generationId: 'gen-trunc-1',
+        usage: { promptTokens: 250, completionTokens: 500, costUsd: 0.0002, generationId: 'gen-trunc-1' },
+      },
     });
     respond = () => ({ status: 200, body: { choices: [{ message: { content: null }, finish_reason: 'stop' }] } });
     await expect(adapter().generateStructured(request)).rejects.toMatchObject({ reason: 'invalid_output' });
@@ -192,7 +208,19 @@ describe('OpenRouterAdapter.embed', () => {
       provider: { zdr: true, data_collection: 'deny' },
     });
     expect(result.vectors).toEqual([vector(4, 1), vector(4, 2)]);
-    expect(result.usage).toMatchObject({ promptTokens: 20, completionTokens: 0, costUsd: 0.000003 });
+    expect(result.usage).toMatchObject({ promptTokens: 20, completionTokens: 0, costUsd: 0.000003, generationId: null });
+
+    respond = () => ({
+      status: 200,
+      body: {
+        id: 'gen-emb-7',
+        model: 'openai/text-embedding-3-large',
+        data: [{ index: 0, embedding: vector(4, 3) }],
+        usage: { prompt_tokens: 10 },
+      },
+    });
+    const withId = await adapter().embed({ task: 'e', model: 'openai/text-embedding-3-large', inputs: ['a'], dimensions: 4 });
+    expect(withId.usage).toMatchObject({ promptTokens: 10, completionTokens: 0, costUsd: null, generationId: 'gen-emb-7' });
   });
 
   it('refuses vectors of the wrong size or count instead of corrupting the index', async () => {

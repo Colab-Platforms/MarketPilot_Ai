@@ -1,10 +1,5 @@
 import { LlmError, type ToolCallRequest } from './llm.port';
-
-interface StreamUsage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  cost?: number;
-}
+import type { OpenRouterUsage } from './openrouter-http';
 
 interface ToolCallDelta {
   index?: number;
@@ -13,9 +8,10 @@ interface ToolCallDelta {
 }
 
 export interface StreamChunk {
+  id?: string;
   model?: string;
   choices?: { delta?: { content?: string | null; tool_calls?: ToolCallDelta[] }; finish_reason?: string | null }[];
-  usage?: StreamUsage;
+  usage?: OpenRouterUsage;
   error?: { message?: string; code?: number | string };
 }
 
@@ -62,17 +58,19 @@ function parseLine(line: string): StreamChunk | null {
 export class TurnAccumulator {
   content = '';
   finishReason = 'stop';
+  id: string | null = null;
   model: string | null = null;
-  usage: StreamUsage | undefined;
+  usage: OpenRouterUsage | undefined;
   private readonly calls = new Map<number, { id: string; name: string; arguments: string }>();
 
   // Returns the new answer text in this chunk, if any.
   add(chunk: StreamChunk): string {
+    if (chunk.id) this.id = chunk.id;
+    if (chunk.model) this.model = chunk.model;
+    if (chunk.usage) this.usage = chunk.usage;
     if (chunk.error) {
       throw new LlmError('upstream', `The model failed mid-answer${chunk.error.message ? `: ${chunk.error.message.slice(0, 160)}` : ''}`);
     }
-    if (chunk.model) this.model = chunk.model;
-    if (chunk.usage) this.usage = chunk.usage;
     const choice = chunk.choices?.[0];
     if (!choice) return '';
     if (choice.finish_reason) this.finishReason = choice.finish_reason;

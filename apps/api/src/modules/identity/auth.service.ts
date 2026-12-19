@@ -180,6 +180,11 @@ export class AuthService {
 
     const byEmail = await this.prisma.user.findUnique({ where: { email: profile.email } });
     if (!byEmail) return null;
+    // The account is already tied to a different Google account. Re-pointing it would hand it to whoever
+    // now holds this address, so the sign-in is refused and nothing is written. The message names no account.
+    if (byEmail.googleSub && byEmail.googleSub !== profile.sub) {
+      throw new DomainError(ErrorCode.Conflict, 'Google sign-in could not be completed for this account. Contact support if you need help.', 409);
+    }
 
     // Password sign-up does not verify the email yet. If this account was never verified,
     // whoever registered it may not own the address, so their password is dropped on first

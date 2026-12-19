@@ -12,13 +12,15 @@ interface PanelDialogProps {
   footer?: ReactNode;
   // The wide layout is for dialogs with media beside details; hiding the title leaves it to screen readers.
   wide?: boolean;
+  // Caps the height at the compact limit so the body scrolls instead of the dialog growing.
+  compact?: boolean;
   showTitle?: boolean;
   children: ReactNode;
 }
 
 // A tall modal on the native <dialog>: header and footer stay put, only the body scrolls.
 // Mounted only while open.
-export function PanelDialog({ onClose, title, description, leading, actions, footer, wide = false, showTitle = true, children }: PanelDialogProps) {
+export function PanelDialog({ onClose, title, description, leading, actions, footer, wide = false, compact = false, showTitle = true, children }: PanelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,6 +40,7 @@ export function PanelDialog({ onClose, title, description, leading, actions, foo
       onClick={onClick}
       className={cn(
         wide ? 'max-w-dialog' : 'max-w-tour',
+        compact && 'max-h-dialog-compact',
         'w-full flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-3 open:flex',
         'backdrop:bg-ink backdrop:opacity-20',
       )}

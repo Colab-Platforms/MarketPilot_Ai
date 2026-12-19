@@ -18,6 +18,8 @@ export interface ToolContext {
   // hash(runId, step, tool, args): a retried step cannot repeat a side effect.
   idempotencyKey: string;
   signal: AbortSignal;
+  // Shared per-run passage deduplication set seeded from L1 business context.
+  seenPassages?: Set<string>;
 }
 
 // What a propose tool returns. Nothing changes until the owner approves and

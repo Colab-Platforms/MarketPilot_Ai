@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { CopilotEvent, PageContext, RunOutcome, UiBlock } from '@marketpilot/contracts';
+import type { CopilotEvent, PageContext, RunCostBlock, RunOutcome, UiBlock } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
-import { AiService, LlmError } from '@/modules/ai';
+import { AiService, DEFAULT_USD_TO_INR_RATE, LlmError } from '@/modules/ai';
 import { MemoryService } from '@/modules/memory';
 import { ConversationStore } from '../conversations/conversation-store';
 import { Summariser } from '../conversations/summariser';
@@ -9,12 +9,20 @@ import { ExecutionService } from '../runtime/execution.service';
 import { PrismaCheckpointer } from '../runtime/prisma-checkpointer';
 import { RUN_LIMITS } from '../runtime/run-limits';
 import { RunStore } from '../runtime/run-store';
+import { formatCopilotRouteLog } from './routing-log';
 import { ToolRanker } from '../runtime/tool-ranker';
 import { ToolRegistry } from '../runtime/tool-registry';
 import { ToolRunner } from '../runtime/tool-runner';
 import { buildCopilotGraph, resumeWith } from './graph/copilot-graph';
 import type { CopilotDeps, CopilotRun } from './graph/deps';
-import type { ApprovalInterrupt, ApprovalResume, CopilotStateValue } from './graph/state';
+import {
+  mergeModelUsage,
+  toModelUsageEntry,
+  type ApprovalInterrupt,
+  type ApprovalResume,
+  type CopilotStateValue,
+  type ModelUsageEntry,
+} from './graph/state';
 
 export type EventSink = (event: CopilotEvent) => void;
 
@@ -38,6 +46,84 @@ function failureMessage(error: unknown): { code: string; message: string } {
     }
   }
   return { code: 'internal_error', message: 'Something went wrong. Try again.' };
+}
+
+function toInr(costUsd: number | null, rate: number): number | null {
+  return costUsd === null ? null : Number((costUsd * rate).toFixed(6));
+}
+
+export function buildRunCostBlock(runId: string, entries: ModelUsageEntry[], usdToInrRate: number): RunCostBlock {
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let totalUsd: number | null = entries.length > 0 ? 0 : null;
+  for (const entry of entries) {
+    promptTokens += entry.promptTokens;
+    completionTokens += entry.completionTokens;
+    if (entry.costUsd === null || totalUsd === null) totalUsd = null;
+    else totalUsd += entry.costUsd;
+  }
+  const roundedTotalUsd = totalUsd === null ? null : Number(totalUsd.toFixed(6));
+  return {
+    type: 'run_cost',
+    runId,
+    promptTokens,
+    completionTokens,
+    costUsd: roundedTotalUsd,
+    costInr: toInr(roundedTotalUsd, usdToInrRate),
+    models: entries.map((entry) => ({
+      model: entry.model,
+      promptTokens: entry.promptTokens,
+      completionTokens: entry.completionTokens,
+      costUsd: entry.costUsd === null ? null : Number(entry.costUsd.toFixed(6)),
+      costInr: toInr(entry.costUsd, usdToInrRate),
+      calls: entry.calls,
+    })),
+  };
+}
+
+function formatModelLabel(model: string): string {
+  const short = model.includes('/') ? model.slice(model.indexOf('/') + 1) : model;
+  if (short.startsWith('claude-haiku-')) return `Haiku ${short.slice('claude-haiku-'.length)}`;
+  if (short.startsWith('claude-sonnet-')) return `Sonnet ${short.slice('claude-sonnet-'.length)}`;
+  if (short.includes('embedding')) return 'Embeddings';
+  return short;
+}
+
+function formatUsdAmount(value: number | null): string {
+  if (value === null) return 'unavailable';
+  const decimals = value > 0 && value < 0.01 ? 6 : 4;
+  return `$${value.toFixed(decimals)}`;
+}
+
+function formatInrAmount(value: number | null): string {
+  if (value === null) return 'unavailable';
+  const decimals = value > 0 && value < 0.01 ? 4 : 2;
+  return `₹${value.toFixed(decimals)}`;
+}
+
+/** Formats aggregated run cost telemetry for backend terminal logging without prompts or secrets. */
+export function formatCopilotRunCostLog(block: RunCostBlock): string {
+  const totalCalls = block.models.reduce((sum, entry) => sum + entry.calls, 0);
+  const modelSummary = block.models.length > 0 ? block.models.map((entry) => formatModelLabel(entry.model)).join(' + ') : 'none';
+  const lines = [
+    '[COPILOT_RUN_COST]',
+    `Run ID: ${block.runId}`,
+    `Model: ${modelSummary}`,
+    `AI calls: ${totalCalls}`,
+    `Input tokens: ${block.promptTokens}`,
+    `Output tokens: ${block.completionTokens}`,
+    `Total cost: ${formatUsdAmount(block.costUsd)}`,
+    `Total cost: ${formatInrAmount(block.costInr)}`,
+  ];
+  if (block.models.length > 0) {
+    lines.push('Models:');
+    for (const entry of block.models) {
+      lines.push(
+        `  - ${formatModelLabel(entry.model)} (${entry.model}): calls=${entry.calls} | input=${entry.promptTokens} | output=${entry.completionTokens} | cost=${formatUsdAmount(entry.costUsd)} | cost=${formatInrAmount(entry.costInr)}`,
+      );
+    }
+  }
+  return lines.join('\n');
 }
 
 // Runs one turn of the copilot graph and streams it to the owner. Afterwards (post_turn) it
@@ -81,6 +167,11 @@ export class RunDriver {
     let outcome: RunOutcome = 'completed';
     let failure: { code: string; message: string } | null = null;
     let pending: ApprovalInterrupt | null = null;
+    let stateValues: CopilotStateValue | null = null;
+    const embedUsage: ModelUsageEntry[] = [];
+    const stopListening = this.ai.onRunUsage?.(run.runId, (task, usage) => {
+      if (task === 'embed.text') embedUsage.push(toModelUsageEntry(usage));
+    });
     try {
       const graphInput =
         input.kind === 'resume'
@@ -90,6 +181,7 @@ export class RunDriver {
       for await (const event of stream) forward(event as CopilotEvent);
 
       const snapshot = await graph.getState(config);
+      stateValues = (snapshot.values as CopilotStateValue | undefined) ?? null;
       pending = (snapshot.tasks.flatMap((task) => task.interrupts)[0]?.value as ApprovalInterrupt | undefined) ?? null;
       if (pending) outcome = 'awaiting_approval';
     } catch (error) {
@@ -100,16 +192,34 @@ export class RunDriver {
         failure = signal.aborted ? failureMessage(new LlmError('timeout', 'wall clock')) : failureMessage(error);
         this.logger.error(`Copilot run ${run.runId} failed: ${error instanceof Error ? error.message : 'unknown'}`);
       }
+    } finally {
+      stopListening?.();
     }
 
-    const messageId = await this.saveReply(run, text, pending ? [...blocks, pending.block] : blocks, graph, config);
+    if (outcome === 'completed' && (text.trim().length > 0 || blocks.length > 0)) {
+      const merged = mergeModelUsage(stateValues?.modelUsage ?? [], embedUsage);
+      const rate = this.ai.usdToInrRate ?? DEFAULT_USD_TO_INR_RATE;
+      const runCostBlock = buildRunCostBlock(run.runId, merged, rate);
+      forward({ type: 'ui.block', block: runCostBlock });
+      this.logger.log(`\n${formatCopilotRunCostLog(runCostBlock)}`);
+    }
+    if (stateValues) this.logger.log(`\n${formatCopilotRouteLog(run.runId, stateValues)}`);
+
+    const messageId = await this.saveReply(
+      run,
+      text,
+      pending ? [...blocks, pending.block] : blocks,
+      graph,
+      config,
+      stateValues?.usage,
+    );
     await this.runs.setStatus(run.workspaceId, run.runId, outcome === 'awaiting_approval' ? 'awaiting_approval' : outcome, failure?.message);
 
     if (pending) sink({ type: 'approval.required', block: pending.block });
     if (failure) sink({ type: 'error', ...failure });
     sink({ type: 'done', outcome, messageId });
     await this.logReply(run, input.kind, outcome, Date.now() - started, firstTextMs);
-    if (outcome === 'completed') void this.summariser.refresh(run.workspaceId, run.conversationId);
+    if (outcome === 'completed') void this.summariser.refresh(run.workspaceId, run.conversationId, run.runId);
   }
 
   // One line per copilot reply. Totals cover every model call in the run so far (agent steps,
@@ -136,13 +246,16 @@ export class RunDriver {
     blocks: UiBlock[],
     graph: ReturnType<typeof buildCopilotGraph>,
     config: { configurable: { thread_id: string } },
+    cachedUsage?: { promptTokens: number; completionTokens: number },
   ): Promise<string | null> {
     const content = text.trim();
     if (!content && blocks.length === 0) return null;
-    const usage = await graph
-      .getState(config)
-      .then((s) => (s.values as CopilotStateValue).usage)
-      .catch(() => ({ promptTokens: 0, completionTokens: 0 }));
+    const usage =
+      cachedUsage ??
+      (await graph
+        .getState(config)
+        .then((s) => (s.values as CopilotStateValue).usage)
+        .catch(() => ({ promptTokens: 0, completionTokens: 0 })));
     const row = await this.conversations.appendAssistant(
       run.workspaceId,
       { id: run.runId, conversationId: run.conversationId },

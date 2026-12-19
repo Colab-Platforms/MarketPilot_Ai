@@ -25,6 +25,10 @@ model IdeaBatch {
   // The brand's local calendar day (IST for now), so "today" never shifts at UTC midnight.
   day              DateTime        @db.Date
   kind             IdeaKind
+  // 'all' for brand-wide ideas; otherwise a key for the chosen products (see idea-scope.ts).
+  scope            String          @default("all")
+  // The products this batch is about; empty means every product.
+  productIds       String[]        @default([]) @map("product_ids") @db.Uuid
   status           IdeaBatchStatus @default(queued)
   // Held while a server builds the batch; a lapsed lease means its holder died.
   leaseUntil       DateTime?       @map("lease_until")
@@ -46,7 +50,7 @@ model IdeaBatch {
   ideas DailyIdea[]
 
   @@unique([id, workspaceId])
-  @@unique([brandId, day, kind])
+  @@unique([brandId, day, kind, scope])
   @@index([status, leaseUntil])
   @@index([workspaceId])
   @@map("idea_batch")
@@ -73,6 +77,8 @@ model DailyIdea {
   // What the idea became, for learning which ideas owners act on.
   generationId  String?         @map("generation_id") @db.Uuid
   reelProjectId String?         @map("reel_project_id") @db.Uuid
+  // The plan that has reserved this idea while the plan is still open. Not a use: see usedAt and status.
+  claimedByPlanId String?       @map("claimed_by_plan_id") @db.Uuid
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
@@ -81,5 +87,6 @@ model DailyIdea {
   @@unique([batchId, position])
   @@index([workspaceId])
   @@index([productId])
+  @@index([claimedByPlanId])
   @@map("daily_idea")
 }

@@ -23,3 +23,9 @@ export function daysAgo(day: string, days: number): string {
   date.setUTCDate(date.getUTCDate() - days);
   return dateAsDay(date);
 }
+
+export function daysAhead(day: string, days: number): string {
+  const date = dayAsDate(day);
+  date.setUTCDate(date.getUTCDate() + days);
+  return dateAsDay(date);
+}

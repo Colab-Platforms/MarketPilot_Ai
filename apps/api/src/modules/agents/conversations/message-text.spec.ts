@@ -25,4 +25,24 @@ describe('toModelTexts', () => {
     ]);
     expect(text).toBe('(started creating 2 story images)');
   });
+
+  it('excludes run_cost blocks so billing telemetry is never fed back to the model', () => {
+    const [text] = toModelTexts([
+      {
+        content: 'Here is your answer.',
+        blocks: [
+          {
+            type: 'run_cost',
+            runId: 'r1',
+            promptTokens: 100,
+            completionTokens: 20,
+            costUsd: 0.001,
+            costInr: 0.100225,
+            models: [],
+          },
+        ],
+      },
+    ]);
+    expect(text).toBe('Here is your answer.');
+  });
 });

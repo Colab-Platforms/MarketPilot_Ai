@@ -41,6 +41,13 @@ const envSchema = z.object({
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
   // Where sales inquiries from the enterprise form are emailed.
   SALES_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
+  // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).
+  COPILOT_HYBRID_ROUTING: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // INR per USD for billing display (docs/PRICING_COSTS.md: ₹95/USD + 5.5% OpenRouter fee).
+  USD_TO_INR_RATE: z.coerce.number().positive().default(100.225),
   // Competitor discovery (ADR 0007): the model that reads each web search, and which search runs.
   OPENROUTER_MODEL_SEARCH: z.string().min(1).default('anthropic/claude-haiku-5.5'),
   OPENROUTER_SEARCH_ENGINE: z.enum(['exa', 'native']).default('exa'),
@@ -52,6 +59,8 @@ const envSchema = z.object({
     .pipe(z.array(z.string().min(1)).min(1)),
   // Images one workspace may generate in 24 hours. A spend guard until credits (M13) exist.
   STUDIO_DAILY_IMAGE_LIMIT: z.coerce.number().int().min(0).default(40),
+  // Times a day's ideas batch may be claimed before it stays failed (docs/DAILY_IDEAS.md).
+  IDEA_BATCH_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   // Reel portraits and keyframes one workspace may draw in 24 hours (docs/REEL_STUDIO.md).
   STUDIO_DAILY_REEL_IMAGE_LIMIT: z.coerce.number().int().min(0).default(60),
   // Seconds of reel video one workspace may render in 24 hours. A spend guard until credits exist.
@@ -95,9 +104,23 @@ const envSchema = z.object({
   HIGGSFIELD_KEY_ID: z.string().min(1).optional(),
   // strict = zero-data-retention providers only. Never relax this in production.
   OPENROUTER_PRIVACY: z.enum(['strict', 'standard']).default('strict'),
+  // Explicit prompt caching for Claude calls (5-minute TTL). Off until strict-ZDR caching is verified.
+  OPENROUTER_PROMPT_CACHE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Required whenever OPENROUTER_PROMPT_CACHE is on: cache-enabled calls are limited to the providers named
+  // in prompt-cache.ts, and caching refuses to start without this. Off until the account's ZDR settings are confirmed.
+  OPENROUTER_CACHE_PROVIDERS_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Google sign-in is off until both are set.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // Signs the short-lived OAuth flow cookie. Separate from JWT_ACCESS_SECRET; Google sign-in stays off unless
+  // this is set, at least 32 characters, and different from JWT_ACCESS_SECRET.
+  GOOGLE_OAUTH_FLOW_SECRET: z.string().min(1).optional(),
   // Must exactly match an "Authorized redirect URI" in Google Cloud.
   GOOGLE_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/auth/google/callback'),
   // Facebook and Instagram connection. Off until the app id, secret, login configuration and

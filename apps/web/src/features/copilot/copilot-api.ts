@@ -10,15 +10,17 @@ import {
   type CopilotEvent,
   type SendCopilotMessageInput,
 } from '@marketpilot/contracts';
-import { apiFetch, apiRequest } from '@/lib/api-client';
+import { ApiError, apiFetch, apiRequest } from '@/lib/api-client';
+import { useAuthStore } from '@/lib/auth-store';
 
 export const conversationsKey = ['copilot', 'conversations'] as const;
 export const messagesKey = (id: string) => ['copilot', 'messages', id] as const;
 
 export function useConversations(enabled: boolean) {
+  const ownerKey = useAuthStore((s) => (s.context ? `${s.context.user.id}:${s.context.workspace.id}` : null));
   return useQuery({
-    queryKey: conversationsKey,
-    enabled,
+    queryKey: [...conversationsKey, ownerKey ?? 'none'],
+    enabled: enabled && !!ownerKey,
     queryFn: async (): Promise<ConversationSummary[]> =>
       conversationListSchema.parse(await apiRequest('/copilot/conversations')).conversations,
   });
@@ -31,6 +33,7 @@ export function useConversationMessages(id: string | null) {
     enabled: !!id,
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: false,
+    retry: (failureCount, error) => !(error instanceof ApiError && error.status === 404) && failureCount < 1,
     queryFn: async (): Promise<ConversationMessages> =>
       conversationMessagesSchema.parse(await apiRequest(`/copilot/conversations/${id}/messages`)),
   });

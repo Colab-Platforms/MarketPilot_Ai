@@ -1,10 +1,14 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
-import type { IdeaBatch as BatchRow, IdeaKind } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import type { IdeaBatch as BatchRow, IdeaKind, Prisma } from '@prisma/client';
+import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
 import { EntitlementService } from '@/modules/billing';
-import { IdeaBatchRunner } from './idea-batch.runner';
-import { dayAsDate, localDay, localHour } from './idea-day';
+import { IdeaBatchRunner, type PlanSlot } from './idea-batch.runner';
+import { claimIdea, recoverStaleClaims, reusableCandidates } from './idea-claims';
+import { dayAsDate, daysAhead, localDay, localHour } from './idea-day';
+import { planScopeOf, scopeOf } from './idea-scope';
 
 const TICK_MS = 60_000;
 // Ideas are ready before owners open the app.
@@ -12,8 +16,9 @@ const NIGHTLY_FROM_HOUR = 5;
 const ACTIVE_WITHIN_MS = 7 * 24 * 60 * 60_000;
 // Longer than a batch takes (two model calls at most), so a held batch is only taken over when its holder died.
 const LEASE_MS = 5 * 60_000;
-const MAX_ATTEMPTS = 3;
 const KINDS: IdeaKind[] = ['post', 'reel'];
+// Monthly plans reach a month ahead, so batches for future days are built ahead of time too.
+const MAX_DAYS_AHEAD = 31;
 
 // Queues and builds daily idea batches (docs/DAILY_IDEAS.md), claimed with a lease from the
 // database like clips and renders, so several servers can run it safely.
@@ -22,6 +27,7 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(IdeaScanner.name);
   private timer: NodeJS.Timeout | null = null;
   private busy = false;
+  private readonly maxAttempts: number;
   // The day this server last queued the nightly batches. Creating them is idempotent anyway.
   private queuedDay: string | null = null;
 
@@ -30,7 +36,10 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly ai: AiService,
     private readonly runner: IdeaBatchRunner,
     private readonly entitlements: EntitlementService,
-  ) {}
+    config: ConfigService<Env, true>,
+  ) {
+    this.maxAttempts = config.get('IDEA_BATCH_MAX_ATTEMPTS', { infer: true });
+  }
 
   onApplicationBootstrap(): void {
     if (!this.ai.available) return;
@@ -93,12 +102,77 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
     if (brands.length > 0) this.logger.log(`Queued daily ideas for ${brands.length} brands`);
   }
 
+  // Queues a post batch for one day and product selection, for a plan being prepared.
+  // Safe to repeat: the batch is unique per brand, day, kind and scope.
+  async queuePostBatch(workspaceId: string, brandId: string, day: string, productIds: string[]): Promise<void> {
+    await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.ideaBatch.createMany({
+        data: [{ workspaceId, brandId, day: dayAsDate(day), kind: 'post', scope: scopeOf(productIds), productIds }],
+        skipDuplicates: true,
+      }),
+    );
+  }
+
+  // A plan's ideas for one day, one per post with its product. In AI mode some posts reuse unused ideas: they
+  // are claimed here, in the same transaction that creates the batch, and the batch records which. If the batch
+  // already exists (a concurrent request), the transaction fails and every claim it made is rolled back.
+  async queuePlanBatch(workspaceId: string, brandId: string, planId: string, day: string, slots: PlanSlot[]): Promise<void> {
+    const scope = planScopeOf(planId);
+    await this.prisma.withTenant(workspaceId, async (tx) => {
+      const chosen = slots.filter((slot) => slot.choose);
+      const reused = new Map<number, string>();
+      if (chosen.length > 0) {
+        await recoverStaleClaims(tx);
+        const candidates = await reusableCandidates(tx, brandId, new Date());
+        for (const slot of chosen) {
+          // A candidate another plan has just taken is passed over; the post is made new if none is left.
+          let claimed: string | null = null;
+          while (claimed === null && candidates.length > 0) {
+            const candidate = candidates.shift()!;
+            if (await claimIdea(tx, planId, candidate.id)) claimed = candidate.id;
+          }
+          if (claimed === null) break;
+          reused.set(slot.position, claimed);
+        }
+      }
+      const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
+      const inputs = {
+        slots: slots.map((slot) => ({
+          position: slot.position,
+          productId: slot.productId,
+          choose: slot.choose === true,
+          reusedIdeaId: reused.get(slot.position) ?? null,
+        })),
+      };
+      const allReused = slots.every((slot) => reused.has(slot.position));
+      await tx.ideaBatch.create({
+        data: {
+          workspaceId,
+          brandId,
+          day: dayAsDate(day),
+          kind: 'post',
+          scope,
+          productIds,
+          inputs,
+          status: allReused ? 'ready' : 'queued',
+          ...(allReused ? { finishedAt: new Date() } : {}),
+        },
+      });
+    });
+  }
+
+  // One post's new idea, for the product it has now (see IdeaBatchRunner.draftPostIdea).
+  draftPostIdea(batch: BatchRow, slot: PlanSlot, position: number): Promise<Prisma.DailyIdeaUncheckedCreateInput> {
+    return this.runner.draftPostIdea(batch, slot, position);
+  }
+
   private async claim(): Promise<BatchRow | null> {
     const now = new Date();
+    const today = localDay();
     const due = await this.prisma.ideaBatch.findFirst({
       where: {
-        day: dayAsDate(localDay()),
-        attempts: { lt: MAX_ATTEMPTS },
+        day: { gte: dayAsDate(today), lte: dayAsDate(daysAhead(today, MAX_DAYS_AHEAD)) },
+        attempts: { lt: this.maxAttempts },
         OR: [{ status: 'queued' }, { status: 'running', leaseUntil: { lt: now } }],
       },
       orderBy: { createdAt: 'asc' },

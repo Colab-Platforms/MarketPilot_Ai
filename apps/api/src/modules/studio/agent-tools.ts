@@ -44,8 +44,8 @@ const generateArgs = z
       .min(BRIEF_MIN_CHARS)
       .max(BRIEF_MAX_CHARS)
       .describe(
-        'What the image should show, in detail: subject, setting, mood, and the post idea it is for. ' +
-          'Write it in English even if the owner writes in Hindi.',
+        'What to show: subject, setting, mood and the post idea. ' +
+          'Write in English even if the owner writes in Hindi.',
       ),
     format: imageFormatSchema
       .default('square')
@@ -57,28 +57,28 @@ const generateArgs = z
       .max(200)
       .nullable()
       .default(null)
-      .describe('Name of one of the owner\'s products or services to show, exactly as in their catalogue. A product\'s real photos are used.'),
+      .describe('Owner\'s product or service name, exactly as in their catalogue. Its real photos are used.'),
     headline: z
       .string()
       .trim()
       .max(HEADLINE_MAX_CHARS)
       .nullable()
       .default(null)
-      .describe('The main line of text to print on the image, exactly as it should appear, in any script.'),
+      .describe('Main text to print on the image, exactly as it should appear, in any script.'),
     subheading: z
       .string()
       .trim()
       .max(SUBHEADING_MAX_CHARS)
       .nullable()
       .default(null)
-      .describe('A shorter supporting line under the headline. Not used for photo-first images.'),
+      .describe('Supporting line under the headline. Not for photo-first images.'),
     buttonText: z
       .string()
       .trim()
       .max(BUTTON_TEXT_MAX_CHARS)
       .nullable()
       .default(null)
-      .describe('Call to action shown as a button, such as "Shop now". Leave null unless the owner asks for a button or an ad: real posts rarely have one, and the call to action belongs in the caption.'),
+      .describe('Button text, such as "Shop now". Leave null unless the owner asks for a button or an ad; the call to action belongs in the caption.'),
     design: imageDesignSchema
       .nullable()
       .default(null)
@@ -100,7 +100,7 @@ const generateArgs = z
       .min(1)
       .max(MAX_IMAGE_VARIANTS)
       .default(1)
-      .describe('How many different options to make. Leave at 1 unless the owner asks for options or choices.'),
+      .describe('Number of different options. Leave at 1 unless the owner asks for options or choices.'),
   })
   .strict();
 
@@ -110,7 +110,7 @@ export const SELECTED_IMAGE_KIND = 'generated_image';
 
 const editArgs = z
   .object({
-    imageId: z.string().uuid().describe('The id from the selected_image block. Never guess it.'),
+    imageId: z.string().uuid().describe('Id from the selected_image block. Never guess it.'),
     change: z
       .string()
       .trim()
@@ -178,10 +178,10 @@ export class StudioAgentTools implements AgentToolSource {
       kind: 'generate',
       label: 'Starting your images',
       description:
-        'Create post images in the brand\'s style, as drafts the owner reviews. Use only when the owner asks ' +
-        'for an image, picture, photo, creative or visual. It starts a job that finishes in about a minute; ' +
-        'the images appear in the chat and on the Create page by themselves. Not for captions or text-only ideas. ' +
-        'For a designed ad, give a headline, a subheading and button text that fit the idea.',
+        'Create post images in the brand\'s style as drafts. Use only when the owner asks ' +
+        'for an image, picture, photo, creative or visual. Takes about a minute; images then appear in this chat ' +
+        'and on the Create page. Not for captions or text-only ideas. ' +
+        'For a designed ad, also give a headline, a subheading and button text that fit the idea.',
       args: generateArgs,
       roles: GENERATE_ROLES,
       pages: ['/create'],

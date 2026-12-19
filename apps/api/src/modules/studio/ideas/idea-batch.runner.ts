@@ -7,6 +7,7 @@ import { MemoryService, type IdeaContext, type IdeaOffering } from '@/modules/me
 import { ReelTrendService } from '../reels/reel-trend.service';
 import { dateAsDay, dayAsDate, daysAgo } from './idea-day';
 import { buildSignals } from './idea-signals';
+import { isPlanScope } from './idea-scope';
 import { pickOfferings, type OfferingHistory } from './slot-picker';
 
 const HISTORY_DAYS = 14;
@@ -31,12 +32,17 @@ export class IdeaBatchRunner {
   ) {}
 
   async build(batch: BatchRow): Promise<void> {
+    if (isPlanScope(batch.scope)) return this.buildPlanBatch(batch);
     const today = dateAsDay(batch.day);
     try {
-      const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId);
+      const scoped = batch.productIds.length > 0;
+      const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, { productIds: batch.productIds });
       const history = await this.history(batch, today);
       const offerings = pickOfferings(context.offerings, history, today, DAILY_IDEAS_PER_KIND);
-      const slots: IdeaSlot[] = Array.from({ length: DAILY_IDEAS_PER_KIND }, (_, i) => ({
+      // A selection of products gets ideas only for those products, never brand-wide ones to fill the gap.
+      if (scoped && offerings.length === 0) throw new Error('None of the selected products is in stock');
+      const slotCount = scoped ? offerings.length : DAILY_IDEAS_PER_KIND;
+      const slots: IdeaSlot[] = Array.from({ length: slotCount }, (_, i) => ({
         position: i + 1,
         offering: offerings[i] ? offeringFacts(offerings[i]) : null,
       }));
@@ -65,7 +71,7 @@ export class IdeaBatchRunner {
       }
       if (result.ideas.length === 0) throw new Error('No usable ideas');
 
-      await this.save(batch, context, offerings, result.ideas, {
+      await this.save(batch, context, (idea) => offerings[idea.position - 1] ?? null, result.ideas, {
         inputs: {
           offerings: offerings.map((o) => o.id),
           signals: signals.map((s) => s.id),
@@ -86,6 +92,148 @@ export class IdeaBatchRunner {
         }),
       );
     }
+  }
+
+  // One plan's ideas for one day: each post has its own product, and every idea must differ from the others
+  // in the plan. The product is decided before the model is asked, never assigned afterwards.
+  private async buildPlanBatch(batch: BatchRow): Promise<void> {
+    const today = dateAsDay(batch.day);
+    try {
+      // Posts that reused an idea already have one; only the others are written now.
+      const allSlots = planSlotsOf(batch.inputs);
+      const slots = allSlots.filter((slot) => !slot.reusedIdeaId);
+      if (slots.length === 0) return this.markReady(batch);
+      const chooses = slots.some((slot) => slot.choose);
+      const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
+      const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, { productIds: chooses ? [] : productIds });
+      const offerings = new Map(context.offerings.map((offering) => [offering.id, offering]));
+      // With no product to choose from, a post the model should have chosen for becomes a brand post.
+      const choices = chooses ? context.offerings : [];
+      const aiSlots: IdeaSlot[] = slots.map((slot) => {
+        if (slot.choose) return { position: slot.position, offering: null, choose: choices.length > 0 };
+        if (!slot.productId) return { position: slot.position, offering: null };
+        const offering = offerings.get(slot.productId);
+        if (!offering) throw new Error('A selected product is not in the catalogue');
+        return { position: slot.position, offering: offeringFacts(offering) };
+      });
+      const history = await this.planHistory(batch);
+      // The reused ideas are written already, so the new ones must not repeat them either.
+      const exclusions = [...history.texts, ...(await this.textsOf(batch.workspaceId, allSlots.flatMap((slot) => (slot.reusedIdeaId ? [slot.reusedIdeaId] : []))))];
+      const trends = await this.trends.trendsFor(context);
+      const signals = buildSignals({ today, trends, competitors: context.competitors });
+      const input = {
+        kind: batch.kind,
+        brandName: context.brandName,
+        contextText: context.contextText,
+        today,
+        language: context.defaultLanguage,
+        displayLanguage: await this.ownerLocale(batch.workspaceId),
+        slots: aiSlots,
+        signals,
+        recentTitles: exclusions,
+        usedTitles: [],
+        choices: choices.map(offeringChoice),
+        avoidOfferingIds: chooses ? history.productIds : undefined,
+      };
+
+      const choiceIds = new Set(choices.map((choice) => choice.id));
+      const acceptable = (ideas: DailyIdeaDraft[]) =>
+        distinctAndComplete(ideas, aiSlots, exclusions) &&
+        ideas.every((idea) => !slots.find((slot) => slot.position === idea.position)?.choose || choiceIds.has(idea.offeringId ?? ''));
+      let result = await this.ai.writeDailyIdeas(input);
+      let usage = [result.usage];
+      if (!acceptable(result.ideas)) {
+        const retry = await this.ai.writeDailyIdeas(input);
+        usage = [...usage, retry.usage];
+        if (acceptable(retry.ideas)) result = retry;
+      }
+      if (!acceptable(result.ideas)) throw new Error('Ideas repeated, missing or for an unknown product');
+
+      // A post that was given a product keeps it; a post the model chose for gets the product it named.
+      await this.save(batch, context, (idea) => {
+        const slot = slots.find((candidate) => candidate.position === idea.position);
+        if (slot?.choose) return idea.offeringId ? (offerings.get(idea.offeringId) ?? null) : null;
+        const productId = slot?.productId ?? null;
+        return productId ? (offerings.get(productId) ?? null) : null;
+      }, result.ideas, {
+        inputs: batch.inputs as Prisma.InputJsonValue,
+        model: usage[0]!.model,
+        promptVersion: result.promptVersion,
+        promptTokens: usage.reduce((sum, u) => sum + u.promptTokens, 0),
+        completionTokens: usage.reduce((sum, u) => sum + u.completionTokens, 0),
+        costUsd: usage.every((u) => u.costUsd === null) ? null : usage.reduce((sum, u) => sum + (u.costUsd ?? 0), 0),
+      });
+    } catch (error) {
+      this.logger.warn(`Plan ideas batch ${batch.id} failed (${error instanceof Error ? error.message : 'unknown'})`);
+      await this.prisma.withTenant(batch.workspaceId, (tx) =>
+        tx.ideaBatch.update({
+          where: { id: batch.id },
+          data: { status: 'failed', message: FAILED, leaseUntil: null, finishedAt: new Date() },
+        }),
+      );
+    }
+  }
+
+  // A new idea for one post of a plan, for the product it now has. It is returned, not stored: the caller
+  // stores it only if the plan is still as it was, so a failed or stale attempt leaves the old idea in place.
+  async draftPostIdea(batch: BatchRow, slot: PlanSlot, position: number): Promise<Prisma.DailyIdeaUncheckedCreateInput> {
+    const today = dateAsDay(batch.day);
+    const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, {
+      productIds: slot.productId ? [slot.productId] : [],
+    });
+    const offering = slot.productId ? (context.offerings.find((o) => o.id === slot.productId) ?? null) : null;
+    if (slot.productId && !offering) throw new Error('The product is not in the catalogue');
+    const aiSlots: IdeaSlot[] = [{ position: 1, offering: offering ? offeringFacts(offering) : null }];
+    const exclusions = (await this.planHistory(batch)).texts;
+    const trends = await this.trends.trendsFor(context);
+    const input = {
+      kind: batch.kind,
+      brandName: context.brandName,
+      contextText: context.contextText,
+      today,
+      language: context.defaultLanguage,
+      displayLanguage: await this.ownerLocale(batch.workspaceId),
+      slots: aiSlots,
+      signals: buildSignals({ today, trends, competitors: context.competitors }),
+      recentTitles: exclusions,
+      usedTitles: [],
+    };
+    let result = await this.ai.writeDailyIdeas(input);
+    if (!distinctAndComplete(result.ideas, aiSlots, exclusions)) {
+      const retry = await this.ai.writeDailyIdeas(input);
+      if (distinctAndComplete(retry.ideas, aiSlots, exclusions)) result = retry;
+    }
+    if (!distinctAndComplete(result.ideas, aiSlots, exclusions)) throw new Error('The new idea repeated an existing one');
+    return { ...rowOf(batch, context, result.ideas[0]!, position, offering), batchId: batch.id };
+  }
+
+  private async textsOf(workspaceId: string, ideaIds: string[]): Promise<string[]> {
+    if (ideaIds.length === 0) return [];
+    const rows = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.dailyIdea.findMany({ where: { id: { in: ideaIds } }, select: { title: true, hook: true } }),
+    );
+    return rows.flatMap((row) => [row.title, row.hook]);
+  }
+
+  private async markReady(batch: BatchRow): Promise<void> {
+    await this.prisma.withTenant(batch.workspaceId, (tx) =>
+      tx.ideaBatch.update({ where: { id: batch.id }, data: { status: 'ready', message: null, leaseUntil: null, finishedAt: new Date() } }),
+    );
+  }
+
+  // Titles and hooks already written for this plan, on any day, so no post repeats them; and the products
+  // those posts are about, so the model prefers others where it can.
+  private async planHistory(batch: BatchRow): Promise<{ texts: string[]; productIds: string[] }> {
+    const rows = await this.prisma.withTenant(batch.workspaceId, (tx) =>
+      tx.dailyIdea.findMany({
+        where: { batch: { brandId: batch.brandId, scope: batch.scope, id: { not: batch.id } } },
+        select: { title: true, hook: true, productId: true },
+      }),
+    );
+    return {
+      texts: rows.flatMap((row) => [row.title, row.hook]),
+      productIds: [...new Set(rows.flatMap((row) => (row.productId ? [row.productId] : [])))],
+    };
   }
 
   // Ideas are shared by everyone in the workspace, so the cards follow the owner's app language.
@@ -128,29 +276,14 @@ export class IdeaBatchRunner {
   private async save(
     batch: BatchRow,
     context: IdeaContext,
-    offerings: IdeaOffering[],
+    offeringOf: (idea: DailyIdeaDraft) => IdeaOffering | null,
     ideas: DailyIdeaDraft[],
     record: Omit<Prisma.IdeaBatchUpdateInput, 'status'>,
   ): Promise<void> {
     await this.prisma.withTenant(batch.workspaceId, async (tx) => {
       await tx.dailyIdea.deleteMany({ where: { batchId: batch.id } });
       await tx.dailyIdea.createMany({
-        data: ideas.map((idea) => {
-          const offering = offerings[idea.position - 1] ?? null;
-          return {
-            workspaceId: batch.workspaceId,
-            batchId: batch.id,
-            position: idea.position,
-            // The columns keep their names; they hold a service as well (see contracts/offering).
-            productId: offering?.id ?? null,
-            productName: offering?.name ?? null,
-            title: idea.title,
-            hook: idea.hook,
-            whyNow: { type: idea.reason.type, label: idea.reason.label, signalId: idea.reason.signalId },
-            format: idea.format,
-            prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context) as Prisma.InputJsonValue,
-          };
-        }),
+        data: ideas.map((idea) => rowOf(batch, context, idea, idea.position, offeringOf(idea))),
       });
       await tx.ideaBatch.update({
         where: { id: batch.id },
@@ -158,6 +291,70 @@ export class IdeaBatchRunner {
       });
     });
   }
+}
+
+export interface PlanSlot {
+  position: number;
+  productId: string | null;
+  // The model picks this post's product, from the brand's products.
+  choose?: boolean;
+  // The unused idea this post reuses, decided once when the day's batch was made.
+  reusedIdeaId?: string | null;
+}
+
+function offeringChoice(offering: IdeaOffering) {
+  return {
+    id: offering.id,
+    kind: offering.kind,
+    name: offering.name,
+    category: offering.category,
+    description: offering.description,
+    price: offering.price,
+  };
+}
+
+// The slots a plan batch was queued with: one per post, in post order.
+function planSlotsOf(inputs: BatchRow['inputs']): PlanSlot[] {
+  const slots = (inputs as { slots?: PlanSlot[] } | null)?.slots ?? [];
+  return slots.map((slot) => ({
+    position: slot.position,
+    productId: slot.productId ?? null,
+    choose: slot.choose === true,
+    reusedIdeaId: slot.reusedIdeaId ?? null,
+  }));
+}
+
+const normalized = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
+// One idea for every post, and no title or hook repeated within the plan or against what is already written.
+function distinctAndComplete(ideas: DailyIdeaDraft[], slots: IdeaSlot[], exclusions: string[]): boolean {
+  if (ideas.length !== slots.length) return false;
+  const positions = new Set(slots.map((slot) => slot.position));
+  if (!ideas.every((idea) => positions.has(idea.position))) return false;
+  const seen = new Set(exclusions.map(normalized));
+  for (const idea of ideas) {
+    for (const text of [idea.title, idea.hook]) {
+      if (seen.has(normalized(text))) return false;
+      seen.add(normalized(text));
+    }
+  }
+  return true;
+}
+
+// One stored idea. The product is the one the post was given; the idea's own prefill uses it too.
+function rowOf(batch: BatchRow, context: IdeaContext, idea: DailyIdeaDraft, position: number, offering: IdeaOffering | null) {
+  return {
+    workspaceId: batch.workspaceId,
+    batchId: batch.id,
+    position,
+    productId: offering?.id ?? null,
+    productName: offering?.name ?? null,
+    title: idea.title,
+    hook: idea.hook,
+    whyNow: { type: idea.reason.type, label: idea.reason.label, signalId: idea.reason.signalId },
+    format: idea.format,
+    prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context) as Prisma.InputJsonValue,
+  };
 }
 
 function offeringFacts({ kind, name, category, description, price }: IdeaOffering): IdeaSlot['offering'] {

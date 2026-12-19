@@ -1,6 +1,14 @@
-import { buildUserTurn } from './prompts';
+import { buildSystemPrompt, buildUserTurn } from './prompts';
 
 const now = new Date('2026-12-07T10:00:00Z');
+
+describe('buildSystemPrompt', () => {
+  it('instructs keeping Roman Hinglish in Roman script and preserving policy terms', () => {
+    const prompt = buildSystemPrompt({ brandName: 'Aayush', business: '', summary: null });
+    expect(prompt).toContain('never switch Roman Hinglish to Devanagari');
+    expect(prompt).toContain('preserve exact covered item types, exceptions, and thresholds');
+  });
+});
 
 describe('buildUserTurn', () => {
   it('tells the model which language the app is in', () => {
