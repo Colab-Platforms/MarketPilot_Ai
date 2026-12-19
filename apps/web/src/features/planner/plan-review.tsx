@@ -2,9 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 import type { PlanItem, PlanReview as Review, UpdatePlanItem } from '@marketpilot/contracts';
-import { Alert, Button, Field, Input, cn } from '@marketpilot/ui';
+import { Alert, Button, Field, Input, Select, cn } from '@marketpilot/ui';
 import { dayLabel } from './plan-format';
+import { usePlanOptions } from './plan-settings-form';
 import { usePlanCommand } from './planner-api';
+
+// The value of the product menu for a post with no product.
+const NO_PRODUCT = '__none__';
 
 // Posts grouped by day, each day in time order. The order of the list is the order of the calendar.
 function byDay(items: PlanItem[]): [string, PlanItem[]][] {
@@ -29,6 +33,8 @@ export function PlanReview({ review }: { review: Review }) {
   const days = byDay(review.items);
   const busy = command.isPending;
   const hasClash = clashing(review.items);
+  const { catalogue } = usePlanOptions();
+  const staleIdeas = review.items.some((item) => item.status !== 'removed' && item.needsRegenerate);
 
   const change = (item: PlanItem, next: Omit<UpdatePlanItem, 'version'>) =>
     command.mutate({ type: 'item', planId: review.id, itemId: item.id, version: review.version, change: next });
@@ -59,9 +65,8 @@ export function PlanReview({ review }: { review: Review }) {
                     <div className="flex min-w-0 flex-col gap-1">
                       <p className={cn('text-body font-semibold', removed && 'line-through')}>{item.title || item.hook}</p>
                       {item.title && item.hook ? <p className="line-clamp-2 text-caption text-ink-secondary">{item.hook}</p> : null}
-                      <p className="text-caption text-ink-tertiary">
-                        {[item.productName, ...item.platforms.map(platformLabel)].filter(Boolean).join(' · ')}
-                      </p>
+                      <p className="text-caption text-ink-tertiary">{item.platforms.map(platformLabel).join(' · ')}</p>
+                      {item.needsRegenerate && !removed ? <p className="text-caption text-danger">{t('needsRegenerate')}</p> : null}
                     </div>
                     <div className="flex flex-wrap items-end gap-3">
                       <Field label={t('day')}>
@@ -77,6 +82,25 @@ export function PlanReview({ review }: { review: Review }) {
                       <Field label={t('time')}>
                         <Input type="time" value={item.time} disabled={busy || removed} onChange={(event) => event.target.value && change(item, { time: event.target.value })} />
                       </Field>
+                      <Field label={t('product')}>
+                        <Select
+                          value={item.productId ?? NO_PRODUCT}
+                          disabled={busy || removed}
+                          onChange={(event) => change(item, { productId: event.target.value === NO_PRODUCT ? null : event.target.value })}
+                        >
+                          <option value={NO_PRODUCT}>{t('noProduct')}</option>
+                          {catalogue.map((product) => (
+                            <option key={product.id} value={product.id}>
+                              {product.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      {!removed ? (
+                        <Button variant="secondary" disabled={busy} onClick={() => change(item, { regenerate: true })}>
+                          {t('makeIdeaAgain')}
+                        </Button>
+                      ) : null}
                       {removed ? (
                         <Button variant="ghost" disabled={busy} onClick={() => change(item, { removed: false })}>
                           {t('restore')}
@@ -99,7 +123,7 @@ export function PlanReview({ review }: { review: Review }) {
         <Button variant="ghost" disabled={busy} onClick={() => command.mutate({ type: 'cancel', planId: review.id, version: review.version })}>
           {t('cancelPlan')}
         </Button>
-        <Button loading={busy} disabled={active.length === 0 || hasClash} onClick={() => command.mutate({ type: 'confirm', planId: review.id, version: review.version })}>
+        <Button loading={busy} disabled={active.length === 0 || hasClash || staleIdeas} onClick={() => command.mutate({ type: 'confirm', planId: review.id, version: review.version })}>
           {t('confirmPlan')}
         </Button>
       </div>

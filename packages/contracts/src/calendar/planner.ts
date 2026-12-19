@@ -47,6 +47,8 @@ export const planItemSchema = z.object({
   platforms: z.array(postPlatformSchema),
   status: planItemStatusSchema,
   message: z.string().nullable(),
+  // The idea was made for a different product than the post now has; it must be made again before confirmation.
+  needsRegenerate: z.boolean().default(false),
 });
 export type PlanItem = z.infer<typeof planItemSchema>;
 
@@ -100,6 +102,10 @@ export const updatePlanItemSchema = z
     day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     removed: z.boolean().optional(),
+    // The product this post is about; null makes it a brand post.
+    productId: z.string().uuid().nullable().optional(),
+    // Make this post's idea again, for its current product. Nothing else about the post changes.
+    regenerate: z.literal(true).optional(),
   })
   .strict();
 export type UpdatePlanItem = z.infer<typeof updatePlanItemSchema>;

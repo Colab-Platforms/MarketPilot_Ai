@@ -53,6 +53,9 @@ const postingDatesSchema = z.array(isoDay).min(1).max(7);
 // Saved plans from before posting dates were chosen stored weekdays instead: Monday is 0, Sunday is 6.
 const postingDaysSchema = z.array(z.number().int().min(0).max(6)).min(1).max(7);
 
+// The product for one post: the post's day and time, and the product it is about (null: the brand itself).
+const slotAssignmentSchema = z.object({ day: isoDay, time: clock, productId: z.string().uuid().nullable() }).strict();
+
 // Each list may hold an item once. Applied to both the stored snapshot and the request.
 function distinctLists(value: Partial<Record<'postingDays' | 'postingDates' | 'productIds' | 'platforms', unknown[]>>, ctx: z.RefinementCtx) {
   for (const key of ['postingDays', 'postingDates', 'productIds', 'platforms'] as const) {
@@ -92,13 +95,50 @@ function withTimes(value: unknown): unknown {
 
 // The settings the owner chose in the popup. The plan stores this as a snapshot, so later account
 // changes do not alter a plan already in review.
+// One product per post. Each post appears once; plans saved before this had none.
+function checkAssignments(value: { assignments?: { day: string; time: string }[] }, ctx: z.RefinementCtx) {
+  const posts = (value.assignments ?? []).map((assignment) => `${assignment.day} ${assignment.time}`);
+  if (new Set(posts).size !== posts.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['assignments'], message: 'Each post can have one product' });
+  }
+}
+
+// Who picks the product of each post: AI, or the owner for every post.
+export const planProductModeSchema = z.enum(['ai', 'manual']);
+export type PlanProductMode = z.infer<typeof planProductModeSchema>;
+
+// Manual mode needs a product, or none, for every post; AI mode takes no assignments.
+function checkProductMode(value: { productMode?: PlanProductMode; assignments?: unknown[] }, ctx: z.RefinementCtx) {
+  if (value.productMode === 'manual' && value.assignments === undefined) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['assignments'], message: 'Choose a product, or none, for each post' });
+  }
+  if (value.productMode === 'ai' && value.assignments !== undefined) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['assignments'], message: 'AI chooses the products, so no product is set per post' });
+  }
+}
+
+// The mode a plan was made in. Plans saved before modes have none: they are manual when they have per-post
+// products, and otherwise the earlier shared plan.
+export function postProductModeOf(settings: { productMode?: PlanProductMode; assignments?: unknown[] }): PlanProductMode | 'legacy' {
+  if (settings.productMode) return settings.productMode;
+  return settings.assignments !== undefined ? 'manual' : 'legacy';
+}
+
 export const planSettingsSchema = z.preprocess(
   withTimes,
   z
-    .object({ ...baseShape, postingDays: postingDaysSchema.optional(), postingDates: postingDatesSchema.optional() })
+    .object({
+      ...baseShape,
+      postingDays: postingDaysSchema.optional(),
+      postingDates: postingDatesSchema.optional(),
+      assignments: z.array(slotAssignmentSchema).max(PLAN_MAX_POSTS_PER_DAY * 7).optional(),
+      productMode: planProductModeSchema.optional(),
+    })
     .strict()
     .superRefine(distinctLists)
     .superRefine(checkTimes)
+    .superRefine(checkAssignments)
+    .superRefine(checkProductMode)
     .superRefine((value, ctx) => {
       if (!value.postingDays && !value.postingDates) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['postingDates'], message: 'Pick at least one day' });
@@ -110,10 +150,18 @@ export type PlanSettings = z.infer<typeof planSettingsSchema>;
 // The request: the settings plus the first day to plan, in the brand's time zone. Null means
 // tomorrow, which the server works out from the brand's time zone.
 export const createPlanSchema = z
-  .object({ ...baseShape, postingDates: postingDatesSchema, startDay: isoDay.nullable().default(null) })
+  .object({
+    ...baseShape,
+    postingDates: postingDatesSchema,
+    assignments: z.array(slotAssignmentSchema).max(PLAN_MAX_POSTS_PER_DAY * 7).optional(),
+    productMode: planProductModeSchema,
+    startDay: isoDay.nullable().default(null),
+  })
   .strict()
   .superRefine(distinctLists)
-  .superRefine(checkTimes);
+  .superRefine(checkTimes)
+  .superRefine(checkAssignments)
+  .superRefine(checkProductMode);
 export type CreatePlanInput = z.input<typeof createPlanSchema>;
 export type CreatePlan = z.output<typeof createPlanSchema>;
 

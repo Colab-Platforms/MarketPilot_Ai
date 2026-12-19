@@ -26,3 +26,16 @@ export function shortWeekdayLabel(day: string): string {
 export function dayOfMonthLabel(day: string): string {
   return String(Number(day.slice(8, 10)));
 }
+
+// "9:00 AM" for a posting time in 24-hour form.
+export function clockLabel(time: string): string {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2027, 0, 1, hours, minutes)),
+  );
+}
+
+// "Monday": the weekday name of a plan day.
+export function weekdayLongLabel(day: string): string {
+  return new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+}

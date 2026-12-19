@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { DailyIdea as IdeaRow, IdeaBatch as BatchRow } from '@prisma/client';
+import type { DailyIdea as IdeaRow, IdeaBatch as BatchRow, Prisma } from '@prisma/client';
 import {
   ErrorCode,
   ideaPrefillSchema,
@@ -20,7 +20,8 @@ import type { AuthPrincipal } from '@/modules/identity';
 import { GENERATE_ROLES } from '../images/image-generation.service';
 import { dateAsDay, dayAsDate, localDay } from './idea-day';
 import { IdeaScanner } from './idea.scanner';
-import { ALL_PRODUCTS_SCOPE, scopeOf } from './idea-scope';
+import { ALL_PRODUCTS_SCOPE, PLAN_SCOPE_PREFIX, planScopeOf, scopeOf } from './idea-scope';
+import type { PlanSlot } from './idea-batch.runner';
 
 const CAN_USE = new Set<string>(GENERATE_ROLES);
 const REBUILD_ROLES = new Set(['owner', 'admin']);
@@ -106,19 +107,45 @@ export class IdeasService {
       this.scanner.wake();
       return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
     }
-    if (this.retryDue(found.batch, new Date())) {
-      const retried = await this.retryFailed(workspaceId, found.batch.id, found.batch.attempts);
+    return this.answerFor(workspaceId, day, scope, found.batch);
+  }
+
+  // A plan's ideas for one day: one idea per post, each for the product that post was given.
+  async planPostBatch(workspaceId: string, planId: string, day: string, slots: PlanSlot[]): Promise<PlanBatchState> {
+    const scope = planScopeOf(planId);
+    const found = await this.readBatch(workspaceId, day, scope);
+    if (!found.batch) {
+      await this.scanner.queuePlanBatch(workspaceId, found.brandId, day, scope, slots);
+      this.scanner.wake();
+      return { status: 'queued', ideas: [], message: null, touchedAt: null, live: false };
+    }
+    return this.answerFor(workspaceId, day, scope, found.batch);
+  }
+
+  // One post's idea made again for the product it has now. Nothing is stored here: the caller stores the
+  // result only if the plan is still as it was, so the previous idea stays until the new one is ready.
+  async regeneratePostIdea(workspaceId: string, planId: string, day: string, slot: PlanSlot): Promise<Prisma.DailyIdeaUncheckedCreateInput> {
+    const found = await this.readBatch(workspaceId, day, planScopeOf(planId));
+    if (!found.batch || found.batch.status !== 'ready') {
+      throw new DomainError(ErrorCode.Conflict, 'The ideas for this day are not ready yet', 409);
+    }
+    const position = Math.max(0, ...found.batch.ideas.map((idea) => idea.position)) + 1;
+    return this.scanner.draftPostIdea(found.batch, slot, position);
+  }
+
+  private async answerFor(workspaceId: string, day: string, scope: string, batch: BatchWithIdeas): Promise<PlanBatchState> {
+    if (this.retryDue(batch, new Date())) {
+      const retried = await this.retryFailed(workspaceId, batch.id, batch.attempts);
       if (retried) return retried;
       // Another request moved the batch first; answer with its state now.
       return this.stateOf((await this.readBatch(workspaceId, day, scope)).batch, day, new Date());
     }
-    return this.stateOf(found.batch, day, new Date());
+    return this.stateOf(batch, day, new Date());
   }
 
-  // Which of these days already have their ideas, for the same products, so a plan can show its progress.
-  async readyDays(workspaceId: string, days: readonly string[], productIds: string[]): Promise<Set<string>> {
+  // Which of these days already have their ideas in this scope, so a plan can show its progress.
+  async readyDays(workspaceId: string, days: readonly string[], scope: string): Promise<Set<string>> {
     if (days.length === 0) return new Set();
-    const scope = scopeOf(productIds);
     const batches = await this.prisma.withTenant(workspaceId, async (tx) => {
       const brandId = await this.profiles.brandIdOf(tx, workspaceId);
       return tx.ideaBatch.findMany({
@@ -190,7 +217,7 @@ export class IdeasService {
     const rows = await this.prisma.withTenant(workspaceId, async (tx) => {
       const brandId = await this.profiles.brandIdOf(tx, workspaceId);
       return tx.dailyIdea.findMany({
-        where: { status: 'new', batch: { brandId, day: dayAsDate(day), kind: 'post' } },
+        where: { status: 'new', batch: { brandId, day: dayAsDate(day), kind: 'post', NOT: { scope: { startsWith: PLAN_SCOPE_PREFIX } } } },
         orderBy: { position: 'asc' },
       });
     });

@@ -9,7 +9,7 @@ import { PlanScanner } from './plan.scanner';
 // database would apply it: a conditional update only changes rows whose current values match.
 
 type Where = { id?: string; status?: string | { in: string[] }; leaseUntil?: Date | null };
-type StoredItem = { id: string; planId: string; position: number; day: string; time: string; ideaId: string; format: string; platforms: string[]; status: string; message: string | null };
+type StoredItem = { id: string; planId: string; position: number; day: string; time: string; ideaId: string; format: string; platforms: string[]; status: string; message: string | null; productId?: string | null };
 type StoredPlan = {
   id: string;
   workspaceId: string;
@@ -119,7 +119,18 @@ function batchReady() {
 
 function setup(options: { plans: StoredPlan[]; planBatch?: (day: string) => Promise<unknown>; handler?: Partial<PlanFormatHandler> }) {
   const store = createStore(options.plans);
-  const ideas = { planBatch: jest.fn(options.planBatch ?? (async (_day: string) => batchReady())) };
+  const ideas = {
+    planBatch: jest.fn(options.planBatch ?? (async (_day: string) => batchReady())),
+    // A plan's own ideas: one per post, in post order, each already about that post's product.
+    planPostBatch: jest.fn(async (_workspaceId: string, _planId: string, day: string, slots: { position: number; productId: string | null; choose?: boolean }[]) => ({
+      status: 'ready',
+      // In AI mode the model picks the product of each post; here it picks the first brand product for each.
+      ideas: slots.map((slot) => ({ ...idea(`${day}-${slot.position}`), prefill: { ...prefill, productId: slot.choose ? 'ai-chosen' : slot.productId } })),
+      message: null,
+      live: false,
+      touchedAt: null,
+    })),
+  };
   const calendar = { range: jest.fn(async () => ({ posts: [] })) };
   const handler: PlanFormatHandler = {
     format: 'image',
@@ -321,6 +332,77 @@ describe('Plan lifecycle: chosen posting dates reach the review', () => {
     const plan = store.plans.get('plan-1')!;
     expect(plan.status).toBe('review');
     expect(plan.items.map((item) => `${item.day} ${item.time}`)).toEqual(['2027-01-04 18:00', '2027-01-06 18:00', '2027-01-09 18:00']);
+  });
+});
+
+describe('Plan lifecycle: a product for each post', () => {
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+  const config = {
+    format: 'image',
+    period: 'week',
+    postsPerDay: 2,
+    postingDates: ['2027-01-04', '2027-01-05'],
+    times: ['09:00', '18:00'],
+    productIds: [A, B],
+    platforms: ['instagram', 'facebook'],
+    assignments: [
+      { day: '2027-01-04', time: '09:00', productId: A },
+      { day: '2027-01-04', time: '18:00', productId: B },
+      { day: '2027-01-05', time: '09:00', productId: null },
+      { day: '2027-01-05', time: '18:00', productId: A },
+    ],
+  };
+
+  it('each post keeps its own product, and gets its own idea', async () => {
+    const { store, ideas, tick } = setup({ plans: [newPlan({ config, fromDay: '2027-01-04', toDay: '2027-01-10' })] });
+    await tick();
+    const plan = store.plans.get('plan-1')!;
+    expect(plan.status).toBe('review');
+    expect(plan.items.map((item) => `${item.day} ${item.time} ${item.productId ?? 'brand'}`)).toEqual([
+      `2027-01-04 09:00 ${A}`,
+      `2027-01-04 18:00 ${B}`,
+      '2027-01-05 09:00 brand',
+      `2027-01-05 18:00 ${A}`,
+    ]);
+    expect(new Set(plan.items.map((item) => item.ideaId)).size).toBe(4);
+    expect(ideas.planPostBatch).toHaveBeenCalledWith('w1', 'plan-1', '2027-01-04', [
+      { position: 1, productId: A, choose: false },
+      { position: 2, productId: B, choose: false },
+    ]);
+  });
+
+  it('a post’s product is kept as the post’s own, not taken from the idea it was given', async () => {
+    const { store, tick } = setup({ plans: [newPlan({ config, fromDay: '2027-01-04', toDay: '2027-01-10' })] });
+    await tick();
+    expect(store.plans.get('plan-1')!.items[1]!.productId).toBe(B);
+  });
+});
+
+describe('Plan lifecycle: a post keeps its product through drafting', () => {
+  const A = '11111111-1111-4111-8111-111111111111';
+  it('the picture and caption steps are given the post’s own product, and the post keeps it afterwards', async () => {
+    const items: StoredItem[] = [
+      { id: 'a', planId: 'plan-1', position: 0, day: '2027-01-04', time: '09:00', ideaId: 'i1', format: 'image', platforms: ['instagram'], status: 'waiting', message: null, productId: A },
+    ];
+    const config = { format: 'image', period: 'week', postsPerDay: 1, postingDates: ['2027-01-04'], times: ['09:00'], productIds: [A], platforms: ['instagram'], assignments: [{ day: '2027-01-04', time: '09:00', productId: A }] };
+    const { store, handler, tick } = setup({ plans: [newPlan({ status: 'queued', config, items })] });
+    await tick();
+    expect((handler.start as jest.Mock).mock.calls[0]![0].item.productId).toBe(A);
+    expect(store.plans.get('plan-1')!.items[0]!.productId).toBe(A);
+  });
+});
+
+describe('Plan lifecycle: AI picks each post’s product', () => {
+  it('each post is given the product the model chose, and no post keeps a placeholder', async () => {
+    const config = { format: 'image', period: 'week', postsPerDay: 2, postingDates: ['2027-01-04'], times: ['09:00', '18:00'], productIds: [], platforms: ['instagram'], productMode: 'ai' };
+    const { store, ideas, tick } = setup({ plans: [newPlan({ config, fromDay: '2027-01-04', toDay: '2027-01-10' })] });
+    await tick();
+    expect(ideas.planPostBatch).toHaveBeenCalledWith('w1', 'plan-1', '2027-01-04', [
+      { position: 1, productId: null, choose: true },
+      { position: 2, productId: null, choose: true },
+    ]);
+    expect(store.plans.get('plan-1')!.items.map((item) => item.productId)).toEqual(['ai-chosen', 'ai-chosen']);
   });
 });
 

@@ -27,7 +27,9 @@ export interface ReviewSource {
 
 export function toReview(
   plan: ReviewSource,
-  ideas: { id: string; title: string; hook: string; productName: string | null }[],
+  ideas: { id: string; title: string; hook: string; productId: string | null }[],
+  // Names of the products and services the posts are about.
+  productNames: ReadonlyMap<string, string>,
 ): PlanReview {
   const byId = new Map(ideas.map((idea) => [idea.id, idea]));
   const settings = planSettingsSchema.safeParse(plan.config);
@@ -52,7 +54,9 @@ export function toReview(
         title: idea?.title ?? '',
         hook: idea?.hook ?? '',
         productId: item.productId,
-        productName: idea?.productName ?? null,
+        productName: item.productId ? (productNames.get(item.productId) ?? null) : null,
+        // The idea was written for another product: it must be made again before the plan is confirmed.
+        needsRegenerate: (idea?.productId ?? null) !== (item.productId ?? null),
         platforms: item.platforms as PostPlatform[],
         status: item.status as PlanReview['items'][number]['status'],
         message: item.message,

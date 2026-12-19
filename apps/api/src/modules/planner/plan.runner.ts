@@ -6,13 +6,15 @@ import {
   PLAN_POSTS_PER_WEEK,
   planSettingsSchema,
   type PlanPeriod,
+  type PlanSettings,
+  postProductModeOf,
   type PostPlatform,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import { CalendarReadService, toLocal, type PostActor } from '@/modules/calendar';
 import { IdeasService, type PlanIdea } from '@/modules/studio';
-import { planCalendar } from './engine/plan-calendar';
+import { planCalendar, type PlannedSlot } from './engine/plan-calendar';
 import { draftingBudgetMs } from './drafting-budget';
 import { isTransientError } from './retry-backoff';
 import { planItems, reviewMessage } from './engine/plan-items';
@@ -65,6 +67,11 @@ export function buildStalled(
   if (waiting.length === 0 || waiting.some((batch) => batch.live)) return false;
   const lastMoved = Math.max(...waiting.map((batch) => (batch.touchedAt ?? plan.createdAt).getTime()));
   return now.getTime() - lastMoved > BUILD_STALL_MS;
+}
+
+// The product a post was given when the plan was made (null: a brand post).
+function productOf(settings: PlanSettings, slot: PlannedSlot): string | null {
+  return settings.assignments?.find((assignment) => assignment.day === slot.day && assignment.time === slot.time)?.productId ?? null;
 }
 
 // A short week without a reason looks like a fault.
@@ -140,7 +147,27 @@ export class PlanRunner {
     });
     if (slots.length === 0) return this.finish(plan, NO_SLOTS);
     const days = [...new Set(slots.map((slot) => slot.day))];
-    const batches = await Promise.all(days.map((day) => this.ideas.planBatch(plan.workspaceId, day, settings.productIds)));
+    // With post-level products, each day's ideas are the plan's own: one per post. In manual mode each post
+    // has the product the owner chose; in AI mode the model chooses it for that post.
+    const mode = postProductModeOf(settings);
+    const withPostProducts = mode !== 'legacy';
+    const postsOf = (day: string) => slots.filter((slot) => slot.day === day);
+    const batches = await Promise.all(
+      days.map((day) =>
+        withPostProducts
+          ? this.ideas.planPostBatch(
+              plan.workspaceId,
+              plan.id,
+              day,
+              postsOf(day).map((slot, index) => ({
+                position: index + 1,
+                productId: mode === 'manual' ? productOf(settings, slot) : null,
+                choose: mode === 'ai',
+              })),
+            )
+          : this.ideas.planBatch(plan.workspaceId, day, settings.productIds),
+      ),
+    );
     if (buildStalled(plan, batches, new Date())) return this.finish(plan, BUILD_STALLED);
     if (batches.some((batch) => batch.status === 'queued' || batch.status === 'running')) return;
 
@@ -149,7 +176,27 @@ export class PlanRunner {
     const { posts } = await this.calendar.range(plan.workspaceId, { from: plan.fromDay!, to: plan.toDay! });
     const taken = new Set(posts.flatMap((p) => (p.day && p.time && p.approval !== 'rejected' ? [`${p.day} ${p.time}`] : [])));
 
-    const items = planItems({ plan, settings, slots, pools, taken, passed });
+    // Each post takes the idea made for its own slot, in the order of the day's posts.
+    const ideaAt = new Map<string, PlanIdea>();
+    if (withPostProducts) {
+      days.forEach((day, index) =>
+        postsOf(day).forEach((slot, position) => {
+          const idea = batches[index]!.ideas[position];
+          if (idea) ideaAt.set(`${slot.day} ${slot.time}`, idea);
+        }),
+      );
+    }
+    const items = planItems({
+      plan,
+      settings,
+      slots,
+      pools,
+      taken,
+      passed,
+      ideaFor: withPostProducts ? (slot) => ideaAt.get(`${slot.day} ${slot.time}`) : undefined,
+      // In AI mode the post's product is the one the idea was made for.
+      productFor: mode === 'manual' ? (slot) => productOf(settings, slot) : undefined,
+    });
     if (items.planned === 0) return this.finish(plan, problems[0] ?? reviewMessage(items, problems) ?? NO_IDEAS);
 
     await this.prisma.withTenant(plan.workspaceId, async (tx) => {

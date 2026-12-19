@@ -24,11 +24,14 @@ export interface PlanItemsInput {
   taken: Set<string>;
   // Posting times skipped because they had passed.
   passed?: number;
+  // A plan with post-level products: the idea and the product of each post, by its own slot.
+  ideaFor?: (slot: PlannedSlot) => PlanIdea | undefined;
+  productFor?: (slot: PlannedSlot) => string | null;
 }
 
 // Pairs each slot with an idea from its day. A slot with a post already is skipped, and a slot with
 // no idea left is counted as short; neither blocks the rest of the plan.
-export function planItems({ plan, settings, slots, pools, taken, passed = 0 }: PlanItemsInput): {
+export function planItems({ plan, settings, slots, pools, taken, passed = 0, ideaFor, productFor }: PlanItemsInput): {
   rows: Omit<PostPlanItem, 'id' | 'createdAt' | 'generationId' | 'postId' | 'message'>[];
 } & ItemCounts {
   const rows: { workspaceId: string; planId: string; position: number; day: string; time: string; ideaId: string; format: string; productId: string | null; platforms: PostPlatform[]; status: 'proposed' }[] = [];
@@ -39,7 +42,7 @@ export function planItems({ plan, settings, slots, pools, taken, passed = 0 }: P
       skipped += 1;
       continue;
     }
-    const idea = pools.get(slot.day)?.shift();
+    const idea = ideaFor ? ideaFor(slot) : pools.get(slot.day)?.shift();
     if (!idea) {
       short += 1;
       continue;
@@ -52,7 +55,7 @@ export function planItems({ plan, settings, slots, pools, taken, passed = 0 }: P
       time: slot.time,
       ideaId: idea.id,
       format: settings.format,
-      productId: idea.prefill.productId ?? null,
+      productId: productFor ? productFor(slot) : (idea.prefill.productId ?? null),
       platforms: settings.platforms,
       status: 'proposed',
     });

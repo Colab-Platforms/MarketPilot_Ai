@@ -11,6 +11,7 @@ const future = '2099-01-05';
 const request = {
   format: 'image' as const,
   period: 'week' as const,
+  productMode: 'ai' as const,
   startDay: future,
   postsPerDay: 1,
   postingDates: [future, '2099-01-07'],
@@ -19,7 +20,7 @@ const request = {
   platforms: ['instagram' as const],
 };
 
-function build(overrides: { tx?: Partial<Record<string, unknown>>; formats?: PlanFormatHandler[] } = {}) {
+function build(overrides: { tx?: Partial<Record<string, unknown>>; formats?: PlanFormatHandler[]; ideas?: Record<string, unknown> } = {}) {
   const tx = {
     postPlan: {
       findUnique: jest.fn().mockResolvedValue(null),
@@ -43,7 +44,22 @@ function build(overrides: { tx?: Partial<Record<string, unknown>>; formats?: Pla
   const images = { available: true };
   const handler: PlanFormatHandler = { format: 'image', start: jest.fn(), complete: jest.fn() };
   const formats = new PlanFormatRegistry(overrides.formats ?? [handler]);
-  const ideas = { readyDays: jest.fn(async () => new Set<string>()) };
+  const ideas = {
+    readyDays: jest.fn(async () => new Set<string>()),
+    regeneratePostIdea: jest.fn(async () => ({
+      workspaceId: WORKSPACE,
+      batchId: 'batch-1',
+      position: 9,
+      productId: '22222222-2222-4222-8222-222222222222',
+      productName: 'T-shirts',
+      title: 'A new angle',
+      hook: 'A new hook',
+      whyNow: { type: 'evergreen', label: 'Evergreen', signalId: null },
+      format: 'portrait',
+      prefill: {},
+    })),
+    ...overrides.ideas,
+  };
   const service = new PlannerService(prisma, ai as never, images as never, profiles as never, scanner as never, formats, ideas as never);
   const read = jest.spyOn(service, 'read').mockResolvedValue({} as Planner);
   return { service, tx, withTenant, scanner, read };
@@ -80,6 +96,97 @@ describe('PlannerService.createPlan', () => {
     const created = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data;
     expect(created.config).toEqual(expect.objectContaining({ postsPerDay: 2, times: ['09:00', '18:00'] }));
     expect(created.config).not.toHaveProperty('time');
+  });
+
+  describe('post-level products', () => {
+    const P1 = '11111111-1111-4111-8111-111111111111';
+    const P2 = '22222222-2222-4222-8222-222222222222';
+    const P3 = '33333333-3333-4333-8333-333333333333';
+    const twoPosts = {
+      ...request,
+      productMode: 'manual' as const,
+      postingDates: [future],
+      postsPerDay: 2,
+      times: ['09:00', '18:00'],
+      productIds: [],
+      assignments: [
+        { day: future, time: '09:00', productId: P1 },
+        { day: future, time: '18:00', productId: P2 },
+      ],
+    };
+    const catalogue = {
+      brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }, { id: P2 }]) },
+      brandService: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+
+    it('stores the product of each post, and the plan’s products are the ones its posts use', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      await service.createPlan(principal, twoPosts, 'key-products');
+      const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+      expect(config.assignments).toEqual(twoPosts.assignments);
+      expect([...config.productIds].sort()).toEqual([P1, P2].sort());
+    });
+
+    it('refuses a post product that is not in this brand’s catalogue, before saving anything', async () => {
+      const { service, tx } = build({ tx: { ...catalogue, brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }]) } } });
+      await expectValidation(service.createPlan(principal, twoPosts, 'key-foreign'), 'productIds');
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a product assigned to a post the plan does not have', async () => {
+      const { service, tx } = build({ tx: { ...catalogue, brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }, { id: P2 }, { id: P3 }]) } } });
+      const stray = { ...twoPosts, assignments: [...twoPosts.assignments, { day: future, time: '12:00', productId: P3 }] };
+      await expectValidation(service.createPlan(principal, stray, 'key-stray'), 'assignments');
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
+    it('one product for every post on a day is saved as that product on each post', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      const sameDay = { ...twoPosts, assignments: [{ day: future, time: '09:00', productId: P2 }, { day: future, time: '18:00', productId: P2 }] };
+      await service.createPlan(principal, sameDay, 'key-day');
+      const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+      expect(config.assignments.map((a: { productId: string }) => a.productId)).toEqual([P2, P2]);
+      expect(config.productIds).toEqual([P2]);
+    });
+
+    it('one product for the whole plan is saved as that product on every post', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      const wholePlan = { ...twoPosts, postingDates: [future, '2099-01-07'], assignments: [future, '2099-01-07'].flatMap((day) => ['09:00', '18:00'].map((time) => ({ day, time, productId: P1 }))) };
+      await service.createPlan(principal, wholePlan, 'key-plan');
+      const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+      expect(config.assignments).toHaveLength(4);
+      expect(config.productIds).toEqual([P1]);
+    });
+
+    it('AI mode is saved with no per-post products, and no product list', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      await service.createPlan(principal, { ...request, productMode: 'ai', productIds: [], postingDates: [future], postsPerDay: 2, times: ['09:00', '18:00'] }, 'key-ai');
+      const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+      expect(config.productMode).toBe('ai');
+      expect(config.assignments).toBeUndefined();
+      expect(config.productIds).toEqual([]);
+    });
+
+    it('AI mode refuses a product list, since AI picks the products', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      await expectValidation(service.createPlan(principal, { ...request, productMode: 'ai', productIds: [P1] }, 'key-ai-list'), 'productIds');
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
+    it('manual mode refuses a plan whose products do not cover every post after the post count changed', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      // Two posts a day now, but only the first post has a product (or none) chosen.
+      const changed = { ...twoPosts, assignments: [{ day: future, time: '09:00', productId: P1 }] };
+      await expectValidation(service.createPlan(principal, changed, 'key-count'), 'assignments');
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
+    it('a post without a product is a brand post', async () => {
+      const { service, tx } = build({ tx: catalogue });
+      await service.createPlan(principal, { ...twoPosts, assignments: [{ day: future, time: '09:00', productId: null }, { day: future, time: '18:00', productId: P2 }] }, 'key-brand');
+      const config = (tx.postPlan.create as jest.Mock).mock.calls[0]![0].data.config;
+      expect(config.assignments[0].productId).toBeNull();
+    });
   });
 
   describe('the start date', () => {
@@ -144,8 +251,13 @@ describe('PlannerService.createPlan', () => {
 
   it('refuses products that are not in this brand’s catalogue', async () => {
     const { service, tx } = build();
+    const unowned = '0190c8a2-0000-7000-8000-000000000009';
     await expectValidation(
-      service.createPlan(principal, { ...request, productIds: ['0190c8a2-0000-7000-8000-000000000009'] }, 'key-4'),
+      service.createPlan(
+        principal,
+        { ...request, productMode: 'manual', postingDates: [future], postsPerDay: 1, times: ['18:00'], assignments: [{ day: future, time: '18:00', productId: unowned }] },
+        'key-4',
+      ),
       'productIds',
     );
     expect(tx.brandProduct.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ brandId: 'b1' }) }));
@@ -220,3 +332,92 @@ describe('PlannerService.confirmPlan', () => {
     expect(withTenant).toHaveBeenCalledWith(WORKSPACE, expect.any(Function));
   });
 });
+
+describe('changing a post in review', () => {
+  const P1 = '11111111-1111-4111-8111-111111111111';
+  const P2 = '22222222-2222-4222-8222-222222222222';
+  const reviewWith = (items: Record<string, unknown>[]) => ({
+    id: 'p1',
+    workspaceId: WORKSPACE,
+    brandId: 'b1',
+    status: 'review',
+    version: 3,
+    fromDay: '2099-01-05',
+    toDay: '2099-01-11',
+    config: { format: 'image', period: 'week', postsPerDay: 1, postingDates: ['2099-01-05'], times: ['09:00'], productIds: [P1], platforms: ['instagram'] },
+    confirmedAt: null,
+    items,
+  });
+  const item = (overrides: Record<string, unknown> = {}) => ({
+    id: 'i1',
+    position: 0,
+    day: '2099-01-05',
+    time: '09:00',
+    ideaId: 'd1',
+    format: 'image',
+    productId: P1,
+    platforms: ['instagram'],
+    status: 'proposed',
+    message: null,
+    ...overrides,
+  });
+  const catalogue = { brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }, { id: P2 }]) }, brandService: { findMany: jest.fn().mockResolvedValue([]) } };
+  const writes = (plan: unknown, extra: Record<string, unknown> = {}) => ({
+    postPlan: { findFirst: jest.fn().mockResolvedValue(plan), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    postPlanItem: { update: jest.fn() },
+    dailyIdea: { create: jest.fn(async (args: { data: Record<string, unknown> }) => ({ id: 'd2', ...args.data })), updateMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+    ...catalogue,
+    ...extra,
+  });
+
+  it('changing the product keeps the post’s day, time and platforms', async () => {
+    const tx = writes(reviewWith([item()]));
+    const { service } = build({ tx });
+    await service.updateItem(principal, 'p1', 'i1', { version: 3, productId: P2 });
+    expect((tx.postPlanItem as unknown as { update: jest.Mock }).update).toHaveBeenCalledWith({ where: { id: 'i1' }, data: { productId: P2 } });
+  });
+
+  it('refuses a product that is not in this brand’s catalogue', async () => {
+    const { service, tx } = build({ tx: writes(reviewWith([item()]), { brandProduct: { findMany: jest.fn().mockResolvedValue([{ id: P1 }]) } }) });
+    await expectValidation(service.updateItem(principal, 'p1', 'i1', { version: 3, productId: P2 }), 'productIds');
+    expect((tx.postPlanItem as unknown as { update: jest.Mock }).update).not.toHaveBeenCalled();
+  });
+
+  it('makes one post’s idea again for its current product, and changes nothing else', async () => {
+    const tx = writes(reviewWith([item(), item({ id: 'i2', position: 1, day: '2099-01-06', ideaId: 'd3' })]));
+    const regenerate = jest.fn(async () => ({ workspaceId: WORKSPACE, batchId: 'batch-1', position: 9, productId: P1, productName: 'Sneakers', title: 'A new angle', hook: 'h', whyNow: { type: 'evergreen', label: 'E', signalId: null }, format: 'portrait', prefill: {} }));
+    const { service } = build({ tx, ideas: { regeneratePostIdea: regenerate } });
+    await service.updateItem(principal, 'p1', 'i1', { version: 3, regenerate: true });
+    expect(regenerate).toHaveBeenCalledWith(WORKSPACE, 'p1', '2099-01-05', { position: 0, productId: P1 });
+    const created = (tx.dailyIdea as unknown as { create: jest.Mock }).create.mock.calls[0]![0].data;
+    expect(created).toEqual(expect.objectContaining({ title: 'A new angle', productId: P1 }));
+    expect((tx.postPlanItem as unknown as { update: jest.Mock }).update).toHaveBeenCalledWith({ where: { id: 'i1' }, data: { ideaId: 'd2', message: null } });
+    expect((tx.dailyIdea as unknown as { updateMany: jest.Mock }).updateMany.mock.calls[0]![0]).toEqual({ where: { id: 'd1' }, data: { status: 'dismissed' } });
+  });
+
+  it('keeps the previous idea when the new one could not be made', async () => {
+    const failing = jest.fn(async () => {
+      throw new Error('The new idea repeated an existing one');
+    });
+    const tx = writes(reviewWith([item()]));
+    const { service } = build({ tx, ideas: { regeneratePostIdea: failing } });
+    await expect(service.updateItem(principal, 'p1', 'i1', { version: 3, regenerate: true })).rejects.toThrow();
+    expect((tx.dailyIdea as unknown as { create: jest.Mock }).create).not.toHaveBeenCalled();
+    expect((tx.postPlanItem as unknown as { update: jest.Mock }).update).not.toHaveBeenCalled();
+  });
+
+  it('a second regeneration from the same screen is refused, and stores nothing', async () => {
+    const tx = writes(reviewWith([item()]));
+    (tx.postPlan as unknown as { updateMany: jest.Mock }).updateMany.mockResolvedValue({ count: 0 });
+    const { service } = build({ tx });
+    await expect(service.updateItem(principal, 'p1', 'i1', { version: 3, regenerate: true })).rejects.toEqual(expect.objectContaining({ code: ErrorCode.Conflict }));
+    expect((tx.dailyIdea as unknown as { create: jest.Mock }).create).not.toHaveBeenCalled();
+  });
+
+  it('refuses to confirm while a post’s idea was made for another product', async () => {
+    const tx = writes(reviewWith([item({ productId: P2 })]), { dailyIdea: { findMany: jest.fn().mockResolvedValue([{ id: 'd1', productId: P1 }]) } });
+    const { service } = build({ tx: { ...tx, postPlanItem: { updateMany: jest.fn() } } });
+    await expect(service.confirmPlan(principal, 'p1', 3)).rejects.toEqual(expect.objectContaining({ code: ErrorCode.Conflict }));
+  });
+});
+

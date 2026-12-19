@@ -26,6 +26,8 @@ export interface DailyIdeaDraft {
   format: string;
   reason: { type: IdeaReasonType; label: string; signalId: string | null };
   brief: string;
+  // The product the model chose, for a slot marked `choose`; null otherwise.
+  offeringId: string | null;
   // Posts only.
   headline: string | null;
   design: ImageDesign | null;
@@ -49,7 +51,14 @@ const clip = (text: string, max: number) => {
 // Keeps an idea only when it is for a slot we asked about and its reason cites a signal we
 // supplied, with the matching type. Anything else is how a model invents trends or festivals.
 export function normalizeDailyIdea(answer: DailyIdeaAnswer, input: DailyIdeasInput): DailyIdeaDraft | null {
-  if (!input.slots.some((s) => s.position === answer.slot)) return null;
+  const slot = input.slots.find((s) => s.position === answer.slot);
+  if (!slot) return null;
+  // A product the model chooses must be one of ours; anything else is an invented product.
+  let offeringId: string | null = null;
+  if (slot.choose) {
+    if (!input.choices?.some((c) => c.id === answer.offeringId)) return null;
+    offeringId = answer.offeringId;
+  }
   const title = clip(answer.title, 70);
   const brief = clip(answer.brief, 400);
   if (!title || !brief) return null;
@@ -79,6 +88,7 @@ export function normalizeDailyIdea(answer: DailyIdeaAnswer, input: DailyIdeasInp
     shape: shape.success ? shape.data : 'square',
     goal: goal.success ? goal.data : 'awareness',
     seconds: answer.seconds === 30 ? 30 : 15,
+    offeringId,
   };
 }
 

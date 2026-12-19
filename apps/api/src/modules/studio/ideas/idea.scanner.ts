@@ -1,10 +1,10 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { IdeaBatch as BatchRow, IdeaKind } from '@prisma/client';
+import type { IdeaBatch as BatchRow, IdeaKind, Prisma } from '@prisma/client';
 import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
-import { IdeaBatchRunner } from './idea-batch.runner';
+import { IdeaBatchRunner, type PlanSlot } from './idea-batch.runner';
 import { dayAsDate, daysAhead, localDay, localHour } from './idea-day';
 import { scopeOf } from './idea-scope';
 
@@ -104,6 +104,23 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
         skipDuplicates: true,
       }),
     );
+  }
+
+  // A plan's ideas for one day, one per post with its product. Queued with the post slots in its inputs.
+  async queuePlanBatch(workspaceId: string, brandId: string, day: string, scope: string, slots: PlanSlot[]): Promise<void> {
+    const productIds = [...new Set(slots.flatMap((slot) => (slot.productId ? [slot.productId] : [])))];
+    const inputs = { slots: slots.map((slot) => ({ position: slot.position, productId: slot.productId, choose: slot.choose === true })) };
+    await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.ideaBatch.createMany({
+        data: [{ workspaceId, brandId, day: dayAsDate(day), kind: 'post', scope, productIds, inputs }],
+        skipDuplicates: true,
+      }),
+    );
+  }
+
+  // One post's new idea, for the product it has now (see IdeaBatchRunner.draftPostIdea).
+  draftPostIdea(batch: BatchRow, slot: PlanSlot, position: number): Promise<Prisma.DailyIdeaUncheckedCreateInput> {
+    return this.runner.draftPostIdea(batch, slot, position);
   }
 
   private async claim(): Promise<BatchRow | null> {

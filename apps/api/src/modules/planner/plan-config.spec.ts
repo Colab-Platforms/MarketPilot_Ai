@@ -1,4 +1,4 @@
-import { createPlanSchema, planSettingsSchema, resizePlanTimes } from '@marketpilot/contracts';
+import { createPlanSchema, planItemSchema, planSettingsSchema, postProductModeOf, resizePlanTimes, updatePlanItemSchema } from '@marketpilot/contracts';
 
 const base = {
   format: 'image',
@@ -8,7 +8,15 @@ const base = {
   platforms: ['instagram'],
 };
 
-const request = (overrides: Record<string, unknown>) => ({ ...base, startDay: null, postsPerDay: 1, times: ['18:00'], ...overrides });
+const request = (overrides: Record<string, unknown>) => ({
+  ...base,
+  startDay: null,
+  postsPerDay: 1,
+  times: ['18:00'],
+  // Per-post products are the manual mode; a request without them is AI's.
+  productMode: overrides.assignments ? 'manual' : 'ai',
+  ...overrides,
+});
 
 function issuesOf(result: { success: boolean; error?: { issues: { path: (string | number)[] }[] } }): string[] {
   return result.success ? [] : result.error!.issues.map((issue) => issue.path.join('.'));
@@ -119,6 +127,78 @@ describe('posting dates', () => {
   it('refuses a saved plan with neither weekdays nor dates', () => {
     const withoutDays = { format: 'image', period: 'week', platforms: ['instagram'], postsPerDay: 1, times: ['18:00'], productIds: [] };
     expect(planSettingsSchema.safeParse(withoutDays).success).toBe(false);
+  });
+});
+
+describe('post-level product assignments', () => {
+  const slot = (day: string, time: string, productId: string | null) => ({ day, time, productId });
+  const P1 = '11111111-1111-4111-8111-111111111111';
+  const P2 = '22222222-2222-4222-8222-222222222222';
+
+  it('accepts a product for each post, and none for a post without one', () => {
+    const parsed = createPlanSchema.safeParse(
+      request({ postingDates: ['2099-01-05'], postsPerDay: 2, times: ['09:00', '18:00'], assignments: [slot('2099-01-05', '09:00', P1), slot('2099-01-05', '18:00', null)] }),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it('refuses two assignments for the same post', () => {
+    const result = createPlanSchema.safeParse(
+      request({ postingDates: ['2099-01-05'], postsPerDay: 1, times: ['09:00'], assignments: [slot('2099-01-05', '09:00', P1), slot('2099-01-05', '09:00', P2)] }),
+    );
+    expect(issuesOf(result)).toContain('assignments');
+  });
+
+  it('keeps plans saved before assignments with no assignments', () => {
+    const parsed = planSettingsSchema.parse({ ...base, postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [] });
+    expect(parsed.assignments).toBeUndefined();
+  });
+
+  it('lets a plan item change its product, or ask for its idea to be made again, but nothing else', () => {
+    expect(updatePlanItemSchema.safeParse({ version: 1, productId: P2 }).success).toBe(true);
+    expect(updatePlanItemSchema.safeParse({ version: 1, productId: null }).success).toBe(true);
+    expect(updatePlanItemSchema.safeParse({ version: 1, regenerate: true }).success).toBe(true);
+    expect(updatePlanItemSchema.safeParse({ version: 1, regenerate: false }).success).toBe(false);
+  });
+
+  it('marks a plan item whose idea was made for another product, and defaults to not marked', () => {
+    const item = { id: '33333333-3333-4333-8333-333333333333', position: 0, day: '2099-01-05', time: '09:00', title: 't', hook: 'h', productId: P1, productName: null, platforms: ['instagram'], status: 'proposed', message: null, format: 'image' };
+    expect(planItemSchema.parse(item).needsRegenerate).toBe(false);
+    expect(planItemSchema.parse({ ...item, needsRegenerate: true }).needsRegenerate).toBe(true);
+  });
+});
+
+describe('product modes', () => {
+  const P1 = '11111111-1111-4111-8111-111111111111';
+  const slot = (day: string, time: string, productId: string | null) => ({ day, time, productId });
+  const manualRequest = (overrides: Record<string, unknown>) =>
+    request({ postingDates: ['2099-01-05'], postsPerDay: 1, times: ['09:00'], productMode: 'manual', assignments: [slot('2099-01-05', '09:00', P1)], ...overrides });
+
+  it('lets AI choose the product, with no assignments', () => {
+    expect(createPlanSchema.safeParse(request({ productMode: 'ai' })).success).toBe(true);
+  });
+
+  it('requires assignments in manual mode', () => {
+    expect(createPlanSchema.safeParse(request({ productMode: 'manual' })).success).toBe(false);
+  });
+
+  it('refuses assignments in AI mode, where they would be ignored', () => {
+    expect(createPlanSchema.safeParse(manualRequest({ productMode: 'ai' })).success).toBe(false);
+  });
+
+  it('requires a product mode for a new plan', () => {
+    expect(createPlanSchema.safeParse({ ...request({}), productMode: undefined }).success).toBe(false);
+  });
+
+  it('reads a plan saved before modes as manual when it has assignments, and as the earlier shared plan without them', () => {
+    expect(planSettingsSchema.parse({ ...base, postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [], assignments: [slot('2099-01-05', '18:00', null)] }).productMode).toBeUndefined();
+    expect(planSettingsSchema.parse({ ...base, postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [] }).productMode).toBeUndefined();
+  });
+
+  it('names the mode a saved plan was made in, with an earlier plan treated as the shared one', () => {
+    expect(postProductModeOf(planSettingsSchema.parse({ ...base, productMode: 'ai', postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [] }))).toBe('ai');
+    expect(postProductModeOf(planSettingsSchema.parse({ ...base, postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [], assignments: [slot('2099-01-05', '18:00', P1)] }))).toBe('manual');
+    expect(postProductModeOf(planSettingsSchema.parse({ ...base, postingDays: [0], postsPerDay: 1, times: ['18:00'], productIds: [] }))).toBe('legacy');
   });
 });
 

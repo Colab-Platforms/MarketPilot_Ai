@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { CalendarDays, CalendarRange, CheckCircle2, Circle, Facebook, Film, Image as ImageIcon, Instagram, Minus, Package, Plus } from 'lucide-react';
+import { CalendarDays, CalendarRange, CheckCircle2, Circle, Facebook, Film, Image as ImageIcon, Instagram, Minus, Package, Plus, Sparkles } from 'lucide-react';
 import {
   PLAN_DAYS,
   PLAN_FORMATS,
@@ -18,12 +18,12 @@ import {
   type PlanPeriod,
   type PostPlatform,
 } from '@marketpilot/contracts';
-import { Alert, Button, ChoiceCard, Input, cn } from '@marketpilot/ui';
+import { Alert, Button, ChoiceCard, Input, Select, cn } from '@marketpilot/ui';
 import { useProducts, useServices } from '@/features/profile/profile-api';
 import { useConnections } from '@/features/publishing/connections-api';
 import { ApiError } from '@/lib/api-client';
 import { type usePlanCommand } from './planner-api';
-import { dayLabel, dayOfMonthLabel, longDayLabel, shortWeekdayLabel } from './plan-format';
+import { clockLabel, dayOfMonthLabel, longDayLabel, shortWeekdayLabel, weekdayLongLabel } from './plan-format';
 
 export type PlanCommand = ReturnType<typeof usePlanCommand>;
 
@@ -33,6 +33,8 @@ const FORMAT_ENABLED = Object.fromEntries(PLAN_FORMATS.map((f) => [f.format, f.e
 const PERIODS = PLAN_PERIODS.map((p) => p.period);
 const PERIOD_ENABLED = Object.fromEntries(PLAN_PERIODS.map((p) => [p.period, p.enabled])) as Record<PlanPeriod, boolean>;
 const PLATFORMS: PostPlatform[] = ['instagram', 'facebook'];
+// The option for a post with no product: a brand post, made from the business itself.
+const NO_PRODUCT = '__none__';
 
 // Connected platforms and the catalogue, read once and shared by the form and its footer.
 export function usePlanOptions() {
@@ -62,13 +64,6 @@ const dayCardClass = (selected: boolean) =>
     selected ? 'border-accent bg-accent-subtle text-ink' : 'border-line bg-surface text-ink-tertiary hover:bg-subtle',
   );
 
-const chipClass = (selected: boolean) =>
-  cn(
-    'inline-flex h-8 items-center rounded-full border px-3 text-caption font-medium transition-colors duration-fast',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-    selected ? 'border-accent bg-accent-subtle text-ink' : 'border-line-strong bg-surface text-ink-secondary hover:bg-subtle',
-  );
-
 // The settings for a new plan, in one compact block. Submitting creates the plan; the dialog's
 // footer submits this form through its id.
 // `today` is the brand's today: the earliest day a plan can start.
@@ -91,8 +86,10 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
     setStartDay(value);
     setPostingDates((current) => reconcilePostingDates(current, value ?? today));
   };
-  const [allProducts, setAllProducts] = useState(true);
-  const [productIds, setProductIds] = useState<string[]>([]);
+  // Who picks each post's product: AI, or the owner for every post.
+  const [productMode, setProductMode] = useState<'ai' | 'manual'>('ai');
+  // The owner's choice for each post, keyed by its day and time: a product id, NO_PRODUCT, or nothing yet.
+  const [postProducts, setPostProducts] = useState<Record<string, string>>({});
   const [platforms, setPlatforms] = useState<PostPlatform[] | null>(null);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -107,11 +104,34 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
     setTimes((current) => resizePlanTimes(current, count));
   };
   const setTimeAt = (index: number, value: string) => setTimes((current) => current.map((time, i) => (i === index ? value : time)));
+  // The products a post may be given: everything in the catalogue, or only the ones picked above.
+  const productPool = catalogue;
+  const poolIds = new Set(productPool.map((item) => item.id));
+  // Every post of the plan, in day and time order.
+  const sortedTimes = [...times].sort();
+  const postSlots = [...postingDates].sort().flatMap((day) => sortedTimes.map((time) => ({ day, time })));
+  // The owner's choice for a post, or undefined while none has been made. A product that has left the catalogue is no choice.
+  const choiceOf = (day: string, time: string): string | undefined => {
+    const id = postProducts[`${day} ${time}`];
+    return id === NO_PRODUCT || (id && poolIds.has(id)) ? id : undefined;
+  };
+  const productOfPost = (day: string, time: string): string | null => {
+    const choice = choiceOf(day, time);
+    return choice && choice !== NO_PRODUCT ? choice : null;
+  };
+  const setPostProduct = (keys: string[], value: string) =>
+    setPostProducts((current) => {
+      const next = { ...current };
+      for (const key of keys) next[key] = value;
+      return next;
+    });
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (!allProducts && productIds.length === 0) next.productIds = t('needOneProduct');
+    if (productMode === 'manual' && postSlots.some((slot) => choiceOf(slot.day, slot.time) === undefined)) {
+      next.assignments = t('chooseEveryPost');
+    }
     if (chosenPlatforms.length === 0) next.platforms = t('needOnePlatform');
     if (start < today) next.startDay = t('pastStart');
     else if (postingDates.length === 0) next.postingDates = t('needOneDay');
@@ -126,7 +146,12 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
       postsPerDay,
       postingDates: [...postingDates].sort(),
       times,
-      productIds: allProducts ? [] : productIds,
+      // Manual mode derives the plan's products from its posts; AI mode takes none.
+      productIds: [],
+      productMode,
+      ...(productMode === 'manual'
+        ? { assignments: postSlots.map((slot) => ({ day: slot.day, time: slot.time, productId: productOfPost(slot.day, slot.time) })) }
+        : {}),
       platforms: chosenPlatforms,
     };
     command.mutate({ type: 'create', settings, idempotencyKey });
@@ -186,11 +211,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
             <p>{t('startsOn')}: {longDayLabel(start)}</p>
             <p>{t('endsOn')}: {longDayLabel(planPeriodEnd(start))}</p>
             <p>{t('duration')}: {t('durationDays', { count: PLAN_DAYS })}</p>
-            {postingDates.length > 0 ? (
-              <p>{t('postingDates')}: {[...postingDates].sort().map(dayLabel).join(', ')}</p>
-            ) : (
-              <p className="text-danger">{t('noPostingDay')}</p>
-            )}
+            {postingDates.length === 0 ? <p className="text-danger">{t('noPostingDay')}</p> : null}
             {start === today ? <p>{t('todayNote')}</p> : null}
           </div>
         </div>
@@ -252,37 +273,68 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
         </div>
       </Field>
 
-      <Field label={t('products')} error={error('productIds')}>
-        <div className="flex flex-col gap-3">
+      <Field label={t('productsQuestion')} error={error('assignments')}>
+        <div role="radiogroup" aria-label={t('productsQuestion')} className="grid grid-cols-2 gap-3">
           <ChoiceCard
-            type="checkbox"
-            name="all-products"
-            checked={allProducts}
-            onChange={(event) => setAllProducts(event.target.checked)}
-            title={t('allProducts')}
+            type="radio"
+            name="plan-products"
+            value="ai"
+            checked={productMode === 'ai'}
+            onChange={() => setProductMode('ai')}
+            title={t('productModeAi')}
+            description={t('productModeAiHelp')}
+            icon={<Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />}
+          />
+          <ChoiceCard
+            type="radio"
+            name="plan-products"
+            value="manual"
+            checked={productMode === 'manual'}
+            onChange={() => setProductMode('manual')}
+            title={t('productModeManual')}
+            description={t('productModeManualHelp')}
             icon={<Package className="size-4" strokeWidth={1.75} aria-hidden="true" />}
           />
-          {!allProducts ? (
-            catalogue.length === 0 ? (
-              <p className="text-caption text-ink-secondary">{t('noProducts')}</p>
-            ) : (
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('products')}>
-                {catalogue.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={productIds.includes(item.id)}
-                    className={chipClass(productIds.includes(item.id))}
-                    onClick={() => setProductIds((ids) => toggle(ids, item.id))}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )
-          ) : null}
         </div>
       </Field>
+
+      {productMode === 'manual' ? (
+        <div className="flex flex-col gap-3">
+          {[...postingDates].sort().map((day) => (
+            <details key={day} className="rounded-lg border border-line bg-surface">
+              <summary className="cursor-pointer px-3 py-2 text-body font-semibold">
+                {longDayLabel(day)} · {t('postsCount', { count: sortedTimes.length })}
+              </summary>
+              <div className="flex flex-col gap-3 border-t border-line p-3">
+                {sortedTimes.map((time, index) => {
+                  const choice = choiceOf(day, time);
+                  return (
+                    <div key={time} className="flex flex-wrap items-center gap-3">
+                      <span className="min-w-56 text-body">
+                        {`${weekdayLongLabel(day)} — ${t('postTime', { number: index + 1 })} — ${clockLabel(time)}`}
+                      </span>
+                      <Select
+                        aria-label={`${weekdayLongLabel(day)} ${t('postTime', { number: index + 1 })} ${t('product')}`}
+                        className="min-w-0 flex-1"
+                        value={choice ?? ''}
+                        onChange={(event) => setPostProduct([`${day} ${time}`], event.target.value)}
+                      >
+                        <option value="">{t('chooseProduct')}</option>
+                        <option value={NO_PRODUCT}>{t('noProduct')}</option>
+                        {productPool.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          ))}
+        </div>
+      ) : null}
 
       <Field label={t('platforms')} error={error('platforms')}>
         <div className="grid gap-3 md:grid-cols-2">

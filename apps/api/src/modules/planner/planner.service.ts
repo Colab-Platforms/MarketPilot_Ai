@@ -4,6 +4,7 @@ import {
   ErrorCode,
   PLAN_POSTS_PER_WEEK,
   planSettingsSchema,
+  postProductModeOf,
   planWeekDays,
   type CreatePlan,
   type Planner,
@@ -20,7 +21,7 @@ import { AiService } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
 import { canApprove, toLocal } from '@/modules/calendar';
 import type { AuthPrincipal } from '@/modules/identity';
-import { GENERATE_ROLES, IdeasService, ImageGenerationService } from '@/modules/studio';
+import { GENERATE_ROLES, IdeasService, ImageGenerationService, planScopeOf, scopeOf } from '@/modules/studio';
 import { planCalendar } from './engine/plan-calendar';
 import { assertPlatforms, assertProducts } from './plan-guards';
 import { toReview, type ReviewSource } from './plan-review.mapper';
@@ -103,12 +104,13 @@ export class PlannerService {
   // configured planning has no slots to count, so it reports no progress.
   private async ideaProgress(
     workspaceId: string,
-    plan: { config: Prisma.JsonValue; period: string | null; fromDay: string | null },
+    plan: { id: string; config: Prisma.JsonValue; period: string | null; fromDay: string | null },
   ): Promise<PlanProgress | null> {
     const settings = planSettingsSchema.safeParse(plan.config);
     if (!settings.success || plan.period === null || plan.fromDay === null) return null;
     const { slots } = planCalendar({ ...settings.data, period: plan.period as PlanPeriod, from: plan.fromDay });
-    const readyDays = await this.ideas.readyDays(workspaceId, [...new Set(slots.map((slot) => slot.day))], settings.data.productIds);
+    const scope = postProductModeOf(settings.data) !== 'legacy' ? planScopeOf(plan.id) : scopeOf(settings.data.productIds);
+    const readyDays = await this.ideas.readyDays(workspaceId, [...new Set(slots.map((slot) => slot.day))], scope);
     return ideaProgressOf(slots, readyDays);
   }
 
@@ -148,6 +150,12 @@ export class PlannerService {
     this.assertCanManage(principal);
     this.assertAvailable();
     this.formats.assertAvailable(input.format);
+    // AI mode picks the products itself from the brand's catalogue, so no product list is sent with it.
+    if (input.productMode === 'ai' && input.productIds.length > 0) {
+      throw new DomainError(ErrorCode.Validation, 'AI chooses the products, so leave the product list empty', 400, {
+        fields: { productIds: 'AI chooses the products, so leave the product list empty' },
+      });
+    }
     const { workspaceId, userId } = principal;
     try {
       await this.prisma.withTenant(workspaceId, async (tx) => {
@@ -166,7 +174,10 @@ export class PlannerService {
           postsPerDay: input.postsPerDay,
           postingDates: input.postingDates,
           times: input.times,
-          productIds: input.productIds,
+          // Manual mode: the plan's products are the ones its posts use. AI mode: AI picks from the brand's products.
+          productIds: input.productMode === 'manual' ? productsOf(input.assignments ?? []) : [],
+          productMode: input.productMode,
+          assignments: input.assignments,
           platforms: input.platforms,
         });
         // Only days inside the seven-day week can be posted on; the calendar never moves one outside it.
@@ -182,6 +193,25 @@ export class PlannerService {
           throw new DomainError(ErrorCode.Conflict, 'A plan is already open. Review or cancel it first', 409);
         }
         const { to, slots } = planCalendar({ ...settings, from, notBefore: now });
+        if (settings.productMode === 'manual') {
+          // Every post needs a product or an explicit "none", and only posts of this plan can have one.
+          const planned = new Set(slots.map((slot) => `${slot.day} ${slot.time}`));
+          const assigned = new Set((settings.assignments ?? []).map((assignment) => `${assignment.day} ${assignment.time}`));
+          const covered = assigned.size === planned.size && [...planned].every((post) => assigned.has(post));
+          if (!covered) {
+            throw new DomainError(ErrorCode.Validation, 'Choose a product, or none, for every post', 400, {
+              fields: { assignments: 'Choose a product, or none, for every post' },
+            });
+          }
+        }
+        if (settings.assignments) {
+          const planned = new Set(slots.map((slot) => `${slot.day} ${slot.time}`));
+          if (settings.assignments.some((assignment) => !planned.has(`${assignment.day} ${assignment.time}`))) {
+            throw new DomainError(ErrorCode.Validation, 'A product is set for a post that is not in this plan', 400, {
+              fields: { assignments: 'A product is set for a post that is not in this plan' },
+            });
+          }
+        }
         if (slots.length === 0) {
           throw new DomainError(ErrorCode.Validation, 'No posting time is left in this period. Pick a later start day or later times', 400, {
             fields: { startDay: 'No posting time is left in this period' },
@@ -213,6 +243,7 @@ export class PlannerService {
 
   // Edits one item of a plan under review: its day, its time, or whether it is dropped.
   async updateItem(principal: AuthPrincipal, planId: string, itemId: string, input: UpdatePlanItem): Promise<Planner> {
+    if (input.regenerate) return this.regenerateItem(principal, planId, itemId, input.version);
     this.assertCanManage(principal);
     await this.prisma.withTenant(principal.workspaceId, async (tx) => {
       const plan = await this.loadPlan(tx, principal.workspaceId, planId);
@@ -223,6 +254,11 @@ export class PlannerService {
 
       const data: Prisma.PostPlanItemUncheckedUpdateInput = {};
       if (input.removed !== undefined) data.status = input.removed ? 'removed' : item.status === 'removed' ? 'proposed' : item.status;
+      // Only the post's product changes; its day, time and platforms stay as they are.
+      if (input.productId !== undefined && input.productId !== item.productId) {
+        await assertProducts(tx, plan.brandId, input.productId ? [input.productId] : []);
+        data.productId = input.productId;
+      }
       if (input.day !== undefined || input.time !== undefined) {
         const day = input.day ?? item.day;
         const time = input.time ?? item.time;
@@ -245,6 +281,45 @@ export class PlannerService {
   }
 
   // The owner approves the reviewed plan: its drafts are queued and made in the background.
+  // Makes one post's idea again for the product it has now. The new idea is stored only if the plan is still at
+  // the version the screen showed; otherwise nothing is written and the previous idea stays.
+  private async regenerateItem(principal: AuthPrincipal, planId: string, itemId: string, version: number): Promise<Planner> {
+    this.assertCanManage(principal);
+    this.assertAvailable();
+    const { plan, item } = await this.prisma.withTenant(principal.workspaceId, async (tx) => {
+      const plan = await this.loadPlan(tx, principal.workspaceId, planId);
+      if (plan.status !== 'review') throw new DomainError(ErrorCode.Conflict, 'This plan is not open for changes', 409);
+      if (plan.version !== version) throw stale();
+      const item = plan.items.find((i) => i.id === itemId);
+      if (!item || item.status === 'removed') throw notFound();
+      return { plan, item };
+    });
+    const fresh = await this.ideas.regeneratePostIdea(principal.workspaceId, plan.id, item.day, {
+      position: item.position,
+      productId: item.productId,
+    });
+    await this.prisma.withTenant(principal.workspaceId, async (tx) => {
+      const { count } = await tx.postPlan.updateMany({
+        where: { id: plan.id, version, status: 'review' },
+        data: { version: { increment: 1 } },
+      });
+      if (count === 0) throw stale();
+      const created = await tx.dailyIdea.create({ data: fresh });
+      await tx.postPlanItem.update({ where: { id: item.id }, data: { ideaId: created.id, message: null } });
+      if (item.ideaId) await tx.dailyIdea.updateMany({ where: { id: item.ideaId }, data: { status: 'dismissed' } });
+    });
+    return this.read(principal);
+  }
+
+  // A post whose product was changed keeps the idea made for the old product until that idea is made again.
+  private async hasStaleIdea(tx: TenantTx, items: { status: string; productId: string | null; ideaId: string }[]): Promise<boolean> {
+    const active = items.filter((item) => item.status !== 'removed' && item.ideaId);
+    if (active.length === 0) return false;
+    const ideas = await tx.dailyIdea.findMany({ where: { id: { in: active.map((item) => item.ideaId) } }, select: { id: true, productId: true } });
+    const productOf = new Map(ideas.map((idea) => [idea.id, idea.productId ?? null]));
+    return active.some((item) => (productOf.get(item.ideaId) ?? null) !== (item.productId ?? null));
+  }
+
   async confirmPlan(principal: AuthPrincipal, planId: string, version: number): Promise<Planner> {
     this.assertCanManage(principal);
     this.assertAvailable();
@@ -258,6 +333,9 @@ export class PlannerService {
       if (plan.version !== version) throw stale();
       if (!plan.items.some((i) => i.status !== 'removed')) {
         throw new DomainError(ErrorCode.Conflict, 'Keep at least one post in the plan', 409);
+      }
+      if (await this.hasStaleIdea(tx, plan.items)) {
+        throw new DomainError(ErrorCode.Conflict, 'Make the ideas again for the posts whose product changed, then confirm', 409);
       }
       const settings = planSettingsSchema.parse(plan.config);
       await assertPlatforms(tx, plan.brandId, settings.platforms);
@@ -325,9 +403,15 @@ export class PlannerService {
   private async reviewOf(tx: TenantTx, plan: ReviewSource): Promise<PlanReview> {
     const ideas = await tx.dailyIdea.findMany({
       where: { id: { in: plan.items.map((i) => i.ideaId) } },
-      select: { id: true, title: true, hook: true, productName: true },
+      select: { id: true, title: true, hook: true, productId: true },
     });
-    return toReview(plan, ideas);
+    const productIds = [...new Set(plan.items.flatMap((item) => (item.productId ? [item.productId] : [])))];
+    const [products, services] = await Promise.all([
+      tx.brandProduct.findMany({ where: { id: { in: productIds } }, select: { id: true, name: true } }),
+      tx.brandService.findMany({ where: { id: { in: productIds } }, select: { id: true, name: true } }),
+    ]);
+    const productNames = new Map([...products, ...services].map((offering) => [offering.id, offering.name]));
+    return toReview(plan, ideas, productNames);
   }
 
   private assertCanManage(principal: AuthPrincipal): void {
@@ -341,6 +425,11 @@ export class PlannerService {
       throw new DomainError(ErrorCode.Conflict, 'Planning is not set up on this server', 409);
     }
   }
+}
+
+// The distinct products the posts of a plan are about.
+function productsOf(assignments: readonly { productId: string | null }[]): string[] {
+  return [...new Set(assignments.flatMap((assignment) => (assignment.productId ? [assignment.productId] : [])))];
 }
 
 function isUniqueViolation(error: unknown): boolean {
