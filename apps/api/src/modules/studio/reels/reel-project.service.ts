@@ -8,6 +8,7 @@ import {
   type ReelProject,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
+import { CreditService } from '@/modules/billing';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
@@ -41,6 +42,7 @@ export class ReelProjectService {
     private readonly memory: MemoryService,
     private readonly runner: ReelJobRunner,
     private readonly presenter: ReelPresenter,
+    private readonly credits: CreditService,
   ) {}
 
   get available(): boolean {
@@ -54,6 +56,7 @@ export class ReelProjectService {
       this.findByKey(tx, workspaceId, idempotencyKey),
     );
     if (replay) return this.presenter.present(replay);
+    await this.credits.assertCanSpend(workspaceId);
     if (!this.available)
       throw new DomainError(
         ErrorCode.Conflict,

@@ -2,7 +2,7 @@
 
 AI-native marketing automation for local businesses and SMBs (India first). A URL and a budget become a running marketing engine: plan, create, approve, publish, measure, learn. The owner stays in control through graduated autonomy.
 
-Source documents: `MarketPilot_AI_Scope_of_Work.pdf` (full scope), `ARCHITECTURE.md` (how we build it), `DESIGN.md` (UI system), `docs/BUSINESS_BRAIN.md` (memory and knowledge system design, read before touching anything in `modules/memory` or the AI context pipeline). `docs/ONBOARDING.md` (registration, account types, website scan and review flow, read before touching onboarding or the crawler). `docs/COPILOT_AGENT.md` (copilot agent graph, tool registry, approvals, read before touching `modules/agents` or adding agent tools). `docs/REEL_STUDIO.md` (product reels from idea to storyboard to clips, read before touching `modules/studio/reels` or the `reel.*` AI tasks). `docs/DAILY_IDEAS.md` (4 post and 4 reel ideas per brand per day, read before touching `modules/studio/ideas` or the `ideas.*` AI tasks). `docs/CALENDAR.md` (posts, approval, scheduling and publishing, read before touching `modules/calendar` or `modules/publishing`). `docs/AUTO_PLANNER.md` (weekly drafts made from daily ideas, read before touching `modules/planner`). Read the relevant one before starting work in its area.
+Source documents: `MarketPilot_AI_Scope_of_Work.pdf` (full scope), `ARCHITECTURE.md` (how we build it), `DESIGN.md` (UI system), `docs/BUSINESS_BRAIN.md` (memory and knowledge system design, read before touching anything in `modules/memory` or the AI context pipeline). `docs/ONBOARDING.md` (registration, account types, website scan and review flow, read before touching onboarding or the crawler). `docs/COPILOT_AGENT.md` (copilot agent graph, tool registry, approvals, read before touching `modules/agents` or adding agent tools). `docs/REEL_STUDIO.md` (product reels from idea to storyboard to clips, read before touching `modules/studio/reels` or the `reel.*` AI tasks). `docs/DAILY_IDEAS.md` (4 post and 4 reel ideas per brand per day, read before touching `modules/studio/ideas` or the `ideas.*` AI tasks). `docs/CALENDAR.md` (posts, approval, scheduling and publishing, read before touching `modules/calendar` or `modules/publishing`). `docs/AUTO_PLANNER.md` (weekly drafts made from daily ideas, read before touching `modules/planner`). `docs/BILLING.md` (plans, metered credits, Cashfree payments, read before touching `modules/billing` or charging credits). Read the relevant one before starting work in its area.
 
 ## Team and constraints
 
@@ -61,10 +61,10 @@ All UI follows `DESIGN.md`. Use tokens only: no raw hex, no arbitrary pixel valu
 ## Working agreements
 
 - Check `ARCHITECTURE.md` and existing modules before adding code. Extend, do not duplicate.
-- Third-party API details (Meta, Google, WhatsApp, Razorpay) change often: read current official docs before implementing a connector.
+- Third-party API details (Meta, Google, WhatsApp, Cashfree) change often: read current official docs before implementing a connector.
 - Ask before: adding a dependency with a large footprint, changing the data model of memory or credits, or anything that spends real money or posts to real accounts.
 - Prefer the smallest change that meets the acceptance criteria in the scope document.
 
 ## Current phase
 
-Phase 1 lean MVP. In scope: M1 identity and tenancy, M2 Brand Brain, M3 text, image and template reels, M4 basic library, M5 calendar and planner, M6 Facebook and Instagram publishing, M8 copilot, strategist and creative agents, M9 organic analytics, M13 billing and credits (Razorpay), PWA. Everything else is deferred; see ARCHITECTURE.md section 12.
+Phase 1 lean MVP. In scope: M1 identity and tenancy, M2 Brand Brain, M3 text, image and template reels, M4 basic library, M5 calendar and planner, M6 Facebook and Instagram publishing, M8 copilot, strategist and creative agents, M9 organic analytics, M13 billing and credits (Cashfree, see `docs/BILLING.md`), PWA. Everything else is deferred; see ARCHITECTURE.md section 12.

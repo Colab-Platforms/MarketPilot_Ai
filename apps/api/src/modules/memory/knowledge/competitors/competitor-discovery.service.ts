@@ -10,6 +10,7 @@ import {
   type AiCompetitor,
   type CompetitorDiscoveryInput,
 } from '@/modules/ai';
+import { EntitlementService } from '@/modules/billing';
 import { BrandProfileService } from '@/modules/brand';
 import { CrawlerPort } from '../crawler/crawler.port';
 import { parsePage } from '../crawler/parse-page';
@@ -64,6 +65,7 @@ export class CompetitorDiscoveryService {
     private readonly ai: AiService,
     private readonly profiles: BrandProfileService,
     private readonly crawler: CrawlerPort,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async start(workspaceId: string, brandId: string): Promise<void> {
@@ -102,9 +104,10 @@ export class CompetitorDiscoveryService {
       return this.finish(workspaceId, runId, { status: 'failed', found: 0, message: FAILED_MESSAGE });
     }
 
-    const confirmed = (await Promise.all(result.competitors.map((c) => this.confirm(c)))).filter(
-      (c): c is AiCompetitor & { logoUrl: string | null } => c !== null,
-    );
+    const allowed = await this.entitlements.competitorLimit(workspaceId);
+    const confirmed = (await Promise.all(result.competitors.map((c) => this.confirm(c))))
+      .filter((c): c is AiCompetitor & { logoUrl: string | null } => c !== null)
+      .slice(0, allowed);
     await this.prisma.withTenant(workspaceId, (tx) =>
       tx.brandCompetitor.createMany({
         data: confirmed.map((c) => ({

@@ -11,6 +11,7 @@ import {
   type WorkspaceRole,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
+import { EntitlementService } from '@/modules/billing';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
 import { postInclude, toPost, type PostRow } from './post.mapper';
@@ -56,6 +57,7 @@ export class PostsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly profiles: BrandProfileService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async create(actor: PostActor, input: CreatePost, idempotencyKey: string, origin?: DraftOrigin): Promise<Post> {
@@ -124,6 +126,7 @@ export class PostsService {
   async schedule(actor: PostActor, id: string, input: SchedulePost): Promise<Post> {
     assertCanEdit(actor.role);
     return this.change(actor, id, input.version, 'scheduled', async (tx, post, version) => {
+      if (!post.scheduledAt) await this.entitlements.assertCanSchedule(tx, actor.workspaceId);
       const scheduledAt = futureInstant(input.day, input.time, post.timeZone);
       await this.resetTargets(tx, id, scheduledAt);
       let approval: Partial<ApprovalState> = {};

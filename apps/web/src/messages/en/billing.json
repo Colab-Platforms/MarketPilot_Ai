@@ -1,0 +1,96 @@
+{
+  "plan": {
+    "current": "Current plan",
+    "renews": "Active until {date}",
+    "freeRenews": "Refills on {date}"
+  },
+  "credits": {
+    "left": "Credits left",
+    "fromPlan": "From your plan: {count}",
+    "fromTopup": "Bought: {count}",
+    "hint": "Credits are used only when AI does work for you, like a chat reply, an image or a reel. The cost is what the AI really used.",
+    "empty": "You are out of credits. Top up or upgrade to keep creating."
+  },
+  "plans": {
+    "title": "Plans",
+    "perMonth": "/month",
+    "plusGst": "+ {percent}% GST",
+    "creditsPerMonth": "{count} credits every month",
+    "choose": "Choose {name}",
+    "yourPlan": "Your plan",
+    "downgrade": "Active plan is higher",
+    "talkToUs": "Talk to us",
+    "custom": "Custom"
+  },
+  "features": {
+    "competitors": "{count, plural, one {# competitor tracked} other {# competitors tracked}}",
+    "scheduled": "{count} scheduled posts a month",
+    "unlimitedScheduled": "Unlimited scheduled posts",
+    "aiCaptions": "AI captions and hashtags",
+    "analyticsLimited": "Basic analytics",
+    "analyticsAdvanced": "Advanced analytics",
+    "ideasOnce": "Ideas once",
+    "ideasDaily": "Fresh ideas every day",
+    "leadBot": "Lead generation bot"
+  },
+  "topup": {
+    "title": "Top up credits",
+    "description": "Extra credits are used after your plan credits and never expire.",
+    "credits": "{count} credits",
+    "buy": "Buy",
+    "paidOnly": "Top-ups are available on Starter and Growth."
+  },
+  "history": {
+    "title": "Credit history",
+    "empty": "Nothing yet. Credits used and added will show up here.",
+    "grant": "Monthly credits",
+    "topup": "Top-up",
+    "spend": "Used",
+    "release": "Returned",
+    "expire": "Expired",
+    "adjust": "Adjustment",
+    "chat": "Chat",
+    "image": "Images",
+    "reel": "Reels",
+    "caption": "Captions"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "plan": "{name} plan, 1 month",
+    "topup": "{count} credits",
+    "price": "Price",
+    "gst": "GST ({percent}%)",
+    "total": "Total to pay",
+    "pay": "Pay {amount}",
+    "secure": "Secure payment by Cashfree. A GST invoice is sent to your email.",
+    "onlyOwner": "Only the owner or an admin can buy a plan or credits.",
+    "failed": "We could not start the payment. Try again.",
+    "cancel": "Cancel"
+  },
+  "return": {
+    "checking": "Confirming your payment...",
+    "paid": "Payment received",
+    "paidBody": "Your credits are ready to use.",
+    "failed": "Payment did not go through",
+    "failedBody": "You were not charged. If money left your account, it is returned by your bank in a few days.",
+    "pending": "Still waiting for the bank",
+    "pendingBody": "This can take a minute. You can leave this page; your credits are added once the payment is confirmed.",
+    "missing": "No payment to show",
+    "back": "Back to billing"
+  },
+  "enterprise": {
+    "title": "Enterprise",
+    "description": "More brands, more people and custom limits. Tell us about your team and we will get back to you.",
+    "name": "Your name",
+    "email": "Work email",
+    "phone": "Phone",
+    "company": "Company",
+    "teamSize": "Team size",
+    "teamSizeHelper": "Optional",
+    "message": "What do you need?",
+    "submit": "Send request",
+    "sending": "Sending...",
+    "thanks": "Thank you. We will contact you soon.",
+    "failed": "We could not send your request. Try again."
+  }
+}

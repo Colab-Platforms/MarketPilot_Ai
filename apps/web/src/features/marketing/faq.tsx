@@ -20,7 +20,7 @@ const questions = [
   },
   {
     q: 'How does pricing work?',
-    a: 'Each plan includes credits every month. Every action, like an image post or a reel, shows its credit cost before you confirm. You pay in rupees, with UPI, cards or net banking, and get a GST invoice.',
+    a: 'Each plan includes credits every month, and prices are before 18% GST. Credits are used only when AI does work for you, like a chat reply, an image or a reel, and cost what the AI really used. Chat replies are a fraction of a credit; a reel costs more. You pay in rupees, with UPI, cards or net banking, and get a GST invoice.',
   },
 ];
 

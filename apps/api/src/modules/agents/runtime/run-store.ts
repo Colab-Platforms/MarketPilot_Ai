@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type AgentRunStatus, type PendingAction, type ToolCallStatus } from '@prisma/client';
 import type { ApprovalBlock } from '@marketpilot/contracts';
 import type { Proposal } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import type { LlmUsage } from '@/modules/ai';
+import { CreditService, costOf } from '@/modules/billing';
 
 export interface ToolCallRecord {
   workspaceId: string;
@@ -33,7 +35,10 @@ const json = (value: unknown) => value as Prisma.InputJsonValue;
 // replayed graph step finds its earlier row instead of adding another.
 @Injectable()
 export class RunStore {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credits: CreditService,
+  ) {}
 
   async recordToolCall(record: ToolCallRecord): Promise<void> {
     await this.prisma.withTenant(record.workspaceId, (tx) =>
@@ -115,6 +120,14 @@ export class RunStore {
           ...(!run.models.includes(usage.model) && { models: { push: usage.model } }),
         },
       });
+    });
+    // Every model call in a chat turn is charged at what it cost; the ledger sums them for the user.
+    await this.credits.meter({
+      workspaceId,
+      feature: 'chat',
+      costUsd: costOf(usage),
+      key: `run:${runId}:${randomUUID()}`,
+      referenceId: runId,
     });
   }
 

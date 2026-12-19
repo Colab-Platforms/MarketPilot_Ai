@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AiModule } from '@/modules/ai';
+import { BillingModule } from '@/modules/billing';
 import { BrandModule } from '@/modules/brand';
 import { CompetitorDiscoveryService } from './competitors/competitor-discovery.service';
 import { CompetitorResearchService } from './competitors/competitor-research.service';
@@ -20,7 +21,7 @@ import { ScanService } from './scan.service';
 import { WebsiteScanner } from './website-scanner';
 
 @Module({
-  imports: [BrandModule, AiModule],
+  imports: [BrandModule, AiModule, BillingModule],
   providers: [
     { provide: CrawlerPort, useFactory: (): CrawlerPort => new HttpFetcher() },
     { provide: WebsiteScanner, useFactory: (crawler: CrawlerPort) => new WebsiteScanner(crawler), inject: [CrawlerPort] },

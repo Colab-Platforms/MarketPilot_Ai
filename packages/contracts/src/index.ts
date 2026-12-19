@@ -8,3 +8,4 @@ export * from './studio';
 export * from './assets';
 export * from './calendar';
 export * from './publishing';
+export * from './billing';

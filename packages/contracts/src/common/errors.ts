@@ -9,6 +9,7 @@ export const ErrorCode = {
   Conflict: 'conflict',
   RateLimited: 'rate_limited',
   InsufficientCredits: 'insufficient_credits',
+  PlanLimitReached: 'plan_limit_reached',
   Internal: 'internal_error',
 } as const;
 

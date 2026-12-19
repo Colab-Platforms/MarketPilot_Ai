@@ -15,6 +15,7 @@ import {
 import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
+import { CreditService, costOf } from '@/modules/billing';
 import {
   assertCanPlan,
   assertEditable,
@@ -37,6 +38,7 @@ export class ReelStoryboardService {
     private readonly ai: AiService,
     private readonly runner: ReelJobRunner,
     private readonly presenter: ReelPresenter,
+    private readonly credits: CreditService,
   ) {}
 
   updateScene(
@@ -173,7 +175,7 @@ export class ReelStoryboardService {
       throw new DomainError(ErrorCode.Internal, messageFor(error), 502);
     }
 
-    return this.edit(actor, id, async (tx, fresh) => {
+    const saved = await this.edit(actor, id, async (tx, fresh) => {
       const current = specOf(fresh, sceneId);
       await tx.reelScene.update({
         where: { id: sceneId },
@@ -184,6 +186,14 @@ export class ReelStoryboardService {
         data: { lastActionKey: actionKey, ...usageData(result.usage) },
       });
     });
+    await this.credits.meter({
+      workspaceId: actor.workspaceId,
+      feature: 'reel',
+      costUsd: costOf(result.usage),
+      key: `reel-scene:${id}:${actionKey}`,
+      referenceId: id,
+    });
+    return saved;
   }
 
   private edit(

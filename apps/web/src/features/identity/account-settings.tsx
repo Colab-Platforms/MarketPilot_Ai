@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Coins, MessageCircle } from 'lucide-react';
-import { Avatar, Badge, Button, Card } from '@marketpilot/ui';
-import { CREDIT_BALANCE } from '@/features/billing/credits-card';
+import { MessageCircle } from 'lucide-react';
+import { Avatar, Badge, Card } from '@marketpilot/ui';
+import { BillingPanel } from '@/features/billing/billing-panel';
 import { useAuthStore } from '@/lib/auth-store';
 import { ChannelsPanel } from '@/features/publishing/channels-panel';
 import { LanguageSetting } from './language-setting';
@@ -68,18 +68,7 @@ export function AccountSettings({ metaResult }: { metaResult?: string }) {
       </Section>
 
       <Section id="billing" title={t('billing.title')} description={t('billing.description')}>
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="flex size-12 items-center justify-center rounded-md bg-accent-subtle text-accent">
-            <Coins className="size-5" strokeWidth={1.5} aria-hidden="true" />
-          </span>
-          <div className="flex-1">
-            <p className="text-metric tabular-nums text-ink">{CREDIT_BALANCE}</p>
-            <p className="text-caption text-ink-secondary">{t('billing.creditsLeft')}</p>
-          </div>
-          <Button variant="secondary" disabled>
-            {t('billing.topUp')}
-          </Button>
-        </div>
+        <BillingPanel />
       </Section>
     </div>
   );

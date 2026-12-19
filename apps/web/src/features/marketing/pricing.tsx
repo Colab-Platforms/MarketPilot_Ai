@@ -1,32 +1,10 @@
-'use client';
-
-import { useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { Button, PillToggle, cn } from '@marketpilot/ui';
-import { CreditEstimator } from './credit-estimator';
-import { YEARLY_MONTHS_CHARGED, formatRupees, plans, type Plan } from './pricing-data';
+import { Button, cn } from '@marketpilot/ui';
+import { GST_PERCENT, formatRupees, plans, type Plan } from './pricing-data';
 import { Container, SectionIntro } from './section';
 
-type Billing = 'monthly' | 'yearly';
-
-const billingOptions = [
-  { value: 'monthly', label: 'Monthly' },
-  {
-    value: 'yearly',
-    ariaLabel: 'Yearly, 2 months free',
-    label: (
-      <>
-        Yearly
-        <span className="rounded-full bg-highlight-subtle px-2 py-0.5 text-caption font-bold text-highlight-text">2 months free</span>
-      </>
-    ),
-  },
-] as const;
-
-function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
-  const yearly = billing === 'yearly';
-  const price = yearly ? plan.monthlyPrice * YEARLY_MONTHS_CHARGED : plan.monthlyPrice;
+function PlanCard({ plan }: { plan: Plan }) {
   return (
     <div
       className={cn(
@@ -41,9 +19,8 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
         ) : null}
       </div>
       <p className="m-0 flex flex-wrap items-baseline gap-1">
-        {plan.fromPrice ? <span className="text-body font-semibold">from</span> : null}
-        <span className="font-display text-stat">{formatRupees(price)}</span>
-        <span className="text-body text-ink-tertiary">{yearly ? '/yr' : '/mo'}</span>
+        <span className="font-display text-stat">{plan.monthlyPrice === null ? 'Custom' : formatRupees(plan.monthlyPrice)}</span>
+        {plan.monthlyPrice ? <span className="text-body text-ink-tertiary">/mo + {GST_PERCENT}% GST</span> : null}
       </p>
       <span className="text-body text-ink-secondary">{plan.allowance}</span>
       <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
@@ -55,7 +32,7 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
         ))}
       </ul>
       <Button asChild size="lg" variant={plan.recommended ? 'primary' : 'secondary'} className="rounded-lg font-bold">
-        <Link href="/register">
+        <Link href={plan.href}>
           {plan.cta}
           <span className="sr-only"> with {plan.name}</span>
         </Link>
@@ -65,7 +42,6 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
 }
 
 export function Pricing() {
-  const [billing, setBilling] = useState<Billing>('monthly');
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-4 bg-canvas py-16 md:py-24">
       <Container className="flex flex-col gap-8">
@@ -76,14 +52,13 @@ export function Pricing() {
               In rupees, with UPI. <span className="whitespace-nowrap">No surprises.</span>
             </>
           }
-          aside={<PillToggle label="Billing period" options={billingOptions} value={billing} onChange={setBilling} />}
+          description="Prices are before 18% GST, which is added at checkout. Credits are used only when AI does work for you, and cost what the AI really used."
         />
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} billing={billing} />
+            <PlanCard key={plan.name} plan={plan} />
           ))}
         </div>
-        <CreditEstimator />
       </Container>
     </section>
   );

@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { ErrorCode, contentLanguageFromCode, type CaptionSuggestions, type SuggestCaption } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
+import { CreditService, EntitlementService, costOf } from '@/modules/billing';
 import { PrismaService } from '@/infra/prisma';
 import { REDIS } from '@/infra/redis';
 import { AiService, LlmError } from '@/modules/ai';
@@ -25,6 +27,8 @@ export class CaptionService {
     private readonly profiles: BrandProfileService,
     private readonly memory: MemoryService,
     private readonly ai: AiService,
+    private readonly entitlements: EntitlementService,
+    private readonly credits: CreditService,
     @Inject(REDIS) private readonly redis: Redis | null,
   ) {}
 
@@ -32,6 +36,8 @@ export class CaptionService {
   async suggest(actor: PostActor, input: SuggestCaption): Promise<CaptionSuggestions> {
     assertCanEdit(actor.role);
     if (!this.ai.available) throw unavailable();
+    await this.entitlements.assertAiCaptions(actor.workspaceId);
+    await this.credits.assertCanSpend(actor.workspaceId);
     await this.assertWithinLimit(actor.workspaceId);
 
     const { brandId, format, media, imageUrls, productIds } = await this.prisma.withTenant(actor.workspaceId, async (tx) => {
@@ -46,7 +52,7 @@ export class CaptionService {
     });
 
     try {
-      const { options } = await this.ai.writeCaptions({
+      const { options, usage } = await this.ai.writeCaptions({
         contextText: context.text,
         platforms: input.platforms,
         format,
@@ -55,6 +61,12 @@ export class CaptionService {
         note: input.note,
         language: input.language ?? contentLanguageFromCode(context.facts.find((f) => f.key === 'brand.language')?.value),
         wordsToAvoid: context.facts.filter((f) => f.key === 'wordsToAvoid').flatMap((f) => f.value.split(',')),
+      });
+      await this.credits.meter({
+        workspaceId: actor.workspaceId,
+        feature: 'caption',
+        costUsd: costOf(usage),
+        key: `caption:${randomUUID()}`,
       });
       return { options };
     } catch (error) {
