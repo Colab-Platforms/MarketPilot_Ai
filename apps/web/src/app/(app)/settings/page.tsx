@@ -12,7 +12,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const t = await getTranslations('settings');
   const { meta } = await searchParams;
   return (
-    <div className="mx-auto w-full max-w-content">
+    <div className="mx-auto w-full max-w-wide">
       <PageHeader title={t('title')} description={t('description')} />
       <AccountSettings metaResult={meta} />
     </div>

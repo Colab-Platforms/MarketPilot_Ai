@@ -42,7 +42,7 @@ export function EnterpriseForm() {
   if (sent) return <Alert tone="success">{t('thanks')}</Alert>;
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
+    <form onSubmit={(event) => void submit(event)} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label={t('name')} error={errors.name}>
         <Input name="name" autoComplete="name" required />
       </Field>
@@ -58,11 +58,11 @@ export function EnterpriseForm() {
       <Field label={t('teamSize')} helper={t('teamSizeHelper')}>
         <Input name="teamSize" />
       </Field>
-      <Field label={t('message')} error={errors.message}>
+      <Field label={t('message')} error={errors.message} className="sm:col-span-2">
         <Textarea name="message" rows={4} />
       </Field>
-      {failure ? <Alert tone="danger">{failure}</Alert> : null}
-      <Button type="submit" loading={sending} className="self-start">
+      {failure ? <Alert tone="danger" className="sm:col-span-2">{failure}</Alert> : null}
+      <Button type="submit" loading={sending} className="sm:col-span-2 sm:justify-self-start">
         {sending ? t('sending') : t('submit')}
       </Button>
     </form>
