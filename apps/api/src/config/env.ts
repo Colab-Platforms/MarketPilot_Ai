@@ -102,6 +102,9 @@ const envSchema = z.object({
   // Google sign-in is off until both are set.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // Signs the short-lived OAuth flow cookie. Separate from JWT_ACCESS_SECRET; Google sign-in stays off unless
+  // this is set, at least 32 characters, and different from JWT_ACCESS_SECRET.
+  GOOGLE_OAUTH_FLOW_SECRET: z.string().min(1).optional(),
   // Must exactly match an "Authorized redirect URI" in Google Cloud.
   GOOGLE_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/auth/google/callback'),
   // Facebook and Instagram connection. Off until the app id, secret, login configuration and

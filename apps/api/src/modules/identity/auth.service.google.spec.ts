@@ -67,4 +67,27 @@ describe('AuthService.signInWithGoogle', () => {
     await service.signInWithGoogle(profile, meta);
     expect(update.mock.calls[0]![0].data).not.toHaveProperty('passwordHash');
   });
+
+  it('links a Google ID to an existing account that has none, once Google has verified the email', async () => {
+    const { service, update } = build({ byEmail: { id: 'u1', email: profile.email, name: 'Owner', passwordHash: null, googleSub: null, emailVerifiedAt: new Date() } });
+    await service.signInWithGoogle(profile, meta);
+    expect(update.mock.calls[0]![0].data).toMatchObject({ googleSub: 'g-1' });
+  });
+
+  it('signs in normally when the account already has this same Google ID, and changes nothing', async () => {
+    const { service, update } = build({ bySub: { id: 'u1', email: profile.email, name: 'Owner', googleSub: 'g-1', emailVerifiedAt: new Date() } });
+    const result = await service.signInWithGoogle(profile, meta);
+    expect(result.body.accessToken).toBe('access');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('refuses an account that already has a different Google ID, and never overwrites it', async () => {
+    const { service, update } = build({
+      byEmail: { id: 'u1', email: profile.email, name: 'Owner', passwordHash: 'x', googleSub: 'g-ORIGINAL', emailVerifiedAt: new Date() },
+    });
+    const error = await service.signInWithGoogle(profile, meta).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ status: 409 });
+    expect((error as Error).message).not.toContain(profile.email);
+    expect(update).not.toHaveBeenCalled();
+  });
 });

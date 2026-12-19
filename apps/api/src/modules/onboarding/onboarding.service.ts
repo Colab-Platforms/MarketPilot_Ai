@@ -256,7 +256,7 @@ function asRecord(value: Prisma.JsonValue): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : {};
 }
 
-function toState(session: OnboardingSession, brand: BrandSnapshot): OnboardingState {
+export function toState(session: OnboardingSession, brand: BrandSnapshot): OnboardingState {
   return {
     sessionId: session.id,
     status: session.status,
