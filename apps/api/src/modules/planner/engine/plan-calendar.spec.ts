@@ -145,3 +145,57 @@ describe('plan period from a chosen start date', () => {
     expect(passed).toBe(0);
   });
 });
+
+describe('planCalendar with chosen posting dates', () => {
+  it('posts on exactly the chosen dates, at each chosen time, in order', () => {
+    const { slots } = planCalendar({
+      period: 'week',
+      from: '2026-12-19',
+      postingDates: ['2026-12-22', '2026-12-19'],
+      postsPerDay: 2,
+      times: ['18:00', '09:00'],
+    });
+    expect(slots).toEqual([
+      { day: '2026-12-19', time: '09:00' },
+      { day: '2026-12-19', time: '18:00' },
+      { day: '2026-12-22', time: '09:00' },
+      { day: '2026-12-22', time: '18:00' },
+    ]);
+  });
+
+  it('makes one post per chosen date and time: three dates, four times, twelve posts', () => {
+    const { slots } = planCalendar({
+      period: 'week',
+      from: '2027-01-04',
+      postingDates: ['2027-01-04', '2027-01-05', '2027-01-08'],
+      postsPerDay: 4,
+      times: ['09:00', '13:00', '18:00', '20:00'],
+    });
+    expect(slots).toHaveLength(12);
+    expect(new Set(slots.map((slot) => `${slot.day} ${slot.time}`)).size).toBe(12);
+    expect([...new Set(slots.map((slot) => slot.time))]).toEqual(['09:00', '13:00', '18:00', '20:00']);
+  });
+
+  it('ignores a chosen date that falls outside the seven days', () => {
+    const { slots } = planCalendar({
+      period: 'week',
+      from: '2026-12-19',
+      postingDates: ['2026-12-19', '2026-12-26'],
+      postsPerDay: 1,
+      times: ['18:00'],
+    });
+    expect(slots.map((slot) => slot.day)).toEqual(['2026-12-19']);
+  });
+
+  it('crosses a year boundary with chosen dates', () => {
+    const { slots } = planCalendar({
+      period: 'week',
+      from: '2026-12-28',
+      postingDates: ['2027-01-01', '2026-12-29'],
+      postsPerDay: 1,
+      times: ['18:00'],
+    });
+    expect(slots.map((slot) => slot.day)).toEqual(['2026-12-29', '2027-01-01']);
+  });
+});
+

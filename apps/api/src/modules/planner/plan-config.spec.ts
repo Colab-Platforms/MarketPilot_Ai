@@ -3,7 +3,7 @@ import { createPlanSchema, planSettingsSchema, resizePlanTimes } from '@marketpi
 const base = {
   format: 'image',
   period: 'week',
-  postingDays: [0, 2, 4],
+  postingDates: ['2099-01-05', '2099-01-07', '2099-01-09'],
   productIds: [],
   platforms: ['instagram'],
 };
@@ -83,3 +83,42 @@ describe('resizePlanTimes', () => {
     expect(resizePlanTimes(['09:00', '13:00', '20:00'], 1)).toEqual(['09:00']);
   });
 });
+
+describe('posting dates', () => {
+  it('accepts chosen dates in the request', () => {
+    expect(createPlanSchema.safeParse(request({ postingDates: ['2099-01-05'] })).success).toBe(true);
+  });
+
+  it('refuses the old weekday list in the request', () => {
+    expect(createPlanSchema.safeParse({ ...request({}), postingDates: undefined, postingDays: [0] }).success).toBe(false);
+  });
+
+  it('refuses a date that is not a calendar day', () => {
+    expect(createPlanSchema.safeParse(request({ postingDates: ['2099-13-40'] })).success).toBe(false);
+  });
+
+  it('refuses the same date twice', () => {
+    expect(issuesOf(createPlanSchema.safeParse(request({ postingDates: ['2099-01-05', '2099-01-05'] })))).toContain('postingDates');
+  });
+
+  it('refuses more than seven dates', () => {
+    const eight = Array.from({ length: 8 }, (_, i) => `2099-01-0${i + 1}`);
+    expect(createPlanSchema.safeParse(request({ postingDates: eight })).success).toBe(false);
+  });
+
+  it('reads a saved plan that stored weekdays, unchanged', () => {
+    const parsed = planSettingsSchema.parse({ ...base, postingDays: [0, 2, 4], postsPerDay: 1, times: ['18:00'], productIds: [] });
+    expect(parsed.postingDays).toEqual([0, 2, 4]);
+  });
+
+  it('reads a saved plan that stored chosen dates', () => {
+    const parsed = planSettingsSchema.parse({ ...base, postingDates: ['2099-01-05'], postsPerDay: 1, times: ['18:00'], productIds: [] });
+    expect(parsed.postingDates).toEqual(['2099-01-05']);
+  });
+
+  it('refuses a saved plan with neither weekdays nor dates', () => {
+    const withoutDays = { format: 'image', period: 'week', platforms: ['instagram'], postsPerDay: 1, times: ['18:00'], productIds: [] };
+    expect(planSettingsSchema.safeParse(withoutDays).success).toBe(false);
+  });
+});
+

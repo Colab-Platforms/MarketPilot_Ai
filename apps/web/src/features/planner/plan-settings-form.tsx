@@ -9,7 +9,9 @@ import {
   PLAN_MAX_POSTS_PER_DAY,
   PLAN_PERIODS,
   planPeriodEnd,
-  postingDatesOf,
+  defaultPostingDates,
+  planWeekDays,
+  reconcilePostingDates,
   resizePlanTimes,
   type CreatePlanInput,
   type PlanFormat,
@@ -21,7 +23,7 @@ import { useProducts, useServices } from '@/features/profile/profile-api';
 import { useConnections } from '@/features/publishing/connections-api';
 import { ApiError } from '@/lib/api-client';
 import { type usePlanCommand } from './planner-api';
-import { dayLabel, longDayLabel } from './plan-format';
+import { dayLabel, dayOfMonthLabel, longDayLabel, shortWeekdayLabel } from './plan-format';
 
 export type PlanCommand = ReturnType<typeof usePlanCommand>;
 
@@ -31,13 +33,6 @@ const FORMAT_ENABLED = Object.fromEntries(PLAN_FORMATS.map((f) => [f.format, f.e
 const PERIODS = PLAN_PERIODS.map((p) => p.period);
 const PERIOD_ENABLED = Object.fromEntries(PLAN_PERIODS.map((p) => [p.period, p.enabled])) as Record<PlanPeriod, boolean>;
 const PLATFORMS: PostPlatform[] = ['instagram', 'facebook'];
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
-// A Monday, so the weekday labels run Monday to Sunday in any locale.
-const REFERENCE_MONDAY = Date.UTC(2027, 0, 4);
-const weekdayLabel = (index: number) =>
-  new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(new Date(REFERENCE_MONDAY + index * 86_400_000));
-const weekdayLong = (index: number) =>
-  new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' }).format(new Date(REFERENCE_MONDAY + index * 86_400_000));
 
 // Connected platforms and the catalogue, read once and shared by the form and its footer.
 export function usePlanOptions() {
@@ -84,13 +79,18 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
   const [format, setFormat] = useState<PlanFormat>('image');
   const [period, setPeriod] = useState<PlanPeriod>('week');
   const [postsPerDay, setPostsPerDay] = useState(1);
-  const [postingDays, setPostingDays] = useState<number[]>([0, 2, 4]);
+  // The posting days are calendar dates in the week shown below; they start on the default Monday, Wednesday and Friday.
+  const [postingDates, setPostingDates] = useState<string[]>(() => defaultPostingDates(today));
   // One time for each post a day; changing the count keeps the times already chosen.
   const [times, setTimes] = useState<string[]>(['18:00']);
   // The start day: today unless the owner picks a later one.
   const [startDay, setStartDay] = useState<string | null>(null);
   const start = startDay ?? today;
-  const postingDates = postingDatesOf({ from: start, postingDays });
+  // Moving the start day keeps the chosen dates that are still in the week, and drops the rest.
+  const changeStart = (value: string | null) => {
+    setStartDay(value);
+    setPostingDates((current) => reconcilePostingDates(current, value ?? today));
+  };
   const [allProducts, setAllProducts] = useState(true);
   const [productIds, setProductIds] = useState<string[]>([]);
   const [platforms, setPlatforms] = useState<PostPlatform[] | null>(null);
@@ -111,11 +111,10 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
   function submit(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (postingDays.length === 0) next.postingDays = t('needOneDay');
     if (!allProducts && productIds.length === 0) next.productIds = t('needOneProduct');
     if (chosenPlatforms.length === 0) next.platforms = t('needOnePlatform');
     if (start < today) next.startDay = t('pastStart');
-    else if (postingDates.length === 0) next.postingDays = t('noPostingDay');
+    else if (postingDates.length === 0) next.postingDates = t('needOneDay');
     if (times.some((time) => !time)) next.times = t('needTime');
     else if (new Set(times).size !== times.length) next.times = t('sameTime');
     setLocalErrors(next);
@@ -125,7 +124,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
       period,
       startDay: start,
       postsPerDay,
-      postingDays,
+      postingDates: [...postingDates].sort(),
       times,
       productIds: allProducts ? [] : productIds,
       platforms: chosenPlatforms,
@@ -180,7 +179,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end gap-3">
             <Field label={t('startDate')}>
-              <Input type="date" min={today} value={start} onChange={(event) => setStartDay(event.target.value || null)} />
+              <Input type="date" min={today} value={start} onChange={(event) => changeStart(event.target.value || null)} />
             </Field>
           </div>
           <div className="flex flex-col gap-1 rounded-lg border border-line bg-subtle p-3 text-caption text-ink-secondary" aria-live="polite">
@@ -188,7 +187,7 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
             <p>{t('endsOn')}: {longDayLabel(planPeriodEnd(start))}</p>
             <p>{t('duration')}: {t('durationDays', { count: PLAN_DAYS })}</p>
             {postingDates.length > 0 ? (
-              <p>{t('postingDates')}: {postingDates.map(dayLabel).join(', ')}</p>
+              <p>{t('postingDates')}: {[...postingDates].sort().map(dayLabel).join(', ')}</p>
             ) : (
               <p className="text-danger">{t('noPostingDay')}</p>
             )}
@@ -227,20 +226,21 @@ export function PlanSettingsForm({ formId, command, today }: { formId: string; c
         </Field>
       </div>
 
-      <Field label={t('postingDays')} error={error('postingDays')}>
+      <Field label={t('postingDays')} error={error('postingDates')}>
         <div role="group" aria-label={t('postingDays')} className="grid grid-cols-7 gap-1 md:gap-2">
-          {WEEKDAYS.map((index) => {
-            const selected = postingDays.includes(index);
+          {planWeekDays(start).map((day) => {
+            const selected = postingDates.includes(day);
             return (
               <button
-                key={index}
+                key={day}
                 type="button"
                 aria-pressed={selected}
-                aria-label={weekdayLong(index)}
+                aria-label={longDayLabel(day)}
                 className={dayCardClass(selected)}
-                onClick={() => setPostingDays((days) => toggle(days, index).sort((a, b) => a - b))}
+                onClick={() => setPostingDates((dates) => toggle(dates, day).sort())}
               >
-                <span className="text-caption font-semibold">{weekdayLabel(index)}</span>
+                <span className="text-caption font-semibold">{shortWeekdayLabel(day)}</span>
+                <span className="text-caption tabular-nums text-ink-secondary">{dayOfMonthLabel(day)}</span>
                 {selected ? (
                   <CheckCircle2 className="size-4 text-accent" strokeWidth={2} aria-hidden="true" />
                 ) : (

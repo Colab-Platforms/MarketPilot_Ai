@@ -27,3 +27,20 @@ export function postingDatesOf(input: { from: string; postingDays: readonly numb
   }
   return days;
 }
+
+// The seven days a plan covers, from its start day, in date order.
+export function planWeekDays(from: string): string[] {
+  return Array.from({ length: PLAN_WEEK_LAST_OFFSET + 1 }, (_, offset) => addPlanDays(from, offset));
+}
+
+// The posting days a new plan starts with: the Monday, Wednesday and Friday of its week.
+const DEFAULT_POSTING_WEEKDAYS = [0, 2, 4];
+export function defaultPostingDates(from: string): string[] {
+  return postingDatesOf({ from, postingDays: DEFAULT_POSTING_WEEKDAYS });
+}
+
+// When the start day moves, a selected date stays selected only while it is still in the week.
+export function reconcilePostingDates(selected: readonly string[], from: string): string[] {
+  const week = new Set(planWeekDays(from));
+  return selected.filter((day) => week.has(day)).sort();
+}

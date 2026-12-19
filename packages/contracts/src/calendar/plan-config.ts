@@ -24,27 +24,38 @@ export const PLAN_MAX_POSTS_PER_DAY = DAILY_IDEAS_PER_KIND;
 export const PLAN_MAX_PRODUCTS = 50;
 export const PLAN_MIN_SLOT_GAP_MINUTES = 60;
 
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-21');
+// A real calendar day: the shape is checked first, then that the date exists (no 31 February).
+const isRealDay = (value: string) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-21')
+  .refine(isRealDay, 'Use a date that exists');
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 18:30');
 
 // Suggested times for each post, in the order they are offered when another post is added.
 export const PLAN_DEFAULT_TIMES = ['18:00', '09:00', '13:00', '20:00'] as const;
 
-const settingsShape = {
+const baseShape = {
   format: planFormatSchema,
   period: planPeriodSchema,
   postsPerDay: z.number().int().min(1).max(PLAN_MAX_POSTS_PER_DAY),
-  // Monday is 0, Sunday is 6.
-  postingDays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
   // One time for each post a day, in the owner's own words: 09:00 and 18:00 are not an hourly step.
   times: z.array(clock).min(1).max(PLAN_MAX_POSTS_PER_DAY),
   productIds: z.array(z.string().uuid()).max(PLAN_MAX_PRODUCTS),
   platforms: z.array(postPlatformSchema).min(1).max(2),
 };
 
+// The days a plan posts on, as calendar dates in the brand's timezone. Each one is inside the plan's week.
+const postingDatesSchema = z.array(isoDay).min(1).max(7);
+// Saved plans from before posting dates were chosen stored weekdays instead: Monday is 0, Sunday is 6.
+const postingDaysSchema = z.array(z.number().int().min(0).max(6)).min(1).max(7);
+
 // Each list may hold an item once. Applied to both the stored snapshot and the request.
-function distinctLists(value: Partial<Record<'postingDays' | 'productIds' | 'platforms', unknown[]>>, ctx: z.RefinementCtx) {
-  for (const key of ['postingDays', 'productIds', 'platforms'] as const) {
+function distinctLists(value: Partial<Record<'postingDays' | 'postingDates' | 'productIds' | 'platforms', unknown[]>>, ctx: z.RefinementCtx) {
+  for (const key of ['postingDays', 'postingDates', 'productIds', 'platforms'] as const) {
     const items = value[key] ?? [];
     if (new Set(items).size !== items.length) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: 'Each choice can be picked once' });
@@ -83,14 +94,23 @@ function withTimes(value: unknown): unknown {
 // changes do not alter a plan already in review.
 export const planSettingsSchema = z.preprocess(
   withTimes,
-  z.object(settingsShape).strict().superRefine(distinctLists).superRefine(checkTimes),
+  z
+    .object({ ...baseShape, postingDays: postingDaysSchema.optional(), postingDates: postingDatesSchema.optional() })
+    .strict()
+    .superRefine(distinctLists)
+    .superRefine(checkTimes)
+    .superRefine((value, ctx) => {
+      if (!value.postingDays && !value.postingDates) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['postingDates'], message: 'Pick at least one day' });
+      }
+    }),
 );
 export type PlanSettings = z.infer<typeof planSettingsSchema>;
 
 // The request: the settings plus the first day to plan, in the brand's time zone. Null means
 // tomorrow, which the server works out from the brand's time zone.
 export const createPlanSchema = z
-  .object({ ...settingsShape, startDay: isoDay.nullable().default(null) })
+  .object({ ...baseShape, postingDates: postingDatesSchema, startDay: isoDay.nullable().default(null) })
   .strict()
   .superRefine(distinctLists)
   .superRefine(checkTimes);

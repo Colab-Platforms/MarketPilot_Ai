@@ -4,6 +4,7 @@ import {
   ErrorCode,
   PLAN_POSTS_PER_WEEK,
   planSettingsSchema,
+  planWeekDays,
   type CreatePlan,
   type Planner,
   type PlanPeriod,
@@ -163,11 +164,18 @@ export class PlannerService {
           format: input.format,
           period: input.period,
           postsPerDay: input.postsPerDay,
-          postingDays: input.postingDays,
+          postingDates: input.postingDates,
           times: input.times,
           productIds: input.productIds,
           platforms: input.platforms,
         });
+        // Only days inside the seven-day week can be posted on; the calendar never moves one outside it.
+        const week = new Set(planWeekDays(from));
+        if (settings.postingDates?.some((day) => !week.has(day))) {
+          throw new DomainError(ErrorCode.Validation, 'Pick days inside the plan’s seven days', 400, {
+            fields: { postingDates: 'Pick days inside the plan’s seven days' },
+          });
+        }
         await assertProducts(tx, brandId, settings.productIds);
         await assertPlatforms(tx, brandId, settings.platforms);
         if (await tx.postPlan.count({ where: { brandId, status: { in: [...OPEN] } } })) {

@@ -304,3 +304,23 @@ describe('Plan lifecycle: start dates and times that have passed', () => {
     expect(plan.message).toContain('No posting time is left');
   });
 });
+
+describe('Plan lifecycle: chosen posting dates reach the review', () => {
+  it('posts land on exactly the chosen dates, one per date at the chosen time', async () => {
+    const config = {
+      format: 'image',
+      period: 'week',
+      postsPerDay: 1,
+      postingDates: ['2027-01-04', '2027-01-06', '2027-01-09'],
+      times: ['18:00'],
+      productIds: [],
+      platforms: ['instagram'],
+    };
+    const { store, tick } = setup({ plans: [newPlan({ config, fromDay: '2027-01-04', toDay: '2027-01-10' })] });
+    await tick();
+    const plan = store.plans.get('plan-1')!;
+    expect(plan.status).toBe('review');
+    expect(plan.items.map((item) => `${item.day} ${item.time}`)).toEqual(['2027-01-04 18:00', '2027-01-06 18:00', '2027-01-09 18:00']);
+  });
+});
+

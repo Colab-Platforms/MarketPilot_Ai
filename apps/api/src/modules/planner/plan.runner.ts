@@ -132,6 +132,7 @@ export class PlanRunner {
     const { slots, passed } = planCalendar({
       period: plan.period as PlanPeriod,
       from: plan.fromDay!,
+      postingDates: settings.postingDates,
       postingDays: settings.postingDays,
       postsPerDay: settings.postsPerDay,
       times: settings.times,

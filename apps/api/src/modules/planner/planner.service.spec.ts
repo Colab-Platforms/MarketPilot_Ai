@@ -13,7 +13,7 @@ const request = {
   period: 'week' as const,
   startDay: future,
   postsPerDay: 1,
-  postingDays: [0, 2, 4],
+  postingDates: [future, '2099-01-07'],
   times: ['18:00'],
   productIds: [] as string[],
   platforms: ['instagram' as const],
@@ -67,7 +67,7 @@ describe('PlannerService.createPlan', () => {
         period: 'week',
         fromDay: future,
         toDay: '2099-01-11',
-        config: expect.objectContaining({ postingDays: [0, 2, 4], platforms: ['instagram'] }),
+        config: expect.objectContaining({ postingDates: [future, '2099-01-07'], platforms: ['instagram'] }),
       }),
     });
     expect(scanner.wake).toHaveBeenCalled();
@@ -90,13 +90,13 @@ describe('PlannerService.createPlan', () => {
 
     it('starts today, in the brand timezone, when no start day is given', async () => {
       const { service, tx } = build();
-      await service.createPlan(principal, { ...request, startDay: null }, 'key-default');
+      await service.createPlan(principal, { ...request, startDay: null, postingDates: ['2027-01-04'] }, 'key-default');
       expect(tx.postPlan.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fromDay: '2027-01-04', toDay: '2027-01-10' }) });
     });
 
     it('saves a future start day as the first of the seven days', async () => {
       const { service, tx } = build();
-      await service.createPlan(principal, { ...request, startDay: '2027-01-08' }, 'key-future');
+      await service.createPlan(principal, { ...request, startDay: '2027-01-08', postingDates: ['2027-01-08'] }, 'key-future');
       expect(tx.postPlan.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fromDay: '2027-01-08', toDay: '2027-01-14' }) });
     });
 
@@ -106,10 +106,19 @@ describe('PlannerService.createPlan', () => {
       expect(tx.postPlan.create).not.toHaveBeenCalled();
     });
 
+    it('refuses a chosen posting date outside the seven days, before saving anything', async () => {
+      const { service, tx } = build();
+      await expectValidation(
+        service.createPlan(principal, { ...request, startDay: '2027-01-04', postingDates: ['2027-01-04', '2027-01-11'] }, 'key-outside'),
+        'postingDates',
+      );
+      expect(tx.postPlan.create).not.toHaveBeenCalled();
+    });
+
     it('refuses a plan with no posting time left in its week, before saving anything', async () => {
       const { service, tx } = build();
       await expectValidation(
-        service.createPlan(principal, { ...request, startDay: '2027-01-04', postingDays: [0], times: ['09:00'], postsPerDay: 1 }, 'key-none'),
+        service.createPlan(principal, { ...request, startDay: '2027-01-04', postingDates: ['2027-01-04'], times: ['09:00'], postsPerDay: 1 }, 'key-none'),
         'startDay',
       );
       expect(tx.postPlan.create).not.toHaveBeenCalled();
@@ -169,7 +178,7 @@ describe('PlannerService.confirmPlan', () => {
     brandId: 'b1',
     status: 'review',
     version: 3,
-    config: { format: 'image', period: 'week', postsPerDay: 1, postingDays: [0], times: ['18:00'], productIds: [], platforms: ['instagram'] },
+    config: { format: 'image', period: 'week', postsPerDay: 1, postingDates: ['2027-01-04'], times: ['18:00'], productIds: [], platforms: ['instagram'] },
     confirmedAt: null,
     items: [{ id: 'i1', status: 'proposed' }],
     ...overrides,

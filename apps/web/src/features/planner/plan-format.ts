@@ -16,3 +16,13 @@ export function longDayLabel(day: string): string {
 export function calendarHref(from: string | null): string {
   return from ? `/calendar?from=${from}` : '/calendar';
 }
+
+// "Sat": the short weekday of a plan day.
+export function shortWeekdayLabel(day: string): string {
+  return new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+}
+
+// "19": the day of the month of a plan day.
+export function dayOfMonthLabel(day: string): string {
+  return String(Number(day.slice(8, 10)));
+}

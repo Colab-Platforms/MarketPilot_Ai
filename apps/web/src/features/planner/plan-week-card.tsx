@@ -1,11 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { PLAN_POSTS_PER_WEEK, type PlanRun } from '@marketpilot/contracts';
 import { Alert, Button, Skeleton, cn } from '@marketpilot/ui';
-import { PlanFlowDialog } from './plan-flow-dialog';
 import { isPlanning, usePlanner, usePlannerCommand } from './planner-api';
 
 function Progress({ run }: { run: PlanRun }) {
@@ -17,9 +16,9 @@ function Progress({ run }: { run: PlanRun }) {
   );
 }
 
+// On Home the button only leads to the Calendar, where the plan is configured. Nothing is created from here.
 export function PlanWeekCard({ className }: { className?: string }) {
   const t = useTranslations('dashboard.planner');
-  const [open, setOpen] = useState(false);
   const query = usePlanner();
   const command = usePlannerCommand();
   const shell = cn('flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 md:p-6', className);
@@ -66,16 +65,24 @@ export function PlanWeekCard({ className }: { className?: string }) {
                 {t('turnOff')}
               </Button>
             ) : null}
-            <Button className="min-h-touch" disabled={full} loading={planning || command.isPending} onClick={() => setOpen(true)}>
-              <Sparkles className="size-4" strokeWidth={2} aria-hidden="true" />
-              {t('planWeek')}
-            </Button>
+            {full ? (
+              <Button className="min-h-touch" disabled>
+                <Sparkles className="size-4" strokeWidth={2} aria-hidden="true" />
+                {t('planWeek')}
+              </Button>
+            ) : (
+              <Button asChild className="min-h-touch">
+                <Link href="/calendar">
+                  <Sparkles className="size-4" strokeWidth={2} aria-hidden="true" />
+                  {t('planWeek')}
+                </Link>
+              </Button>
+            )}
           </div>
         ) : null}
       </div>
       {command.isError ? <Alert tone="danger">{command.error.message}</Alert> : null}
       {!planning && run?.message ? <Alert tone={run.status === 'failed' ? 'danger' : 'warning'}>{run.message}</Alert> : null}
-      {open ? <PlanFlowDialog onClose={() => setOpen(false)} /> : null}
     </section>
   );
 }

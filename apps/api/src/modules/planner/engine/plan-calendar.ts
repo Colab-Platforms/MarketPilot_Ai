@@ -30,7 +30,10 @@ export function periodEnd(period: PlanPeriod, from: string): string {
 export interface PlanCalendarInput {
   period: PlanPeriod;
   from: string;
-  postingDays: readonly number[];
+  // The days the owner chose, as calendar dates. Saved plans from before dates were chosen use postingDays.
+  postingDates?: readonly string[];
+  // Monday is 0, Sunday is 6.
+  postingDays?: readonly number[];
   postsPerDay: number;
   // One time for each post a day, as the owner chose them.
   times: readonly string[];
@@ -53,10 +56,12 @@ export function planCalendar(input: PlanCalendarInput): { to: string; slots: Pla
   }
   const to = periodEnd(input.period, input.from);
   const times = [...input.times].sort();
+  const chosenDates = input.postingDates ? new Set(input.postingDates) : null;
   const slots: PlannedSlot[] = [];
   let passed = 0;
   for (let day = input.from; day <= to; day = addCalendarDays(day, 1)) {
-    if (!input.postingDays.includes(weekdayOf(day))) continue;
+    const posting = chosenDates ? chosenDates.has(day) : (input.postingDays ?? []).includes(weekdayOf(day));
+    if (!posting) continue;
     for (const time of times) {
       const slot = { day, time };
       if (input.notBefore && hasPassed(slot, input.notBefore)) {
