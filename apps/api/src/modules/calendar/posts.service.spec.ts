@@ -1,6 +1,7 @@
 import { createPostSchema } from '@marketpilot/contracts';
 import type { PrismaService, TenantTx } from '@/infra/prisma';
 import type { BrandProfileService } from '@/modules/brand';
+import type { EntitlementService } from '@/modules/billing';
 import { PostsService, type PostActor } from './posts.service';
 
 const owner: PostActor = { workspaceId: 'w1', userId: 'u1', role: 'owner' };
@@ -50,7 +51,7 @@ function setup(current = row()) {
     asset: { findMany: jest.fn().mockResolvedValue([{ id: 'a1', kind: 'image' }]) },
   } as unknown as TenantTx;
   const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx) } as unknown as PrismaService;
-  const service = new PostsService(prisma, {} as BrandProfileService);
+  const service = new PostsService(prisma, {} as BrandProfileService, {} as EntitlementService);
   return { service, written: () => updateMany.mock.calls[0][0].data };
 }
 
@@ -115,7 +116,7 @@ describe('PostsService drafts', () => {
     });
     (tx.asset.findMany as jest.Mock).mockResolvedValue([{ id: input.assetIds[0], kind: 'image' }]);
 
-    await new PostsService(prisma, profiles).create(owner, input, 'plan:1', { source: 'planner', sourceId: 's1' });
+    await new PostsService(prisma, profiles, {} as EntitlementService).create(owner, input, 'plan:1', { source: 'planner', sourceId: 's1' });
 
     expect(create.mock.calls[0][0].data).toMatchObject({ approval: 'pending', source: 'planner', sourceId: 's1' });
   });

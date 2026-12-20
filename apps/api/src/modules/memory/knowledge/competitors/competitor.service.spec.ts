@@ -20,7 +20,7 @@ function fakeTx(existing: Record<string, unknown> | null = null, count = 0) {
 }
 
 describe('CompetitorService', () => {
-  const service = new CompetitorService({} as never);
+  const service = new CompetitorService({} as never, { assertCompetitorSlot: async () => undefined } as never);
 
   it('adds an owner competitor as verified, with a clean website and domain', async () => {
     const { tx, competitor } = fakeTx();

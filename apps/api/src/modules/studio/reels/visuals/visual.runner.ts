@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { ReelTake as TakeRow } from '@prisma/client';
 import { PrismaService } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
+import { CreditService, costOf } from '@/modules/billing';
 import { AiService, LlmError, type ReelKeyframeBrief, type ReelPortraitBrief } from '@/modules/ai';
 import { generatedFolder } from '../../images/image-job.runner';
 import { messageFor } from '../reel-job.runner';
@@ -19,6 +20,7 @@ export class VisualRunner {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly storage: MediaStoragePort,
+    private readonly credits: CreditService,
   ) {}
 
   start(workspaceId: string, takes: TakeRow[]): void {
@@ -80,6 +82,13 @@ export class VisualRunner {
             costUsd: { increment: result.usage.costUsd ?? 0 },
           },
         });
+      });
+      await this.credits.meter({
+        workspaceId,
+        feature: 'reel',
+        costUsd: costOf(result.usage),
+        key: `reel-take:${take.id}`,
+        referenceId: take.projectId,
       });
     } catch (error) {
       const detail =

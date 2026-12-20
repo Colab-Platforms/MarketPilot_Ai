@@ -32,6 +32,22 @@ const envSchema = z.object({
     .transform((v) => v === 'true'),
   // INR per USD for billing display (docs/PRICING_COSTS.md: ₹95/USD + 5.5% OpenRouter fee).
   USD_TO_INR_RATE: z.coerce.number().positive().default(100.225),
+  // Credits (docs/BILLING.md). One credit is this many rupees of our real AI cost.
+  CREDIT_VALUE_INR: z.coerce.number().positive().default(5),
+  // What the gateway adds on top of provider prices (OpenRouter credit purchase fee).
+  PROVIDER_FEE_MULTIPLIER: z.coerce.number().min(1).default(1.055),
+  GST_PERCENT: z.coerce.number().min(0).max(40).default(18),
+  // Daily USD to INR market rate (ECB data, no key). FX_SEED_USD_INR is used until the first fetch works.
+  FX_RATE_URL: z.string().url().default('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR'),
+  FX_SEED_USD_INR: z.coerce.number().positive().default(95),
+  // Cashfree Payment Gateway. Payments are off until both are set. Sandbox keys work with CASHFREE_ENV=sandbox.
+  CASHFREE_APP_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  CASHFREE_SECRET_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  // Public base URL of this API, used for the webhook Cashfree calls.
+  API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  // Where sales inquiries from the enterprise form are emailed.
+  SALES_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
   // Competitor discovery (ADR 0007): the model that reads each web search, and which search runs.
   OPENROUTER_MODEL_SEARCH: z.string().min(1).default('anthropic/claude-haiku-5.5'),
   OPENROUTER_SEARCH_ENGINE: z.enum(['exa', 'native']).default('exa'),

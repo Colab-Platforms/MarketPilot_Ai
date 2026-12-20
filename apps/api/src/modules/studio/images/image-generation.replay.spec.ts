@@ -35,6 +35,7 @@ describe('ImageGenerationService.create: retried requests', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       config as never,
     );
 

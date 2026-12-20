@@ -1,6 +1,6 @@
 {
   "title": "Settings",
-  "description": "Your profile, channels and billing.",
+  "description": "Manage your own account, and the workspace you share with your team.",
   "profile": {
     "title": "Your profile",
     "description": "How you appear to your team.",
@@ -49,5 +49,39 @@
     "description": "Credits pay for AI drafts, images and reels.",
     "creditsLeft": "Credits left",
     "topUp": "Top up (coming soon)"
+  },
+  "nav": {
+    "label": "Settings sections",
+    "account": "Your account",
+    "workspace": "Workspace",
+    "profile": "Profile",
+    "preferences": "Preferences",
+    "channels": "Channels",
+    "billing": "Billing and credits",
+    "brand": "Brand profile"
+  },
+  "groups": {
+    "account": {
+      "title": "Your account",
+      "description": "Only you see and change these."
+    },
+    "workspace": {
+      "title": "Workspace · {name}",
+      "description": "Shared with everyone in this workspace."
+    }
+  },
+  "preferences": {
+    "title": "Preferences",
+    "theme": {
+      "title": "Theme",
+      "description": "You can also switch it with the moon button at the top.",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "brand": {
+    "title": "Brand profile",
+    "description": "What we know about your business. Every post is written from it.",
+    "open": "Open brand profile"
   }
 }

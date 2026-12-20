@@ -13,7 +13,7 @@ Browser / PWA (Next.js)
         |                          |
    Modules ----- AI layer          Worker (NestJS, same code)
         |           |                 |  publish, generate, sync, embed
-   PostgreSQL + pgvector       External: Meta, LLM and media providers, Razorpay, S3
+   PostgreSQL + pgvector       External: Meta, LLM and media providers, Cashfree, S3
 ```
 
 Principles: AI behind one door; propose versus execute; platform is source of truth; idempotent async work; tenant isolation by design; observable by default.
@@ -39,7 +39,7 @@ apps/
         publishing/       connectors, scheduler, publish jobs, reconciliation
         analytics/        sync, snapshots, digest
         agents/           strategist, creative, copilot, autonomy, run logs
-        billing/          plans, credits ledger, Razorpay, invoices
+        billing/          plans, credits ledger, Cashfree, invoices
         notifications/    in-app, email, push
         admin/            tenant tools, AI ops, integration health
       infra/              prisma, redis, storage, queue, llm-providers, platform adapters
@@ -195,7 +195,7 @@ Task registry entry (config, not code):
 
 ## 8. Billing and credits (`modules/billing`)
 
-- Razorpay for India (UPI, cards, mandates); Stripe added with international launch. GST invoices.
+- Cashfree for India (UPI, cards, netbanking; ADR 0018); Stripe added with international launch. Prices are before 18% GST. Credits are metered from real AI cost (`docs/BILLING.md`).
 - `credit_ledger` is double-entry style and append-only with a unique idempotency key. Long jobs reserve, then settle. Balance is derived, with a cached snapshot.
 - Plans and limits (brands, seats, channels, credits) live in config and are enforced by a single `EntitlementService`.
 
@@ -235,7 +235,7 @@ Dates assume focused full-time work and slip with platform approvals. Applicatio
 | 0. Foundations | Monorepo, CI, Docker Compose, design tokens, auth, tenancy with RLS, RBAC, audit, job infra | Login, workspace, brand creation, CI green with cross-tenant tests |
 | 1. Brain and Studio | M2 onboarding from URL, memory layers L1-L3, AI gateway, caption and image generation, credits ledger, asset library basics | URL to brand profile in under 90 s; generations carry a context bundle |
 | 2. Plan and Publish | Calendar, AI 30-day planner, approvals, Facebook and Instagram publishing, scheduler, retries, reconciliation | Reliable publish soak test |
-| 3. Learn and Earn | Insight sync, L4 consolidation, weekly digest, Razorpay billing and GST invoices, PWA, template reels | Closed beta with 10-30 workspaces |
+| 3. Learn and Earn | Insight sync, L4 consolidation, weekly digest, Cashfree billing and GST invoices, PWA, template reels | Closed beta with 10-30 workspaces |
 | Later | Ads (Meta then Google), inbox and WhatsApp, landing pages, email, agency and white-label, native app, public API | Gated by beta results and hiring |
 
 Deferred from MVP: M7 ads, M8 media buyer, analyst and community agents, M10 to M12, M14 beyond tenant tools and AI ops, M15 client links and WhatsApp approvals, M16 to M18, canvas editor, video editor lite. Generative product reels were pulled forward by the owner on 2026-11-20 (`docs/REEL_STUDIO.md`, ADR 0011).

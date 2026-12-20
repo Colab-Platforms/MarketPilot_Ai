@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AiModule } from '@/modules/ai';
 import { AssetsModule } from '@/modules/assets';
+import { BillingModule } from '@/modules/billing';
 import { BrandModule } from '@/modules/brand';
 import { MemoryModule } from '@/modules/memory';
 import { StudioAgentTools } from './agent-tools';
@@ -27,7 +28,7 @@ import { IdeasController } from './ideas/ideas.controller';
 import { IdeasService } from './ideas/ideas.service';
 
 @Module({
-  imports: [AiModule, AssetsModule, BrandModule, MemoryModule],
+  imports: [AiModule, AssetsModule, BillingModule, BrandModule, MemoryModule],
   controllers: [StudioController, ReelsController, IdeasController],
   providers: [
     ImageGenerationService,

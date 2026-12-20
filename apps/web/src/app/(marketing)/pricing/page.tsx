@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button } from '@marketpilot/ui';
 import { ClosingBand } from '@/features/marketing/closing-band';
-import { CompareTable } from '@/features/marketing/compare-table';
 import { pricingQuestions } from '@/features/marketing/content/pricing-page';
 import { FaqSection } from '@/features/marketing/faq-section';
 import { PageHero } from '@/features/marketing/page-hero';
-import { PricingPlanner } from '@/features/marketing/pricing-planner';
+import { Pricing } from '@/features/marketing/pricing';
 import { Marker } from '@/features/marketing/section';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'MarketPilot plans in rupees with GST included. Estimate your month and see the plan that fits.',
+  description: 'Simple monthly plans in rupees, with credits for the AI work you use. Prices are before 18% GST, added at checkout.',
 };
 
 export default function PricingPage() {
@@ -24,17 +23,16 @@ export default function PricingPage() {
             Social media marketing plans, <Marker>in rupees</Marker>
           </>
         }
-        description="Tell us what you post in a month and we’ll show the plan that fits. Every plan includes GST, and you approve every post."
+        description="Monthly plans in rupees, with credits for the AI work you use. Prices are before 18% GST, added at checkout, and you approve every post."
       />
-      <PricingPlanner />
-      <CompareTable />
+      <Pricing />
       <FaqSection
         id="pricing-faq"
         title="Pricing questions"
         questions={pricingQuestions}
         intro={
           <>
-            <p className="text-lead text-ink-secondary">Credits, GST, yearly billing and changing your plan.</p>
+            <p className="text-lead text-ink-secondary">Plans are paid month by month, with credits for the AI work you use and top-ups when you need more.</p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
                 <Link href="/contact">Talk to us</Link>

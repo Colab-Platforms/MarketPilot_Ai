@@ -9,11 +9,8 @@ export const pageLinks = [
 export const copyLinks: Record<string, string> = {
   about: '/about',
   pricing: '/pricing',
-  plans: '/pricing#plans',
-  compare: '/pricing#compare',
-  credits: '/pricing#estimate',
   pricingFaq: '/pricing#pricing-faq',
-  agency: '/pricing#plan-agency',
+  enterprise: '/enterprise',
   contact: '/contact',
   help: '/help',
   helpStart: '/help#help-start',

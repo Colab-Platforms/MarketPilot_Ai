@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
@@ -10,6 +11,7 @@ import {
   type ReelBriefFacts,
   type ReelProduct,
 } from '@/modules/ai';
+import { CreditService, costOf } from '@/modules/billing';
 import { MemoryService, type ReelContext } from '@/modules/memory';
 import {
   briefOf,
@@ -71,6 +73,7 @@ export class ReelJobRunner {
     private readonly ai: AiService,
     private readonly memory: MemoryService,
     private readonly trends: ReelTrendService,
+    private readonly credits: CreditService,
   ) {}
 
   start(job: ReelJob, step: (job: ReelJob) => Promise<void>): void {
@@ -106,6 +109,13 @@ export class ReelJobRunner {
         data: { status: restingStatus(project), message: null, ...usageData(result.usage) },
       });
     });
+    await this.credits.meter({
+      workspaceId: job.workspaceId,
+      feature: 'reel',
+      costUsd: costOf(result.usage),
+      key: `reel-ideas:${project.id}:${batch}`,
+      referenceId: project.id,
+    });
   };
 
   storyboard(ideaId: string): (job: ReelJob) => Promise<void> {
@@ -138,6 +148,13 @@ export class ReelJobRunner {
             ...usageData(result.usage),
           },
         });
+      });
+      await this.credits.meter({
+        workspaceId: job.workspaceId,
+        feature: 'reel',
+        costUsd: costOf(result.usage),
+        key: `reel-storyboard:${project.id}:${randomUUID()}`,
+        referenceId: project.id,
       });
       // Only a new choice teaches anything; rewriting the storyboard for the same idea does not.
       if (project.chosenIdeaId !== ideaId) {

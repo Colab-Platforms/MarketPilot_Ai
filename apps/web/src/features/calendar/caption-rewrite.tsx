@@ -22,7 +22,7 @@ export function CaptionRewrite({ post }: { post: Post }) {
 
   const generate = () => {
     if (!trimmed) return;
-    rewrite.mutate({ postId: post.id, version: post.version, instruction: trimmed }, { onSuccess: setPreview });
+    rewrite.mutate({ postId: post.id, version: post.version, instruction: trimmed, requestId: crypto.randomUUID() }, { onSuccess: setPreview });
   };
 
   const apply = () => {

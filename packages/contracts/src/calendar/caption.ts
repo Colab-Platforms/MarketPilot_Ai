@@ -29,6 +29,8 @@ export const CAPTION_REWRITE_MAX_CHARS = 300;
 export const rewriteCaptionSchema = z
   .object({
     version: z.number().int().positive(),
+    // One id per Generate click. A retry of the same request repeats it, so it is charged only once.
+    requestId: z.string().uuid(),
     instruction: z
       .string()
       .trim()

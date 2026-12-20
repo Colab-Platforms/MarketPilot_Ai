@@ -1,22 +1,31 @@
+'use client';
+
 import Link from 'next/link';
 import { Coins } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@marketpilot/ui';
 
-// Billing (M13) has no balance endpoint yet, so the balance reads zero until it lands.
-export const CREDIT_BALANCE = 0;
+import { useBillingSummary } from './billing-api';
+import { formatCredits } from './format';
+
+// While the balance loads or fails, a dash is shown rather than a zero that would look like "out of credits".
+function useBalanceText(): string {
+  const summary = useBillingSummary();
+  return summary.data ? formatCredits(summary.data.credits.total) : '–';
+}
 
 const topUpClass =
   'flex min-h-touch items-center justify-center whitespace-nowrap rounded-lg bg-accent px-4 text-body font-semibold text-accent-on transition-colors duration-fast ease-standard hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-subtle';
 
 function Balance() {
   const t = useTranslations('shell.credits');
+  const balance = useBalanceText();
   return (
     <span className="flex items-center gap-3">
       <Coins className="size-5 shrink-0 text-ink-secondary" strokeWidth={2} aria-hidden="true" />
       <span className="flex flex-col">
         <span className="text-body text-ink-secondary">{t('left')}</span>
-        <span className="font-display text-heading font-bold tabular-nums text-ink">{CREDIT_BALANCE}</span>
+        <span className="font-display text-heading font-bold tabular-nums text-ink">{balance}</span>
       </span>
     </span>
   );
@@ -53,6 +62,7 @@ export function CreditsStrip({ className }: { className?: string }) {
 // In the top bar while the sidebar is a narrow icon rail.
 export function CreditsPill({ className }: { className?: string }) {
   const t = useTranslations('shell.credits');
+  const balance = useBalanceText();
   return (
     <Link
       href="/settings#billing"
@@ -62,7 +72,7 @@ export function CreditsPill({ className }: { className?: string }) {
       )}
     >
       <Coins className="size-4 text-accent" strokeWidth={1.5} aria-hidden="true" />
-      <span className="tabular-nums">{t('count', { count: CREDIT_BALANCE })}</span>
+      <span className="tabular-nums">{t('count', { count: balance })}</span>
     </Link>
   );
 }

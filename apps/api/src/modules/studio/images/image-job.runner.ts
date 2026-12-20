@@ -12,6 +12,7 @@ import {
   type LlmUsage,
 } from '@/modules/ai';
 import { AssetsService } from '@/modules/assets';
+import { CreditService, costOf } from '@/modules/billing';
 
 export interface ImageJob {
   generationId: string;
@@ -51,6 +52,7 @@ export class ImageJobRunner {
     private readonly ai: AiService,
     private readonly storage: MediaStoragePort,
     private readonly assets: AssetsService,
+    private readonly credits: CreditService,
   ) {}
 
   async run(job: ImageJob): Promise<void> {
@@ -75,6 +77,7 @@ export class ImageJobRunner {
       }),
     );
 
+    await this.chargeSpent(job, spent);
     const produced = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     const failures = results.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
     for (const failure of failures) this.logFailure(job.generationId, failure);
@@ -115,6 +118,18 @@ export class ImageJobRunner {
         createdByUserId: generation.createdByUserId,
         outputs,
       });
+    });
+  }
+
+  // Failed options still cost what the provider billed, so every model call that answered is charged.
+  private async chargeSpent(job: ImageJob, spent: LlmUsage[]): Promise<void> {
+    const costUsd = spent.reduce((sum, usage) => sum + costOf(usage), 0);
+    await this.credits.meter({
+      workspaceId: job.workspaceId,
+      feature: 'image',
+      costUsd,
+      key: `image:${job.generationId}`,
+      referenceId: job.generationId,
     });
   }
 

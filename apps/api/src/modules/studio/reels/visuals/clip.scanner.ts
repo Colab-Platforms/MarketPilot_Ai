@@ -1,3 +1,4 @@
+import { CreditService, FALLBACK_VIDEO_USD_PER_SECOND } from '@/modules/billing';
 import {
   Injectable,
   Logger,
@@ -51,6 +52,7 @@ export class ClipScanner implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly video: VideoService,
     private readonly storage: MediaStoragePort,
+    private readonly credits: CreditService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -205,6 +207,13 @@ export class ClipScanner implements OnApplicationBootstrap, OnModuleDestroy {
         where: { id: take.projectId },
         data: { costUsd: { increment: costUsd ?? 0 } },
       });
+    });
+    await this.credits.meter({
+      workspaceId: take.workspaceId,
+      feature: 'reel',
+      costUsd: costUsd ?? brief.durationSeconds * FALLBACK_VIDEO_USD_PER_SECOND,
+      key: `reel-clip:${take.id}`,
+      referenceId: take.projectId,
     });
     this.logger.log(
       `Clip ${take.id} ready from ${take.route} in ${Math.round((Date.now() - (take.startedAt ?? take.createdAt).getTime()) / 1000)}s cost=${costUsd ?? 'n/a'}`,
