@@ -77,6 +77,8 @@ export const postSchema = z.object({
   approval: postApprovalSchema,
   rejectionNote: z.string().nullable(),
   status: postStatusSchema,
+  // Made by Plan my week. Only these posts' captions can be rewritten with AI.
+  fromPlanner: z.boolean(),
   media: z.array(postMediaSchema),
   targets: z.array(postTargetSchema),
 });

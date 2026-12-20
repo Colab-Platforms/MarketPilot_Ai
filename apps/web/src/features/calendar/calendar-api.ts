@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   calendarSchema,
+  captionRewriteSchema,
   postSchema,
   readyToScheduleSchema,
   type CreatePostInput,
@@ -64,5 +65,18 @@ export function usePostCommand() {
     mutationFn: run,
     // Also after a failure: a conflict means what is on screen is out of date.
     onSettled: () => queryClient.invalidateQueries({ queryKey: calendarKey }),
+  });
+}
+
+// A preview of a new caption for a planner post. Saves nothing; applying goes through the post's own update.
+export function useCaptionRewrite() {
+  return useMutation({
+    mutationFn: async (input: { postId: string; version: number; instruction: string }) =>
+      captionRewriteSchema.parse(
+        await apiRequest(`/posts/${input.postId}/caption/rewrite`, {
+          method: 'POST',
+          body: { version: input.version, instruction: input.instruction },
+        }),
+      ),
   });
 }

@@ -21,3 +21,24 @@ export const captionSuggestionsSchema = z.object({
   options: z.array(z.object({ caption: z.string(), hashtags: z.array(z.string()) })),
 });
 export type CaptionSuggestions = z.infer<typeof captionSuggestionsSchema>;
+
+export const CAPTION_REWRITE_MAX_CHARS = 300;
+
+// Asks for a new caption for a saved planner post. The version is the one the owner is looking at, so a
+// rewrite made from an old caption is refused rather than applied.
+export const rewriteCaptionSchema = z
+  .object({
+    version: z.number().int().positive(),
+    instruction: z
+      .string()
+      .trim()
+      .min(1, 'Say what to change')
+      .max(CAPTION_REWRITE_MAX_CHARS, `Keep it under ${CAPTION_REWRITE_MAX_CHARS} characters`),
+  })
+  .strict();
+export type RewriteCaptionInput = z.input<typeof rewriteCaptionSchema>;
+export type RewriteCaption = z.output<typeof rewriteCaptionSchema>;
+
+// A preview. Nothing is saved until the owner applies it through the post's own update.
+export const captionRewriteSchema = z.object({ caption: z.string(), hashtags: z.array(z.string()) });
+export type CaptionRewrite = z.infer<typeof captionRewriteSchema>;

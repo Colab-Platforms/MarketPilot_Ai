@@ -30,6 +30,7 @@ export function toPost(row: PostRow, now = new Date()): Post {
     approval: row.approval,
     rejectionNote: row.rejectionNote,
     status: postStatus(row, now),
+    fromPlanner: row.source === 'planner',
     media: row.media.map((m) => toPostMedia({ id: m.assetId, ...m.asset })),
     targets: row.targets.map((t) => ({
       platform: t.platform,

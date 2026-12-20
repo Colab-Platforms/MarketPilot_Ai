@@ -17,6 +17,7 @@ import {
 import type { Post, PostFormat, PostPlatform } from '@marketpilot/contracts';
 import { Alert, Button, Field, PanelDialog, Textarea, cn } from '@marketpilot/ui';
 import { usePostCommand, type PostCommand } from './calendar-api';
+import { CaptionRewrite } from './caption-rewrite';
 import { useDayFormat } from './dates';
 import { MediaThumb, StatusBadge, isFrozen } from './post-display';
 import { usePostText } from './post-text';
@@ -242,6 +243,7 @@ export function PostDialog({
             <p className="whitespace-pre-wrap break-words rounded-md bg-subtle p-4 text-body">
               {post.caption || t('noCaption')}
             </p>
+            {canEdit && post.fromPlanner ? <CaptionRewrite post={post} /> : null}
           </div>
           {post.hashtags.length ? (
             <p className="break-words text-body text-accent">

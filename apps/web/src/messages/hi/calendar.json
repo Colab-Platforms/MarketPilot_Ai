@@ -90,6 +90,14 @@
     "scheduleFile": "{name} शेड्यूल करें"
   },
   "post": {
+    "rewriteAction": "Rewrite with AI",
+    "rewriteTitle": "Rewrite this caption",
+    "rewriteInstruction": "What should change?",
+    "rewriteGenerate": "Generate rewrite",
+    "rewritePreview": "Preview",
+    "rewriteApply": "Apply",
+    "rewriteTryAgain": "Try again",
+    "rewriteDiscard": "Discard",
     "previousPost": "पिछली पोस्ट",
     "nextPost": "अगली पोस्ट",
     "caption": "कैप्शन",

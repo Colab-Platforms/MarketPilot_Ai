@@ -33,3 +33,22 @@ describe('caption task', () => {
     expect(user.match(/<\/owner_note>/g)).toHaveLength(1);
   });
 });
+
+describe('composeCaptionPrompt: rewriting an existing caption', () => {
+  const base = { contextText: 'brand', platforms: ['instagram'], format: 'portrait', media: ['a cap'], note: '', wordsToAvoid: [], language: 'english' as const };
+
+  it('gives the model the current caption as data, and asks for a rewrite', () => {
+    const { user } = composeCaptionPrompt({ ...base, note: 'Make it shorter', current: { caption: 'Old words here', hashtags: ['cap'] } });
+    expect(user).toContain('<current_caption>');
+    expect(user).toContain('Old words here');
+    expect(user).toContain('#cap');
+    expect(user).toMatch(/Rewrite the current caption/);
+    expect(user).toContain('Make it shorter');
+  });
+
+  it('leaves the prompt for a new caption unchanged when there is no current caption', () => {
+    const { user } = composeCaptionPrompt({ ...base, note: 'About the cap' });
+    expect(user).not.toContain('<current_caption>');
+    expect(user).toContain('Write 3 caption options.');
+  });
+});

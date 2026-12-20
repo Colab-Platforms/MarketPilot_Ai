@@ -75,6 +75,9 @@ export function CalendarPage() {
   const today = calendar.data?.today ?? guessToday();
   const posts = calendar.data?.posts ?? [];
   const visible = applyFilters(posts, filters);
+  // The post as the calendar holds it now. The panel keeps the post from when it was opened, and a later save
+  // changes the version, so the dialog must read the post from the list to act on the version the server has.
+  const openPost = panel?.kind === 'post' ? (posts.find((post) => post.id === panel.post.id) ?? panel.post) : null;
   const postsByDay = groupBy(visible, (post) => post.day);
   const occasions = groupBy<Occasion>(upcomingOccasions(from, grid.length - 1), (occasion) => occasion.date);
   const isEmpty = posts.length === 0;
@@ -233,18 +236,18 @@ export function CalendarPage() {
           onClose={() => setPanel((current) => (current?.kind === 'day' ? null : current))}
         />
       ) : null}
-      {panel?.kind === 'post' ? (
+      {openPost ? (
         <PostDialog
-          key={panel.post.id}
-          post={panel.post}
-          position={postPosition(visible, panel.post)}
+          key={openPost.id}
+          post={openPost}
+          position={postPosition(visible, openPost)}
           onStep={(delta) => {
-            const next = visible[visible.findIndex((post) => post.id === panel.post.id) + delta];
+            const next = visible[visible.findIndex((post) => post.id === openPost.id) + delta];
             if (next) setPanel({ kind: 'post', post: next });
           }}
           canEdit={canEdit}
           canApprove={APPROVE_ROLES.has(role)}
-          onEdit={() => compose({ post: panel.post })}
+          onEdit={() => compose({ post: openPost })}
           onClose={() => setPanel((current) => (current?.kind === 'post' ? null : current))}
         />
       ) : null}

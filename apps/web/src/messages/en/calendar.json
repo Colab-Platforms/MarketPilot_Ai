@@ -90,6 +90,14 @@
     "scheduleFile": "Schedule {name}"
   },
   "post": {
+    "rewriteAction": "Rewrite with AI",
+    "rewriteTitle": "Rewrite this caption",
+    "rewriteInstruction": "What should change?",
+    "rewriteGenerate": "Generate rewrite",
+    "rewritePreview": "Preview",
+    "rewriteApply": "Apply",
+    "rewriteTryAgain": "Try again",
+    "rewriteDiscard": "Discard",
     "previousPost": "Previous post",
     "nextPost": "Next post",
     "caption": "Caption",
