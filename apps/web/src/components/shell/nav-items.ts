@@ -4,12 +4,13 @@ import {
   FolderOpen,
   House,
   IdCard,
+  Users,
   Settings,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 
-export type NavLabel = 'home' | 'create' | 'calendar' | 'library' | 'analytics' | 'brandProfile' | 'settings';
+export type NavLabel = 'home' | 'create' | 'calendar' | 'library' | 'analytics' | 'leads' | 'brandProfile' | 'settings';
 
 export interface NavItem {
   // Keys under `shell.nav`.
@@ -39,13 +40,14 @@ export const navGroups: NavGroup[] = [
     label: 'grow',
     items: [
       { label: 'analytics', href: '/analytics', icon: BarChart3 },
+      { label: 'leads', href: '/leads', icon: Users },
       { label: 'brandProfile', shortLabel: 'brandShort', href: '/brand', icon: IdCard },
     ],
   },
 ];
 
 // The phone tab bar fits five. Brand profile stays reachable from the account menu and Home.
-export const mobileNav: NavItem[] = navGroups.flatMap((group) => group.items).filter((item) => item.href !== '/brand');
+export const mobileNav: NavItem[] = navGroups.flatMap((group) => group.items).filter((item) => item.href !== '/brand' && item.href !== '/leads');
 
 export const secondaryNav: NavItem[] = [{ label: 'settings', href: '/settings', icon: Settings }];
 

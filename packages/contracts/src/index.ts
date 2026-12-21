@@ -9,3 +9,4 @@ export * from './assets';
 export * from './calendar';
 export * from './publishing';
 export * from './billing';
+export * from './leads';

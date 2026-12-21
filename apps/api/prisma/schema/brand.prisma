@@ -58,6 +58,8 @@ model Brand {
   posts              Post[]
   plannerSetting     PlannerSetting?
   postPlans          PostPlan[]
+  leadSearches       LeadSearch[]
+  leads              Lead[]
 
   @@unique([id, workspaceId])
   @@index([workspaceId])

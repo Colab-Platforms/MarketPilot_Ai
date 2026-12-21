@@ -35,6 +35,12 @@ export class EntitlementService {
     }
   }
 
+  async assertLeadBot(workspaceId: string): Promise<void> {
+    if (!(await this.of(workspaceId)).leadBot) {
+      throw planLimit('The lead bot is on the Growth plan. Upgrade to use it');
+    }
+  }
+
   async competitorLimit(workspaceId: string): Promise<number> {
     return (await this.of(workspaceId)).competitors;
   }

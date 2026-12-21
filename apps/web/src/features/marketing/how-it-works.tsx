@@ -135,7 +135,7 @@ export function HowItWorks() {
           </p>
           <figure className="m-0">
             <div aria-hidden="true" className="mx-auto max-w-form md:max-w-none">
-              <AppPreview screen={step.screen} url={`app.marketpilot.in/${step.path}`} />
+              <AppPreview screen={step.screen} url={`marketing.colabplatforms.ai/${step.path}`} />
             </div>
             <figcaption className="sr-only">Sample {step.name.toLowerCase()} screen for an example business.</figcaption>
           </figure>

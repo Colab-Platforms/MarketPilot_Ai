@@ -37,7 +37,7 @@ export function Hero() {
         <figure className="m-0">
           <div aria-hidden="true" className="flex flex-col items-center gap-6 xl:flex-row xl:items-start">
             <div className="w-full max-w-form md:max-w-none xl:min-w-0 xl:flex-1">
-              <AppPreview screen="home" url="app.marketpilot.in" priority />
+              <AppPreview screen="home" url="marketing.colabplatforms.ai" priority />
             </div>
             <div className="hidden w-aside shrink-0 flex-col items-center gap-6 xl:flex">
               <LearntCard className="w-full" />
