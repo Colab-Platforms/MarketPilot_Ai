@@ -193,6 +193,15 @@ export class AssetsService {
     });
   }
 
+  // The studio output a library picture came from, so the copilot can edit that generated image. Null when
+  // the picture is not in this workspace. Uploaded pictures have no studio output.
+  async studioOutputOf(workspaceId: string, assetId: string): Promise<{ studioOutputId: string | null } | null> {
+    const row = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.asset.findFirst({ where: { id: assetId, workspaceId, deletedAt: null }, select: { studioOutputId: true } }),
+    );
+    return row ? { studioOutputId: row.studioOutputId } : null;
+  }
+
   private assertCanManage(actor: AssetActor): void {
     if (!MANAGE_ROLES.has(actor.role)) {
       throw new DomainError(

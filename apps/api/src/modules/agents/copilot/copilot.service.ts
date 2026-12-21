@@ -4,17 +4,20 @@ import {
   type ApprovalDecisionInput,
   type ConversationMessages,
   type ConversationSummary,
+  type PageContext,
   type SendCopilotMessageInput,
   type UiBlock,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
+import { AssetsService } from '@/modules/assets';
 import { BrandProfileService, BrandService } from '@/modules/brand';
 import type { AuthPrincipal } from '@/modules/identity';
 import { ConversationStore, toMessageDto, toSummary, type Owner } from '../conversations/conversation-store';
 import { RunStore } from '../runtime/run-store';
 import { ToolRegistry } from '../runtime/tool-registry';
 import type { CopilotRun } from './graph/deps';
+import { resolvePageSelection } from './page-selection';
 import { CreditService } from '@/modules/billing';
 import { RunDriver, type EventSink, type TurnInput } from './run-driver';
 
@@ -46,6 +49,7 @@ export class CopilotService {
     private readonly registry: ToolRegistry,
     private readonly driver: RunDriver,
     private readonly credits: CreditService,
+    private readonly assets: AssetsService,
   ) {}
 
   async create(principal: AuthPrincipal): Promise<ConversationSummary> {
@@ -82,19 +86,27 @@ export class CopilotService {
   ): Promise<PreparedTurn> {
     await this.credits.assertCanSpend(principal.workspaceId);
     const conversation = await this.conversations.get(owner(principal), conversationId);
+    const page = await this.resolvedPage(principal.workspaceId, input.page);
     const { run, userMessage, replay } = await this.conversations.startRun(owner(principal), conversation, {
       text: input.text,
-      page: input.page,
+      page,
       idempotencyKey,
-      blocks: await this.attachments(principal.workspaceId, input),
+      blocks: await this.attachments(principal.workspaceId, page),
     });
-    const turn: TurnInput = { kind: 'message', text: input.text, page: input.page ?? null, userMessageId: userMessage.id };
+    const turn: TurnInput = { kind: 'message', text: input.text, page: page ?? null, userMessageId: userMessage.id };
     return this.prepared(principal, conversation.id, conversation.brandId, run.id, replay, turn);
   }
 
+  // A picture picked in the calendar arrives as a library id. Only a generated picture has a studio output,
+  // and only that kind can be edited, so the id is swapped for it here. An uploaded picture stays a library
+  // picture that the copilot can see is selected but cannot edit. A picture outside the workspace is dropped.
+  private resolvedPage(workspaceId: string, page: PageContext | undefined): Promise<PageContext | undefined> {
+    return resolvePageSelection(page, (assetId) => this.assets.studioOutputOf(workspaceId, assetId));
+  }
+
   // What the owner attached, looked up from its id so nothing the browser says about it is trusted.
-  private async attachments(workspaceId: string, input: SendCopilotMessageInput): Promise<UiBlock[]> {
-    const selection = input.page?.selection;
+  private async attachments(workspaceId: string, page: PageContext | undefined): Promise<UiBlock[]> {
+    const selection = page?.selection;
     if (!selection) return [];
     const block = await this.registry.describeSelection(workspaceId, selection);
     return block ? [block] : [];

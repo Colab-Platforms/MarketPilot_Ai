@@ -4,14 +4,15 @@ import { postStatus } from './post-rules';
 import { toLocal } from './zoned-time';
 
 export const postInclude = {
-  media: { orderBy: { position: 'asc' }, include: { asset: { select: { kind: true, url: true } } } },
+  media: { orderBy: { position: 'asc' }, include: { asset: { select: { kind: true, url: true, studioOutputId: true } } } },
   targets: { orderBy: { platform: 'asc' } },
 } satisfies Prisma.PostInclude;
 
 export type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
 
-export function toPostMedia(asset: { id: string; kind: PostMedia['kind']; url: string }): PostMedia {
-  return { assetId: asset.id, kind: asset.kind, url: asset.url };
+// Only a generated image has a studio output, and only that can be edited by the copilot.
+export function toPostMedia(asset: { id: string; kind: PostMedia['kind']; url: string; studioOutputId: string | null }): PostMedia {
+  return { assetId: asset.id, kind: asset.kind, url: asset.url, editable: asset.kind === 'image' && asset.studioOutputId !== null };
 }
 
 export function toPost(row: PostRow, now = new Date()): Post {

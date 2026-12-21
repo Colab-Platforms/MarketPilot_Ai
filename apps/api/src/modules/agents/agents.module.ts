@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '@/modules/assets';
 import { AiModule } from '@/modules/ai';
 import { BrandModule } from '@/modules/brand';
 import { MemoryAgentTools, MemoryModule } from '@/modules/memory';
@@ -19,7 +20,7 @@ import { ToolRunner } from './runtime/tool-runner';
 
 // Every module that contributes copilot tools is listed here (docs/COPILOT_AGENT.md section 2).
 @Module({
-  imports: [AiModule, BillingModule, BrandModule, MemoryModule, ProfileModule, StudioModule],
+  imports: [AiModule, AssetsModule, BillingModule, BrandModule, MemoryModule, ProfileModule, StudioModule],
   controllers: [CopilotController],
   providers: [
     {
