@@ -123,6 +123,33 @@
     "viewOn": "View on {platform}"
   },
   "composer": {
+    "staging": {
+      "help": "Ask the copilot about this post, then use its answer here. Nothing changes until you apply it.",
+      "useLatest": "Use the latest copilot answer",
+      "insert": "Add to caption",
+      "replace": "Replace caption",
+      "undo": "Undo",
+      "discard": "Discard",
+      "confirmTitle": "Replace your unsaved caption?",
+      "confirmBody": "This replaces the caption you are writing. You can undo it.",
+      "confirm": "Replace",
+      "cancel": "Keep my caption"
+    },
+    "pictures": {
+      "list": "Pictures in this post",
+      "empty": "No picture yet. Add one from your device or choose from your Library.",
+      "select": "Select picture {position}",
+      "counter": "Picture {position} of {count}",
+      "removeImage": "Remove image",
+      "addImage": "Add image",
+      "chooseFromLibrary": "Choose from Library",
+      "libraryDone": "Done",
+      "uploading": "Uploading…",
+      "limit": "A post can have up to {max} pictures.",
+      "videoStandsAlone": "A video stands alone in a post. Remove it to add pictures.",
+      "uploadFailed": "A picture could not be uploaded. Try again.",
+      "notEditable": "Copilot can only edit images created in Studio."
+    },
     "editTitle": "Edit post",
     "newTitle": "New post",
     "checkFields": "Check the highlighted fields.",

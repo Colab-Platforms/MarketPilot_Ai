@@ -123,6 +123,33 @@
     "viewOn": "{platform} पर देखें"
   },
   "composer": {
+    "staging": {
+      "help": "Ask the copilot about this post, then use its answer here. Nothing changes until you apply it.",
+      "useLatest": "Use the latest copilot answer",
+      "insert": "Add to caption",
+      "replace": "Replace caption",
+      "undo": "Undo",
+      "discard": "Discard",
+      "confirmTitle": "Replace your unsaved caption?",
+      "confirmBody": "This replaces the caption you are writing. You can undo it.",
+      "confirm": "Replace",
+      "cancel": "Keep my caption"
+    },
+    "pictures": {
+      "list": "इस पोस्ट की तस्वीरें",
+      "empty": "अभी कोई तस्वीर नहीं है। अपने डिवाइस से जोड़ें या लाइब्रेरी से चुनें।",
+      "select": "तस्वीर {position} चुनें",
+      "counter": "तस्वीर {position} / {count}",
+      "removeImage": "तस्वीर हटाएँ",
+      "addImage": "तस्वीर जोड़ें",
+      "chooseFromLibrary": "लाइब्रेरी से चुनें",
+      "libraryDone": "हो गया",
+      "uploading": "अपलोड हो रहा है…",
+      "limit": "एक पोस्ट में अधिकतम {max} तस्वीरें हो सकती हैं।",
+      "videoStandsAlone": "वीडियो अकेले पोस्ट में होता है। तस्वीरें जोड़ने के लिए उसे हटाएँ।",
+      "uploadFailed": "तस्वीर अपलोड नहीं हो सकी। फिर से कोशिश करें।",
+      "notEditable": "Copilot सिर्फ़ Studio में बनाई गई इमेज को एडिट कर सकता है।"
+    },
     "editTitle": "पोस्ट बदलें",
     "newTitle": "नई पोस्ट",
     "checkFields": "चिह्नित फ़ील्ड देखें।",
