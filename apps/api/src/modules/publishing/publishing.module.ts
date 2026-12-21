@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BrandModule } from '@/modules/brand';
 import { MetaConnectionController, MetaConnectionService, MetaFlowSigner, MetaGraphClient, TokenCipher } from './meta';
+import { FacebookInsights, InstagramInsights, MetricsScanner, MetricsService } from './insights';
 import { FacebookPublisher, InstagramPublisher, MetaPublishApi, PublishScanner, PublishService } from './publish';
 
 @Module({
@@ -16,6 +17,10 @@ import { FacebookPublisher, InstagramPublisher, MetaPublishApi, PublishScanner, 
     InstagramPublisher,
     PublishService,
     PublishScanner,
+    FacebookInsights,
+    InstagramInsights,
+    MetricsService,
+    MetricsScanner,
   ],
   exports: [MetaConnectionService],
 })

@@ -112,7 +112,11 @@
     "noCaption": "No caption yet.",
     "link": "Link: {url}",
     "firstComment": "First comment: {text}",
-    "viewOn": "View on {platform}"
+    "viewOn": "View on {platform}",
+    "results": "Results",
+    "resultsPending": "Numbers appear within an hour of posting.",
+    "updatedMinutesAgo": "Updated {minutes} min ago",
+    "metric": { "reach": "People reached", "views": "Views", "likes": "Likes", "comments": "Comments", "shares": "Shares", "saves": "Saves" }
   },
   "composer": {
     "editTitle": "Edit post",

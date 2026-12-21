@@ -19,6 +19,7 @@ import { Alert, Button, Field, PanelDialog, Textarea, cn } from '@marketpilot/ui
 import { usePostCommand, type PostCommand } from './calendar-api';
 import { useDayFormat } from './dates';
 import { MediaThumb, StatusBadge, isFrozen } from './post-display';
+import { PostResults } from './post-results';
 import { usePostText } from './post-text';
 
 interface PostDialogProps {
@@ -223,6 +224,7 @@ export function PostDialog({
               </Alert>
             ) : null,
           )}
+          <PostResults targets={post.targets} />
           {rejecting ? (
             <Field label={t('whatChange')} optional>
               <Textarea
