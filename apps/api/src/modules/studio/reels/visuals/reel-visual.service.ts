@@ -4,7 +4,7 @@ import type { ReelTake as TakeRow, ReelTakeKind } from '@prisma/client';
 import { ErrorCode, type ReelProject, type ReelVisualKind } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import type { Env } from '@/config';
-import { CreditService, estimateReelVisualsUsd } from '@/modules/billing';
+import { CreditService, EntitlementService, estimateReelVisualsUsd } from '@/modules/billing';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { MemoryService } from '@/modules/memory';
 import {
@@ -58,6 +58,7 @@ export class ReelVisualService {
     private readonly clips: ClipScanner,
     private readonly presenter: ReelPresenter,
     private readonly credits: CreditService,
+    private readonly entitlements: EntitlementService,
     config: ConfigService<Env, true>,
   ) {
     this.dailyImages = config.get('STUDIO_DAILY_REEL_IMAGE_LIMIT', { infer: true });
@@ -177,6 +178,7 @@ export class ReelVisualService {
         if (!reusable) toMake.push(target);
         else if (target.kind !== 'clip') await selectTake(tx, reusable);
       }
+      if (toMake.some((t) => t.kind === 'clip')) await this.entitlements.assertVideoGeneration(tx, workspaceId);
       await this.assertWithinLimits(tx, workspaceId, toMake);
       await this.credits.assertCanSpend(
         workspaceId,

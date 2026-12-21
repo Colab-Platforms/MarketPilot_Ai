@@ -35,6 +35,13 @@ export class EntitlementService {
     }
   }
 
+  async assertVideoGeneration(tx: TenantTx, workspaceId: string): Promise<void> {
+    const sub = await this.subscriptions.current(tx, workspaceId);
+    if (!planOf(sub.planCode).entitlements.videoGeneration) {
+      throw planLimit('Video generation is on the Starter and Growth plans. Upgrade to use it');
+    }
+  }
+
   async assertLeadBot(workspaceId: string): Promise<void> {
     if (!(await this.of(workspaceId)).leadBot) {
       throw planLimit('The lead bot is on the Growth plan. Upgrade to use it');
