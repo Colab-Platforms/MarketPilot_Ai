@@ -79,12 +79,8 @@
     "summary": "{product} · {goal} · {seconds} seconds · {language}"
   },
   "ideas": {
-<<<<<<< Updated upstream
-    "finding": "Reading what is working on Reels right now and writing ideas for you. This takes up to a minute.",
-=======
     "tryIdea": "Try this idea",
-    "finding": "Reading what is working on Reels right now and writing ideas for your product. This takes up to a minute.",
->>>>>>> Stashed changes
+    "finding": "Reading what is working on Reels right now and writing ideas for you. This takes up to a minute.",
     "failed": "That did not work. Try again.",
     "tryAgain": "Try again",
     "more": "Show 3 more ideas",

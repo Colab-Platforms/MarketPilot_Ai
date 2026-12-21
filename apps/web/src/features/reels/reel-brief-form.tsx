@@ -75,12 +75,9 @@ export function ReelBriefForm({
   const [audience, setAudience] = useState('');
   const [notes, setNotes] = useState('');
   const toggle = (id: RowId) => setOpen((current) => (current === id ? null : id));
-<<<<<<< Updated upstream
   const offering = offerings.find((o) => o.id === productId);
-=======
-  const product = products.find((p) => p.id === productId);
-  const selectedIdea = seed && (!seed.prefill.productId || seed.prefill.productId === productId) ? seed : null;
->>>>>>> Stashed changes
+  const selectedIdea =
+    seed && (!seed.prefill.productId || seed.prefill.productId === productId) ? seed : null;
 
   // Using an idea replaces the settings with its own. A brand idea names nothing, so the
   // current choice stays. Only a new seed applies, so a refetch never overwrites edits.

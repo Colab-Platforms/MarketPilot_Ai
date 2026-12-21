@@ -14,11 +14,8 @@
     }
   },
   "include": [
-<<<<<<< Updated upstream
     ".next-i18n/types/**/*.ts",
-=======
     ".next-dev/types/**/*.ts",
->>>>>>> Stashed changes
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
