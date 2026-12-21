@@ -51,6 +51,8 @@ export const postMediaSchema = z.object({
   assetId: z.string().uuid(),
   kind: assetKindSchema,
   url: z.string().url(),
+  // True only for a generated image: the copilot can edit it. Uploaded pictures are never editable.
+  editable: z.boolean().optional(),
 });
 export type PostMedia = z.infer<typeof postMediaSchema>;
 

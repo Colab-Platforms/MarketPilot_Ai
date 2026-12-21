@@ -27,6 +27,8 @@ export const assetSchema = z.object({
   createdAt: z.string(),
   // Starred by the owner: new images follow its look.
   styleReference: z.boolean(),
+  // True only for a generated image: the copilot can edit it.
+  editable: z.boolean().optional(),
   // The viewer's own like or dislike; only generated images can be rated.
   feedback: assetFeedbackSchema.nullable(),
 });
