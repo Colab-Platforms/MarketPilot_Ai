@@ -161,15 +161,15 @@ export function ReelsPage() {
       />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div id="create-settings" className="scroll-mt-24 lg:col-span-5 xl:col-span-4">
+        <div id="create-settings" className="scroll-mt-24 lg:col-span-4 xl:col-span-3">
           {settings()}
         </div>
 
         <section
           aria-labelledby="your-reels"
-          className="flex min-w-0 flex-col gap-4 lg:col-span-7 xl:col-span-8"
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 lg:col-span-8 xl:col-span-9"
         >
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline justify-between gap-2">
             <h2 id="your-reels" className="font-display text-title font-bold">
               {t('yourReels')}
             </h2>
@@ -204,7 +204,7 @@ export function ReelsPage() {
               </span>
             </div>
           ) : (
-            <ul className="grid list-none grid-cols-1 gap-3 p-0 xl:grid-cols-2">
+            <ul className="grid list-none grid-cols-1 gap-3 p-0 lg:grid-cols-2 2xl:grid-cols-3">
               {list.map((reel, i) => (
                 <ReelCard key={reel.id} reel={reel} index={i} />
               ))}

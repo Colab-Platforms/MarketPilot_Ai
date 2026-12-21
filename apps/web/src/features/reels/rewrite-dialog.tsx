@@ -43,10 +43,12 @@ export function RewriteDialog({
       onOpenChange={onOpenChange}
       title={t('title', { number: sceneNumber })}
       description={t('description')}
+      className="w-[calc(100%_-_32px)] max-w-[560px] rounded-xl font-sans [&_h2]:text-[22px] [&_h2]:font-bold"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label={t('label')}>
           <Textarea
+            className="min-h-[112px] rounded-lg border-line-strong px-3 py-3 text-[15px] leading-[22px] [field-sizing:content] supports-[field-sizing:content]:resize-none"
             value={instruction}
             maxLength={REWRITE_INSTRUCTION_MAX_CHARS}
             rows={3}
@@ -55,16 +57,34 @@ export function RewriteDialog({
         </Field>
         <div className="flex flex-wrap gap-2">
           {SUGGESTIONS.map((s) => (
-            <Button key={s} variant="secondary" size="sm" onClick={() => setInstruction(t(`suggestions.${s}`))}>
+            <Button
+              key={s}
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="rounded-full"
+              aria-pressed={instruction === t(`suggestions.${s}`)}
+              onClick={() => setInstruction(t(`suggestions.${s}`))}
+            >
               {t(`suggestions.${s}`)}
             </Button>
           ))}
         </div>
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <Button type="submit" loading={rewriting} disabled={tooShort} className="self-start">
-          <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
-          {t('submit')}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={rewriting}
+            onClick={() => onOpenChange(false)}
+          >
+            {t('cancel')}
+          </Button>
+          <Button type="submit" loading={rewriting} disabled={tooShort || rewriting}>
+            <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
+            {t('submit')}
+          </Button>
+        </div>
       </form>
     </Dialog>
   );

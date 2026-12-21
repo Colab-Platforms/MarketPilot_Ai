@@ -223,8 +223,8 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
   const [details, setDetails] = useState<DailyIdea | null>(null);
   const data = query.data;
 
-  // No model set up, or the request failed: Create works as before without the row.
-  if (query.isError || (data && !data.available)) return null;
+  const unavailable = Boolean(data && !data.available);
+  if (kind === 'post' && (query.isError || unavailable)) return null;
 
   const batch = data?.batch ?? null;
   const building = !data || !batch || batch.status === 'queued' || batch.status === 'running';
@@ -248,7 +248,16 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
         </span>
       </h2>
 
-      {building ? (
+      {query.isError || unavailable ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line-strong bg-surface p-4">
+          <p className="text-body text-ink-secondary">{t('none')}</p>
+          {query.isError ? (
+            <Button type="button" variant="secondary" size="sm" onClick={() => void query.refetch()}>
+              {t('retryNow')}
+            </Button>
+          ) : null}
+        </div>
+      ) : building ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span className="text-body text-ink-secondary">
             {t('building')}

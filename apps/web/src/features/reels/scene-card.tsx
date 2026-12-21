@@ -5,14 +5,16 @@ import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronLeft,
+  ChevronRight,
   EllipsisVertical,
-  Package,
-  Pencil,
+  Lock,
   Plus,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
+  MAX_SCENES,
   MIN_SCENES,
   type ReelCharacter,
   type ReelScene,
@@ -20,7 +22,6 @@ import {
 } from '@marketpilot/contracts';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   ConfirmDialog,
@@ -44,6 +45,7 @@ import {
   useUpdateScene,
 } from './reel-api';
 import { VisualFrame } from './visual-frame';
+import { REEL_CLIP_CREDITS, REEL_PICTURE_CREDITS } from './reel-credit-rates';
 
 interface SceneCardProps {
   reelId: string;
@@ -52,18 +54,18 @@ interface SceneCardProps {
   index: number;
   order: string[];
   cast: ReelCharacter[];
-  keyframe: ReelVisual | undefined;
-  clip: ReelVisual | undefined;
-  // False until everyone in this scene has a portrait, or when pictures are not set up.
+  keyframe?: ReelVisual;
+  clip?: ReelVisual;
+  active: boolean;
   canDraw: boolean;
-  // False when video is not set up or the reel is busy; an outdated keyframe also blocks it.
+  pictureBlockReason?: string;
   canRender: boolean;
+  onNavigate: (sceneId: string) => void;
+  onPreviewCut?: () => void;
 }
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.message : fallback;
-
-const wordCount = (text: string | null) => text?.match(/\S+/gu)?.length ?? 0;
 
 export function SceneCard({
   reelId,
@@ -74,11 +76,17 @@ export function SceneCard({
   cast,
   keyframe,
   clip,
+  active,
   canDraw,
+  pictureBlockReason,
   canRender,
+  onNavigate,
+  onPreviewCut,
 }: SceneCardProps) {
-  const t = useTranslations('reels');
-  const [editing, setEditing] = useState(false);
+  const t = useTranslations('reels.scene');
+  const credits = useTranslations('reels.credits');
+  const [media, setMedia] = useState<'image' | 'video' | null>(null);
+  const [formRevision, setFormRevision] = useState(0);
   const [rewriteOpen, setRewriteOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const update = useUpdateScene(reelId);
@@ -86,259 +94,309 @@ export function SceneCard({
   const remove = useDeleteScene(reelId);
   const add = useAddScene(reelId);
   const reorder = useReorderScenes(reelId);
-
-  const number = index + 1;
-  const people = cast.filter((c) => scene.characterIds.includes(c.id));
-  const spokenWords = wordCount(scene.voiceover);
-  const spokenWordBudget = Math.floor((scene.durationSeconds - 0.5) * 2.5);
-  const warnings = [
-    spokenWords > spokenWordBudget &&
-      `The spoken line has ${spokenWords} words. Aim for ${spokenWordBudget} or fewer so it fits this scene.`,
-    wordCount(scene.onScreenText) > 6 && 'Aim for six words or fewer in the on-screen text.',
-    scene.generateClipAudio && spokenWords > 0 && people.length === 0 &&
-      'Add the speaking actor to this scene or use a separate voiceover.',
-    previousScene?.shot === scene.shot && previousScene.camera === scene.camera &&
-      'This scene repeats the previous shot and camera move. Check that the cut is intentional.',
-    scene.continuesPrevious && previousScene &&
-      (previousScene.characterIds.length !== scene.characterIds.length ||
-        scene.characterIds.some((id) => !previousScene.characterIds.includes(id))) &&
-      'The cast changes across this connected cut. Check that the intended visual detail carries over.',
-  ].filter((warning): warning is string => typeof warning === 'string');
-  const requirements = scene.shotRequirements;
-  const shotNotes = [
-    ['Opening', scene.openingState],
-    ['From previous scene', scene.continuesPrevious ? previousScene?.endingState : null],
-    ['Ending', scene.endingState],
-    ['Motion', requirements?.motion],
-    ['Dialogue timing', requirements?.dialogueTiming],
-    ['Continuity', requirements?.continuity],
-  ].filter(([, value]) => Boolean(value));
   const redrawKeyframe = useRedrawKeyframe(reelId);
   const rerenderClip = useRerenderClip(reelId);
   const select = useSelectTake(reelId);
-  const moveError =
+
+  const number = index + 1;
+  const nextId = order[index + 1];
+  const previousId = order[index - 1];
+  const clipUnlocked = Boolean(keyframe?.current || clip?.current || clip?.review);
+  const showClip =
+    clipUnlocked &&
+    (media === 'video' || (media === null && Boolean(clip?.review || clip?.current)));
+  const savedSceneKey = JSON.stringify({ ...scene, position: undefined });
+  const changeError =
     reorder.error ??
     remove.error ??
     add.error ??
     redrawKeyframe.error ??
     rerenderClip.error ??
     select.error;
+  const changingScene =
+    update.isPending || rewrite.isPending || reorder.isPending || add.isPending || remove.isPending;
+  const clipHasDialogue = scene.generateClipAudio && Boolean(scene.voiceover?.trim());
+  const warnings = [
+    clipHasDialogue &&
+      !cast.some(({ id }) => scene.characterIds.includes(id)) &&
+      t('missingSpeaker'),
+    previousScene?.shot === scene.shot &&
+      previousScene.camera === scene.camera &&
+      t('repeatedShot'),
+    scene.continuesPrevious &&
+      previousScene &&
+      (previousScene.characterIds.length !== scene.characterIds.length ||
+        scene.characterIds.some((id) => !previousScene.characterIds.includes(id))) &&
+      t('castChanged'),
+  ].filter((warning): warning is string => typeof warning === 'string');
 
   function move(step: -1 | 1) {
-    const next = [...order];
+    const ordered = [...order];
     const target = index + step;
-    [next[index], next[target]] = [next[target]!, next[index]!];
-    reorder.mutate({ sceneIds: next });
+    [ordered[index], ordered[target]] = [ordered[target]!, ordered[index]!];
+    reorder.mutate({ sceneIds: ordered });
   }
 
-  if (editing) {
-    return (
-      <Card className="flex flex-col gap-4">
-        <h3 className="text-label text-ink">{t('scene.title', { number })}</h3>
-        <SceneForm
-          scene={scene}
-          previousScene={previousScene}
-          cast={cast}
-          saving={update.isPending}
-          error={
-            update.isError
-              ? errorText(update.error, t('scene.saveFailed'))
-              : null
-          }
-          onSave={(changes) =>
-            update.mutate({ sceneId: scene.id, changes }, { onSuccess: () => setEditing(false) })
-          }
-          onCancel={() => setEditing(false)}
-        />
-      </Card>
+  function addAfter() {
+    add.mutate(
+      { afterSceneId: scene.id },
+      {
+        onSuccess: (reel) => {
+          const added = reel.scenes.find(({ id }) => !order.includes(id));
+          if (added) onNavigate(added.id);
+        },
+      },
     );
   }
 
+  function navigateFromFooter(sceneId: string) {
+    onNavigate(sceneId);
+    requestAnimationFrame(() => {
+      const editor = document.getElementById(`reel-scene-${sceneId}`);
+      editor?.focus({ preventScroll: true });
+      editor?.scrollIntoView({ block: 'start' });
+    });
+  }
+
   return (
-    <Card className="flex gap-4">
-      <div className="flex shrink-0 flex-col gap-3 md:flex-row">
-        <div className="w-thumb md:w-tile">
-          <VisualFrame
-            visual={keyframe}
-            shape="story"
-            alt={t('scene.keyframeAlt', { number, action: scene.action })}
-            onRedraw={
-              canDraw
-                ? () =>
-                    redrawKeyframe.mutate({
-                      sceneId: scene.id,
-                      idempotencyKey: crypto.randomUUID(),
-                    })
-                : null
-            }
-            redrawing={redrawKeyframe.isPending}
-            onSelect={(takeId) => select.mutate(takeId)}
-          />
-        </div>
-        {keyframe?.current ? (
-          <div className="w-thumb md:w-tile">
-            <VisualFrame
-              visual={clip}
-              shape="story"
-              media="video"
-              playbackSeconds={scene.durationSeconds}
-              alt={t('scene.clipAlt', { number, action: scene.action })}
-              onRedraw={
-                canRender && !keyframe.outdated
-                  ? () =>
-                      rerenderClip.mutate({
-                        sceneId: scene.id,
-                        idempotencyKey: crypto.randomUUID(),
-                      })
-                  : null
-              }
-              redrawing={rerenderClip.isPending}
-              selecting={select.isPending}
-              onSelect={(takeId) => select.mutate(takeId)}
-            />
-          </div>
-        ) : null}
+    <Card className="flex min-w-0 flex-col gap-4 rounded-xl">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          aria-label={t('previous')}
+          disabled={!previousId}
+          onClick={() => previousId && onNavigate(previousId)}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          aria-label={t('next')}
+          disabled={!nextId}
+          onClick={() => nextId && onNavigate(nextId)}
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Button>
+        <h3 className="mr-auto text-[20px] font-bold leading-tight text-ink">
+          {t('position', { number, total: order.length })}
+        </h3>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={changingScene}
+          onClick={() => setRewriteOpen(true)}
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+          {t('rewrite')}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={changingScene}
+              aria-label={t('actions', { number })}
+            >
+              <EllipsisVertical className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-menu">
+            <DropdownMenuItem disabled={!previousId} onSelect={() => move(-1)}>
+              <ArrowUp className="size-4" aria-hidden="true" />
+              {t('up')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!nextId} onSelect={() => move(1)}>
+              <ArrowDown className="size-4" aria-hidden="true" />
+              {t('down')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={order.length >= MAX_SCENES} onSelect={addAfter}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t('addAfter')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              tone="danger"
+              disabled={order.length <= MIN_SCENES}
+              onSelect={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              {t('delete')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h3 className="text-label text-ink">{t('scene.title', { number })}</h3>
-            <span className="text-caption text-ink-secondary">
-              {t('scene.meta', {
-                seconds: scene.durationSeconds,
-                shot: t(`shots.${scene.shot}`),
-                camera: t(`cameras.${scene.camera}`),
-              })}
-            </span>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+
+      <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(9rem,11rem)_minmax(0,1fr)] xl:grid-cols-[minmax(11rem,24%)_minmax(0,1fr)] xl:gap-6">
+        <div className="rounded-xl bg-canvas p-4">
+          <div className="flex flex-col gap-2 xl:sticky xl:top-[var(--reel-toolbar-bottom,144px)] xl:max-h-[calc(100dvh_-_var(--reel-toolbar-bottom,144px)_-_24px)] xl:overflow-auto">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
               <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t('scene.actions', { number })}
-                className="w-control-sm px-0"
+                type="button"
+                variant={showClip ? 'ghost' : 'secondary'}
+                className="h-control-lg rounded-lg"
+                aria-pressed={!showClip}
+                onClick={() => setMedia('image')}
               >
-                <EllipsisVertical className="size-4" strokeWidth={1.5} aria-hidden="true" />
+                {t('picture')}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-menu">
-              <DropdownMenuItem onSelect={() => setEditing(true)}>
-                <Pencil className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.edit')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setRewriteOpen(true)}>
-                <Sparkles className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.rewrite')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={index === 0} onSelect={() => move(-1)}>
-                <ArrowUp className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.up')}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={index === order.length - 1} onSelect={() => move(1)}>
-                <ArrowDown className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.down')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => add.mutate({ afterSceneId: scene.id })}>
-                <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.addAfter')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                tone="danger"
-                disabled={order.length <= MIN_SCENES}
-                onSelect={() => setDeleteOpen(true)}
+              <Button
+                type="button"
+                variant={showClip ? 'secondary' : 'ghost'}
+                className="h-control-lg rounded-lg"
+                aria-pressed={showClip}
+                disabled={!clipUnlocked}
+                onClick={() => setMedia('video')}
               >
-                <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                {t('scene.delete')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {!clipUnlocked ? <Lock className="size-3" aria-hidden="true" /> : null}
+                {t('clip')}
+              </Button>
+            </div>
+            {active ? (
+              <VisualFrame
+                key={showClip ? 'video' : 'image'}
+                visual={showClip ? clip : keyframe}
+                emptyText={showClip ? undefined : (scene.onScreenText ?? undefined)}
+                sceneAction={{
+                  creditLabel: credits('count', {
+                    count: showClip ? REEL_CLIP_CREDITS : REEL_PICTURE_CREDITS,
+                  }),
+                  blockedReason: changingScene
+                    ? undefined
+                    : showClip
+                      ? !canRender
+                        ? t('clipUnavailable')
+                        : !keyframe?.current || keyframe.outdated
+                          ? t('clipNeedsPicture')
+                          : undefined
+                      : pictureBlockReason,
+                }}
+                shape="story"
+                media={showClip ? 'video' : 'image'}
+                playbackSeconds={showClip ? scene.durationSeconds : undefined}
+                alt={t(showClip ? 'clipAlt' : 'keyframeAlt', { number, action: scene.action })}
+                onRedraw={
+                  showClip
+                    ? canRender && keyframe?.current && !keyframe.outdated && !changingScene
+                      ? () =>
+                          rerenderClip.mutate({
+                            sceneId: scene.id,
+                            idempotencyKey: crypto.randomUUID(),
+                          })
+                      : null
+                    : canDraw && !changingScene
+                      ? () =>
+                          redrawKeyframe.mutate({
+                            sceneId: scene.id,
+                            idempotencyKey: crypto.randomUUID(),
+                          })
+                      : null
+                }
+                redrawing={showClip ? rerenderClip.isPending : redrawKeyframe.isPending}
+                selecting={select.isPending}
+                onSelect={(takeId) => select.mutate(takeId)}
+              />
+            ) : null}
+            {onPreviewCut ? (
+              <Button type="button" variant="secondary" size="sm" onClick={onPreviewCut}>
+                {t('previewCut', { number: index })}
+              </Button>
+            ) : null}
+          </div>
         </div>
-
-        <p className="text-body text-ink">{scene.action}</p>
-        <p className="text-caption text-ink-secondary">{scene.setting}</p>
-
-        <div className="flex flex-wrap gap-2">
-          {people.map((c) => (
-            <Badge key={c.id}>{c.name}</Badge>
-          ))}
-          {scene.showsProduct ? (
-            <Badge tone="accent">
-              <Package className="size-3" strokeWidth={1.5} aria-hidden="true" />
-              {t('scene.product')}
-            </Badge>
+        <div className="flex min-w-0 flex-col gap-3">
+          <SceneForm
+            key={`${formRevision}:${savedSceneKey}`}
+            scene={scene}
+            previousScene={previousScene}
+            cast={cast}
+            saving={update.isPending}
+            error={update.isError ? errorText(update.error, t('saveFailed')) : null}
+            onSave={(changes) => update.mutate({ sceneId: scene.id, changes })}
+            onCancel={() => setFormRevision((value) => value + 1)}
+          />
+          {warnings.length ? (
+            <Alert tone="warning">
+              <ul className="list-disc pl-4">
+                {warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </Alert>
           ) : null}
         </div>
-
-        {scene.onScreenText || scene.voiceover || shotNotes.length > 0 ? (
-          <dl className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2">
-            {shotNotes.map(([label, value]) => (
-              <div key={label} className="flex gap-2 text-caption">
-                <dt className="text-ink-tertiary">{label}</dt>
-                <dd className="text-ink">{value}</dd>
-              </div>
-            ))}
-            {scene.onScreenText ? (
-              <div className="flex gap-2 text-caption">
-                <dt className="text-ink-tertiary">{t('scene.text')}</dt>
-                <dd className="text-ink">{scene.onScreenText}</dd>
-              </div>
-            ) : null}
-            {scene.voiceover ? (
-              <div className="flex gap-2 text-caption">
-                <dt className="text-ink-tertiary">
-                  {scene.generateClipAudio ? t('sceneForm.actorDialogue') : t('scene.voice')}
-                </dt>
-                <dd className="text-ink">{scene.voiceover}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-
-        {warnings.length ? (
-          <Alert tone="warning">
-            <ul className="list-disc pl-4">
-              {warnings.map((warning) => <li key={warning}>{warning}</li>)}
-            </ul>
-          </Alert>
-        ) : null}
-
-        {moveError ? (
-          <Alert tone="danger">
-            {errorText(moveError, t('scene.changeFailed'))}
-          </Alert>
-        ) : null}
-
-        <RewriteDialog
-          key={rewriteOpen ? 'open' : 'closed'}
-          open={rewriteOpen}
-          onOpenChange={setRewriteOpen}
-          sceneNumber={number}
-          rewriting={rewrite.isPending}
-          error={
-            rewrite.isError
-              ? errorText(rewrite.error, t('scene.rewriteFailed'))
-              : null
-          }
-          onSubmit={(instruction) =>
-            rewrite.mutate(
-              { sceneId: scene.id, instruction, idempotencyKey: crypto.randomUUID() },
-              { onSuccess: () => setRewriteOpen(false) },
-            )
-          }
-        />
-        <ConfirmDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          title={t('scene.deleteTitle', { number })}
-          description={t('scene.deleteBody')}
-          confirmLabel={t('scene.deleteLabel')}
-          tone="danger"
-          onConfirm={() => remove.mutate(scene.id)}
-        />
       </div>
+
+      <nav
+        aria-label={t('navigation')}
+        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-line pt-4"
+      >
+        <div>
+          {previousId ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => navigateFromFooter(previousId)}
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              {t('title', { number: number - 1 })}
+            </Button>
+          ) : null}
+        </div>
+        <span className="text-caption text-ink-secondary">
+          {t('position', { number, total: order.length })}
+        </span>
+        <div className="justify-self-end">
+          {nextId ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => navigateFromFooter(nextId)}
+            >
+              {t('title', { number: number + 1 })}
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
+      </nav>
+
+      {changeError ? (
+        <Alert tone="danger">{errorText(changeError, t('changeFailed'))}</Alert>
+      ) : null}
+      <RewriteDialog
+        key={rewriteOpen ? 'open' : 'closed'}
+        open={rewriteOpen}
+        onOpenChange={setRewriteOpen}
+        sceneNumber={number}
+        rewriting={rewrite.isPending}
+        error={rewrite.isError ? errorText(rewrite.error, t('rewriteFailed')) : null}
+        onSubmit={(instruction) =>
+          rewrite.mutate(
+            { sceneId: scene.id, instruction, idempotencyKey: crypto.randomUUID() },
+            { onSuccess: () => setRewriteOpen(false) },
+          )
+        }
+      />
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t('deleteTitle', { number })}
+        description={t('deleteBody')}
+        confirmLabel={t('deleteLabel')}
+        tone="danger"
+        onConfirm={() =>
+          remove.mutate(scene.id, {
+            onSuccess: () => onNavigate(nextId ?? previousId ?? ''),
+          })
+        }
+      />
     </Card>
   );
 }

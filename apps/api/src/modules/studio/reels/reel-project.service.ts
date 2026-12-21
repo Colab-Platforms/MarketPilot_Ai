@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   ErrorCode,
   MAX_IDEA_BATCHES,
+  reelPrefillSchema,
   type CreateReel,
   type ReelList,
   type ReelProject,
@@ -80,6 +81,27 @@ export class ReelProjectService {
     try {
       created = await this.prisma.withTenant(workspaceId, async (tx) => {
         await this.assertWithinLimits(tx, workspaceId);
+        const daily = input.dailyIdeaId
+          ? await tx.dailyIdea.findFirst({
+              where: {
+                id: input.dailyIdeaId,
+                workspaceId,
+                status: { not: 'dismissed' },
+                batch: { brandId, kind: 'reel' },
+              },
+            })
+          : null;
+        const seed = daily ? reelPrefillSchema.safeParse(daily.prefill) : null;
+        if (
+          input.dailyIdeaId &&
+          (!seed?.success || (seed.data.productId && seed.data.productId !== input.productId))
+        ) {
+          throw new DomainError(
+            ErrorCode.Validation,
+            'This reel idea is no longer available for the selected product',
+            400,
+          );
+        }
         return tx.reelProject.create({
           data: {
             workspaceId,
@@ -90,6 +112,27 @@ export class ReelProjectService {
             productId: context.product?.id ?? null,
             productName: context.product?.name ?? '',
             productImageUrls: context.product?.imageUrls ?? [],
+            ...(daily && seed?.success && {
+              status: 'storyboarding',
+              ideas: {
+                create: {
+                  batch: 1,
+                  position: 0,
+                  promptVersion: 'reel.daily-seed@1',
+                  content: {
+                    title: daily.title,
+                    hook: daily.hook,
+                    format: daily.format,
+                    story: seed.data.notes || daily.hook,
+                    persona: '',
+                    cta: '',
+                    musicMood: '',
+                    trend: null,
+                    sceneCount: input.lengthSeconds === 15 ? 4 : 6,
+                  },
+                },
+              },
+            }),
           },
           include: PROJECT_INCLUDE,
         });
@@ -105,7 +148,11 @@ export class ReelProjectService {
       return this.presenter.present(winner);
     }
 
-    this.runner.start({ workspaceId, projectId: created.id }, this.runner.ideas);
+    const initialIdea = created.ideas[0];
+    this.runner.start(
+      { workspaceId, projectId: created.id },
+      initialIdea ? this.runner.storyboard(initialIdea.id) : this.runner.ideas,
+    );
     return this.presenter.present(created);
   }
 

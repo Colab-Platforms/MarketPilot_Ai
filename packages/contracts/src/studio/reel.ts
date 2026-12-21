@@ -46,6 +46,7 @@ const optionalText = (max: number) =>
 export const createReelSchema = z
   .object({
     productId: z.string().uuid(),
+    dailyIdeaId: z.string().uuid().optional(),
     goal: reelGoalSchema,
     lengthSeconds: reelLengthSchema,
     language: reelLanguageSchema,

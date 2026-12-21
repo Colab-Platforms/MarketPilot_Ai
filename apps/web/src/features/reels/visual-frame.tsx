@@ -20,6 +20,8 @@ interface VisualFrameProps {
   media?: 'image' | 'video';
   playbackSeconds?: number;
   selecting?: boolean;
+  emptyText?: string;
+  sceneAction?: { creditLabel: string; blockedReason?: string };
 }
 
 export function VisualFrame({
@@ -32,6 +34,8 @@ export function VisualFrame({
   media = 'image',
   playbackSeconds,
   selecting = false,
+  emptyText,
+  sceneAction,
 }: VisualFrameProps) {
   const t = useTranslations('reels.frame');
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -55,6 +59,7 @@ export function VisualFrame({
         className={cn(
           'relative w-full overflow-hidden rounded-md border border-line bg-subtle',
           ASPECT[shape],
+          !preview && !drawing && 'border-dashed',
         )}
       >
         {preview && media === 'video' ? (
@@ -84,6 +89,9 @@ export function VisualFrame({
           <Image src={current.url} alt={alt} fill unoptimized className="object-cover" />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-2 text-center">
+            {emptyText && !drawing ? (
+              <p className="mb-6 text-label font-semibold text-ink">{emptyText}</p>
+            ) : null}
             {media === 'video' ? (
               <Film className="size-5 text-ink-tertiary" strokeWidth={1.5} aria-hidden="true" />
             ) : (
@@ -118,6 +126,31 @@ export function VisualFrame({
         ) : null}
       </div>
 
+      {onRedraw || sceneAction ? (
+        <Button
+          type="button"
+          variant={sceneAction ? 'secondary' : 'ghost'}
+          size={sceneAction ? 'md' : 'sm'}
+          className={sceneAction ? 'w-full rounded-lg' : 'self-start'}
+          disabled={!onRedraw || drawing}
+          loading={drawing && Boolean(sceneAction)}
+          onClick={() => {
+            setPreviewId(null);
+            onRedraw?.();
+          }}
+        >
+          <RefreshCw className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          {sceneAction && media === 'image'
+            ? t(preview ? 'redrawScene' : 'drawScene')
+            : preview
+              ? words.remake
+              : words.make}
+          {sceneAction ? ` · ${sceneAction.creditLabel}` : null}
+        </Button>
+      ) : null}
+      {!onRedraw && !drawing && sceneAction?.blockedReason ? (
+        <p className="text-caption text-ink-secondary">{sceneAction.blockedReason}</p>
+      ) : null}
       {visual?.failure && !drawing ? (
         <p className="text-caption text-danger">{visual.failure}</p>
       ) : null}
@@ -175,22 +208,6 @@ export function VisualFrame({
             Use this take
           </Button>
         )
-      ) : null}
-
-      {onRedraw ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          disabled={drawing}
-          onClick={() => {
-            setPreviewId(null);
-            onRedraw();
-          }}
-        >
-          <RefreshCw className="size-4" strokeWidth={1.5} aria-hidden="true" />
-          {preview ? words.remake : words.make}
-        </Button>
       ) : null}
     </div>
   );

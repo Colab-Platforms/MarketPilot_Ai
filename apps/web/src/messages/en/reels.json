@@ -42,6 +42,8 @@
     "description": "We write three ideas from these.",
     "note": "You get three ideas to choose from, then shape the storyboard scene by scene.",
     "write": "Write my reel",
+    "writeStoryboard": "Write storyboard",
+    "storyboardDescription": "We’ll write the storyboard for the idea you selected.",
     "basics": "Basics",
     "product": "Product or service",
     "service": "Service",
@@ -77,7 +79,12 @@
     "summary": "{product} · {goal} · {seconds} seconds · {language}"
   },
   "ideas": {
+<<<<<<< Updated upstream
     "finding": "Reading what is working on Reels right now and writing ideas for you. This takes up to a minute.",
+=======
+    "tryIdea": "Try this idea",
+    "finding": "Reading what is working on Reels right now and writing ideas for your product. This takes up to a minute.",
+>>>>>>> Stashed changes
     "failed": "That did not work. Try again.",
     "tryAgain": "Try again",
     "more": "Show 3 more ideas",
@@ -96,6 +103,21 @@
     "use": "Use this idea"
   },
   "storyboard": {
+    "pictureUnavailable": "Picture generation is unavailable.",
+    "pictureNeedsCast": "Draw the cast portraits for this scene first.",
+    "castNote": "Draw the cast first so their faces stay consistent across scenes.",
+    "progress": "Reel progress",
+    "reviewPictures": "Check each picture. Redraw any scene that needs a change, then render the clips.",
+    "reviewClips": "Watch each clip and choose a take for every scene. Then assemble the reel.",
+    "readyNote": "Your finished reel is ready to play or download.",
+    "timeline": "Timeline",
+    "sceneCount": "{count, plural, one {# scene} other {# scenes}}",
+    "secondsShort": "{count} s",
+    "selectScene": "Scene {number}, {seconds} seconds",
+    "sceneTile": "{number} · {seconds} s",
+    "fitsTarget": "Scene lengths add up to {length} seconds.",
+    "addScene": "Add a scene",
+    "steps": {"idea":"Idea","plan":"Storyboard","pictures":"Pictures","clips":"Clips","ready":"Ready"},
     "writing": "Writing the storyboard scene by scene. This takes about a minute.",
     "rewriting": "Writing a new storyboard for the idea you picked. It replaces this one when it is ready.",
     "cast": "Cast",
@@ -108,6 +130,18 @@
     "addFailed": "We could not add a scene. Try again."
   },
   "scene": {
+    "clipUnavailable": "Clip rendering is unavailable.",
+    "clipNeedsPicture": "Draw an up-to-date picture for this scene first.",
+    "navigation": "Scene navigation",
+    "previous": "Previous scene",
+    "next": "Next scene",
+    "position": "Scene {number} of {total}",
+    "picture": "Picture",
+    "clip": "Clip",
+    "previewCut": "Preview cut from scene {number}",
+    "missingSpeaker": "Add the speaking actor to this scene or use a separate voiceover.",
+    "repeatedShot": "This scene repeats the previous shot and camera move. Check that the cut is intentional.",
+    "castChanged": "The cast changes across this connected cut. Check that the intended visual detail carries over.",
     "title": "Scene {number}",
     "meta": "{seconds} s · {shot} · {camera}",
     "actions": "Scene {number} actions",
@@ -130,6 +164,18 @@
     "deleteLabel": "Delete scene"
   },
   "sceneForm": {
+    "peopleInScene": "People in this scene",
+    "showProduct": "Show the product",
+    "productShown": "The product appears in this scene",
+    "productHidden": "Not in this scene",
+    "longerLengths": "Longer lengths",
+    "secondsShort": "{count} s",
+    "shotRequirements": "Shot requirements",
+    "overlayBudget": "Aim for six words or fewer on screen.",
+    "textCount": "{count} / {max} characters",
+    "speechEstimate": "About {seconds} s to say in this {length} s scene.",
+    "speechBudget": "Aim for {count} words or fewer so the line fits.",
+    "reset": "Reset",
     "length": "Length",
     "seconds": "{count} seconds",
     "shot": "Shot",
@@ -153,6 +199,7 @@
     "cancel": "Cancel"
   },
   "rewrite": {
+    "cancel": "Cancel",
     "title": "Rewrite scene {number}",
     "description": "Say what to change. Only this scene is rewritten; the rest stays as it is.",
     "label": "What should change?",
@@ -160,6 +207,10 @@
     "submit": "Rewrite scene"
   },
   "cast": {
+    "drawn": "Drawn",
+    "notDrawn": "Not drawn",
+    "editLabel": "Edit",
+    "portraitOptions": "Portrait options",
     "name": "Name",
     "age": "Age",
     "look": "Look",
@@ -174,6 +225,8 @@
     "failed": "That did not work. Try again."
   },
   "final": {
+    "preview": "Preview finished reel",
+    "readyTitle": "Your reel is ready",
     "notSetUp": "Assembling reels is not set up on this server yet.",
     "title": "Finished reel",
     "body": "Your clips joined in order, each cut to its scene, with the on-screen text added. Changing text later only needs a free re-assemble.",
@@ -187,7 +240,27 @@
     "assembleAgain": "Assemble again",
     "startFailed": "We could not start assembling. Try again."
   },
+  "credits": {
+    "title": "Credits for this reel",
+    "pictures": "Pictures",
+    "pictureDetail": "{scenes, plural, one {# scene} other {# scenes}} + {portraits, plural, one {# cast portrait} other {# cast portraits}} · {rate, plural, one {# credit each} other {# credits each}}",
+    "clips": "Clips",
+    "clipDetail": "{count, plural, one {# clip} other {# clips}} · {rate, plural, one {# credit each} other {# credits each}}",
+    "finished": "Finished reel",
+    "finishedDetail": "Joining, text and voiceover",
+    "total": "Estimated total",
+    "count": "{count, plural, one {# credit} other {# credits}}",
+    "estimateNote": "Planning estimate for one picture per scene and cast member, and one clip per scene."
+  },
   "pictures": {
+    "drawCastAction": "Draw cast ({count})",
+    "drawKeyframesAction": "Draw keyframes ({count})",
+    "renderClipsAction": "Render clips ({count})",
+    "previewScenes": "Preview",
+    "playStoryboard": "Play storyboard",
+    "estimateTitle": "Estimated remaining cost",
+    "pictureEstimate": "{count, plural, one {# picture} other {# pictures}}",
+    "clipEstimate": "{count, plural, one {# clip} other {# clips}}",
     "notSetUp": "Drawing pictures is not set up for this workspace yet.",
     "title": "Pictures and clips",
     "body": "First the cast, then one keyframe per scene, then a short clip from each keyframe. Only missing or outdated ones are made; text edits never need a redraw.",
@@ -216,6 +289,8 @@
     "play": "Play"
   },
   "frame": {
+    "drawScene": "Draw scene",
+    "redrawScene": "Redraw scene",
     "image": { "empty": "Not drawn yet", "working": "Drawing", "make": "Draw", "remake": "Redraw" },
     "video": { "empty": "Not rendered yet", "working": "Rendering", "make": "Render", "remake": "Re-render" },
     "outdated": "Outdated",

@@ -36,7 +36,7 @@ interface ReelBriefFormProps {
   fieldErrors: Record<string, string>;
   onSubmit: (body: CreateReelInput) => void;
   // A daily idea the owner chose; its settings replace the current ones.
-  seed?: IdeaSeed<ReelPrefill> | null;
+  seed?: (IdeaSeed<ReelPrefill> & { ideaId: string }) | null;
   onClearSeed?: () => void;
 }
 
@@ -75,7 +75,12 @@ export function ReelBriefForm({
   const [audience, setAudience] = useState('');
   const [notes, setNotes] = useState('');
   const toggle = (id: RowId) => setOpen((current) => (current === id ? null : id));
+<<<<<<< Updated upstream
   const offering = offerings.find((o) => o.id === productId);
+=======
+  const product = products.find((p) => p.id === productId);
+  const selectedIdea = seed && (!seed.prefill.productId || seed.prefill.productId === productId) ? seed : null;
+>>>>>>> Stashed changes
 
   // Using an idea replaces the settings with its own. A brand idea names nothing, so the
   // current choice stays. Only a new seed applies, so a refetch never overwrites edits.
@@ -107,6 +112,7 @@ export function ReelBriefForm({
     if (!productId) return;
     onSubmit({
       productId,
+      ...(selectedIdea && { dailyIdeaId: selectedIdea.ideaId }),
       goal,
       lengthSeconds: Number(length) as 15 | 30,
       language,
@@ -118,7 +124,7 @@ export function ReelBriefForm({
   return (
     <SettingsPanel
       title={t('title')}
-      description={t('description')}
+      description={t(selectedIdea ? 'storyboardDescription' : 'description')}
       onReset={reset}
       onSubmit={submit}
       note={t('note')}
@@ -133,7 +139,7 @@ export function ReelBriefForm({
             className="w-full"
           >
             <PenLine className="size-5" strokeWidth={2} aria-hidden="true" />
-            {t('write')}
+            {t(selectedIdea ? 'writeStoryboard' : 'write')}
           </Button>
         </>
       }

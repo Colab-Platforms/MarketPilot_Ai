@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Pencil } from 'lucide-react';
+import Image from 'next/image';
+import { UserRound } from 'lucide-react';
 import {
   CHARACTER_AGE_MAX_CHARS,
   CHARACTER_LOOK_MAX_CHARS,
@@ -80,10 +81,7 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
               />
             </Field>
           </div>
-          <Field
-            label={t('look')}
-            helper={t('lookHelper')}
-          >
+          <Field label={t('look')} helper={t('lookHelper')}>
             <Textarea
               value={look}
               maxLength={CHARACTER_LOOK_MAX_CHARS}
@@ -101,9 +99,7 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
           </Field>
           {update.isError ? (
             <Alert tone="danger">
-              {update.error instanceof ApiError
-                ? update.error.message
-                : t('saveFailed')}
+              {update.error instanceof ApiError ? update.error.message : t('saveFailed')}
             </Alert>
           ) : null}
           <div className="flex gap-2">
@@ -120,45 +116,65 @@ export function CastCard({ reelId, character, portrait, canDraw }: CastCardProps
   }
 
   return (
-    <Card className="flex gap-4">
-      <div className="w-thumb shrink-0">
-        <VisualFrame
-          visual={portrait}
-          shape="portrait"
-          alt={t('portrait', { name: character.name })}
-          onRedraw={
-            canDraw
-              ? () =>
-                  redraw.mutate({ characterId: character.id, idempotencyKey: crypto.randomUUID() })
-              : null
-          }
-          redrawing={redraw.isPending}
-          onSelect={(takeId) => select.mutate(takeId)}
-        />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-col">
-            <h4 className="text-label text-ink">{character.name}</h4>
-            <span className="text-caption text-ink-secondary">{character.ageRange}</span>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t('edit', { name: character.name })}
-            className="w-control-sm px-0"
-            onClick={startEditing}
-          >
-            <Pencil className="size-4" strokeWidth={1.5} aria-hidden="true" />
-          </Button>
+    <div className="flex flex-col gap-2 border-t border-line pt-3 first-of-type:border-t-0">
+      <div className="flex items-center gap-3">
+        <div className="relative flex h-[60px] w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed border-line bg-subtle">
+          {portrait?.current ? (
+            <Image src={portrait.current.url} alt="" fill unoptimized className="object-cover" />
+          ) : (
+            <UserRound className="size-4 text-ink-secondary" aria-hidden="true" />
+          )}
         </div>
-        <p className="text-caption text-ink">{character.look}</p>
-        <p className="text-caption text-ink-secondary">{t('wears', { wardrobe: character.wardrobe })}</p>
-        {redraw.isError || select.isError ? (
-          <Alert tone="danger">{errorMessage(redraw.error ?? select.error, t('failed'))}</Alert>
-        ) : null}
+        <div className="min-w-0 flex-1">
+          <h4 className="text-label text-ink">{character.name}</h4>
+          <p className="text-caption text-ink-secondary">
+            {character.ageRange} · {t(portrait?.current ? 'drawn' : 'notDrawn')}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t('edit', { name: character.name })}
+          onClick={startEditing}
+        >
+          {t('editLabel')}
+        </Button>
       </div>
-    </Card>
+      <details>
+        <summary className="cursor-pointer text-caption text-ink-secondary">
+          {t('portraitOptions')}
+        </summary>
+        <div className="mt-2 flex gap-3">
+          <div className="w-20 shrink-0">
+            <VisualFrame
+              visual={portrait}
+              shape="portrait"
+              alt={t('portrait', { name: character.name })}
+              onRedraw={
+                canDraw
+                  ? () =>
+                      redraw.mutate({
+                        characterId: character.id,
+                        idempotencyKey: crypto.randomUUID(),
+                      })
+                  : null
+              }
+              redrawing={redraw.isPending}
+              onSelect={(takeId) => select.mutate(takeId)}
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-caption text-ink">{character.look}</p>
+            <p className="text-caption text-ink-secondary">
+              {t('wears', { wardrobe: character.wardrobe })}
+            </p>
+            {redraw.isError || select.isError ? (
+              <Alert tone="danger">{errorMessage(redraw.error ?? select.error, t('failed'))}</Alert>
+            ) : null}
+          </div>
+        </div>
+      </details>
+    </div>
   );
 }
 
