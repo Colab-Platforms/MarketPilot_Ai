@@ -22,3 +22,4 @@ export * from './spinner';
 export * from './switch';
 export * from './tab-nav';
 export * from './textarea';
+export * from './use-desktop-dock';
