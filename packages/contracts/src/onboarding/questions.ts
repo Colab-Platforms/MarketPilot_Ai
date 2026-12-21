@@ -177,6 +177,18 @@ export const QUESTIONS: readonly QuestionDef[] = [
     options: TONES,
   },
   {
+    // Extra tones beyond the main one, which tone_of_voice holds.
+    id: 'secondary_tones',
+    step: 'about',
+    tracks: both,
+    store: 'attribute',
+    field: 'secondaryTones',
+    kind: 'multiselect',
+    label: 'Other tones that fit your posts',
+    required: false,
+    options: TONES,
+  },
+  {
     id: 'topics_to_avoid',
     step: 'about',
     tracks: both,
@@ -196,6 +208,18 @@ export const QUESTIONS: readonly QuestionDef[] = [
     kind: 'select',
     label: 'What is the main thing you want from marketing?',
     required: true,
+    options: OBJECTIVES,
+  },
+  {
+    // Extra goals beyond the main one, which primary_objective holds.
+    id: 'secondary_objectives',
+    step: 'goals',
+    tracks: both,
+    store: 'column',
+    field: 'secondaryObjectives',
+    kind: 'multiselect',
+    label: 'Anything else you want from marketing?',
+    required: false,
     options: OBJECTIVES,
   },
   {

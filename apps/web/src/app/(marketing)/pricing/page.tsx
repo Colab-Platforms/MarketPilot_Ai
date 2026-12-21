@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button } from '@marketpilot/ui';
 import { ClosingBand } from '@/features/marketing/closing-band';
-import { CompareTable } from '@/features/marketing/compare-table';
 import { pricingQuestions } from '@/features/marketing/content/pricing-page';
 import { FaqSection } from '@/features/marketing/faq-section';
 import { PageHero } from '@/features/marketing/page-hero';
-import { PricingPlanner } from '@/features/marketing/pricing-planner';
-import { Marker } from '@/features/marketing/section';
+import { PlanGrid } from '@/features/marketing/pricing';
+import { Container, Marker } from '@/features/marketing/section';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'MarketPilot plans in rupees with GST included. Estimate your month and see the plan that fits.',
+  description: 'MarketPilot plans in rupees, before GST. Start free and upgrade when you need more credits.',
 };
 
 export default function PricingPage() {
@@ -24,10 +23,16 @@ export default function PricingPage() {
             Social media marketing plans, <Marker>in rupees</Marker>
           </>
         }
-        description="Tell us what you post in a month and we’ll show the plan that fits. Every plan includes GST, and you approve every post."
+        description="Start free, then pick the plan that fits. Prices are before GST, and you approve every post."
       />
-      <PricingPlanner />
-      <CompareTable />
+      <section id="plans" aria-label="Plans" className="scroll-mt-4 pb-16">
+        <Container className="flex flex-col gap-4">
+          <PlanGrid />
+          <p className="text-center text-label text-ink-tertiary">
+            Prices are before 18% GST · GST invoice on every bill · Pay by UPI, card or net banking
+          </p>
+        </Container>
+      </section>
       <FaqSection
         id="pricing-faq"
         title="Pricing questions"

@@ -73,7 +73,7 @@ describe('stale claims: a closed plan’s claims are free again', () => {
 describe('reserving ideas for a plan day', () => {
   const scanner = (tx: TenantTx) => {
     const prisma = { withTenant: (_w: string, work: (t: TenantTx) => unknown) => work(tx) };
-    return new IdeaScanner(prisma as never, {} as never, {} as never, { get: () => 3 } as never);
+    return new IdeaScanner(prisma as never, {} as never, {} as never, {} as never, { get: () => 3 } as never);
   };
   const slots = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ position: i + 1, productId: null, choose: true }));

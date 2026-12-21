@@ -26,7 +26,6 @@ export function SettingsNav({ groups, label }: { groups: SettingsNavGroup[]; lab
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -47,7 +46,6 @@ export function SettingsNav({ groups, label }: { groups: SettingsNavGroup[]; lab
       if (node) observer.observe(node);
     }
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
