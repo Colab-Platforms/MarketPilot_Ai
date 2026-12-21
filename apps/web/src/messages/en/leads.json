@@ -1,0 +1,110 @@
+{
+  "title": "Leads",
+  "description": "Businesses that could buy from you. Your lead bot finds them, you decide who to contact.",
+  "download": "Download CSV",
+  "stale": "The lead service is not answering, so this is your saved list. New leads will appear when it is back.",
+  "exportFailed": "The download did not work. Try again.",
+  "markFailed": "The status was not saved. Try again.",
+  "status": {
+    "new": "New",
+    "contacted": "Contacted",
+    "qualified": "Interested",
+    "converted": "Won",
+    "rejected": "Not a fit"
+  },
+  "tabs": {
+    "label": "Filter by status",
+    "all": "All"
+  },
+  "filters": {
+    "search": "Search this page by name or area",
+    "type": "Business type",
+    "allTypes": "All types",
+    "sort": "Sort leads",
+    "best": "Best match",
+    "newest": "Newest first",
+    "perPage": "Leads per page"
+  },
+  "table": {
+    "business": "Business",
+    "contact": "Contact",
+    "location": "Location",
+    "match": "Match",
+    "status": "Status",
+    "open": "Open",
+    "noContact": "No public phone or email yet",
+    "matchLabel": "Match {score} out of 100",
+    "statusOf": "Status of {name}",
+    "openLead": "Open {name}"
+  },
+  "pager": {
+    "showing": "Showing {from}–{to} of {total}",
+    "perPage": "{size} per page",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}"
+  },
+  "empty": {
+    "searching": "The lead bot is searching. Leads appear here as they are found.",
+    "none": "No leads yet.",
+    "filtered": "No leads match these filters.",
+    "clear": "Clear filters"
+  },
+  "error": {
+    "title": "The leads could not be loaded",
+    "body": "The lead search service did not answer. Try again in a minute.",
+    "retry": "Try again"
+  },
+  "locked": {
+    "badge": "Growth plan feature",
+    "title": "Upgrade to Growth to find leads",
+    "body": "The lead bot searches public listings like maps and business websites, and gives you a list with contact details and a match score.",
+    "current": "You are on the {plan} plan. Upgrade to Growth to unlock the lead bot.",
+    "cta": "Upgrade to Growth"
+  },
+  "form": {
+    "titleNew": "Who should the lead bot look for?",
+    "titleEdit": "Change your search",
+    "subNew": "Pick the kinds of businesses that could buy from you, and where. It searches public listings like maps and business websites.",
+    "subEdit": "A new search makes a fresh list. Your earlier list is replaced.",
+    "kinds": "Kinds of business (up to {max})",
+    "scope": "Search area",
+    "city": "City",
+    "state": "State",
+    "count": "How many leads",
+    "scopes": {
+      "city": "One city",
+      "state": "A whole state",
+      "country": "All of India"
+    },
+    "countryNote": "Searches the main cities in every state, the biggest markets first. India only.",
+    "run": "Find leads",
+    "cancel": "Cancel",
+    "note": "This takes a few minutes. You can leave this page; the search keeps running.",
+    "failed": "The search could not be started. Try again."
+  },
+  "summary": {
+    "label": "Current search",
+    "looking": "Looking for {types} in {place}",
+    "and": "and",
+    "wholeState": "all of {state}",
+    "wholeCountry": "all of India",
+    "running": "Searching now.",
+    "cities": "{done} of {total} cities done.",
+    "done": "{count} found",
+    "change": "Change search",
+    "failed": "This search failed. Start it again."
+  },
+  "drawer": {
+    "status": "Status",
+    "match": "Match",
+    "contact": "Contact",
+    "noContact": "No public phone or email yet",
+    "location": "Location",
+    "map": "See on map",
+    "industry": "Industry",
+    "found": "Found",
+    "source": "Source",
+    "viewSource": "View listing"
+  }
+}

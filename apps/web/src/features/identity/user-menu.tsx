@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, CreditCard, IdCard, Languages, LogOut, Moon, Settings, UserRound } from 'lucide-react';
+import { ChevronDown, CreditCard, IdCard, Languages, LogOut, Moon, Settings, UserRound, Users } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -25,6 +25,7 @@ import { toggleTheme } from '@/lib/theme';
 const LINKS = [
   { label: 'yourProfile', href: '/settings#profile', icon: UserRound },
   { label: 'brandProfile', href: '/brand', icon: IdCard },
+  { label: 'leads', href: '/leads', icon: Users },
   { label: 'billing', href: '/settings#billing', icon: CreditCard },
   { label: 'settings', href: '/settings', icon: Settings },
 ] as const;

@@ -39,6 +39,9 @@ const envSchema = z.object({
   CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   // Public base URL of this API, used for the webhook Cashfree calls.
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  // SellBird lead search (docs/LEADS.md). The lead bot is off until the key is set. Server-side only.
+  SELLBIRD_URL: z.string().url().default('https://sellbird-t92o.onrender.com'),
+  SELLBIRD_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   // Where sales inquiries from the enterprise form are emailed.
   SALES_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
   // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).

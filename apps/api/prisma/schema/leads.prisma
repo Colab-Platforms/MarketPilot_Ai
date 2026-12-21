@@ -1,0 +1,54 @@
+// Lead bot (SellBird). SellBird finds the leads; we keep which search is ours and a copy of every lead.
+
+// One row per search the owner started. The newest is the one the Leads page shows.
+model LeadSearch {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  workspaceId        String   @map("workspace_id") @db.Uuid
+  brandId            String   @map("brand_id") @db.Uuid
+  requestedByUserId  String   @map("requested_by_user_id") @db.Uuid
+  // Empty until SellBird accepts the request; the row id is the Idempotency-Key of that request.
+  sellbirdBusinessId String?  @map("sellbird_business_id")
+  config             Json
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  brand Brand @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  leads Lead[]
+
+  @@index([brandId, createdAt])
+  @@index([workspaceId])
+  @@map("lead_search")
+}
+
+// Every lead we have received, kept after SellBird's copy changes or goes away. The owner's status lives here
+// because SellBird has no call to change it. A lead found again by a later search keeps its first search.
+model Lead {
+  brandId      String   @map("brand_id") @db.Uuid
+  // SellBird's lead id.
+  leadId       String   @map("lead_id")
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  searchId     String   @map("search_id") @db.Uuid
+  companyName  String   @map("company_name")
+  contactName  String?  @map("contact_name")
+  email        String?
+  phone        String?
+  website      String?
+  location     String?
+  leadType     String   @map("lead_type")
+  industry     String?
+  sourceUrl    String?  @map("source_url")
+  score        Int
+  status       String   @default("new")
+  foundAt      DateTime @map("found_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  brand  Brand      @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  search LeadSearch @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  @@id([brandId, leadId])
+  @@index([brandId, status])
+  @@index([workspaceId])
+  @@index([searchId])
+  @@map("lead")
+}

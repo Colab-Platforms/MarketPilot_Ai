@@ -11,7 +11,8 @@
     "brandShort": "ब्रांड",
     "settings": "सेटिंग्स",
     "secondary": "अन्य",
-    "main": "मुख्य"
+    "main": "मुख्य",
+    "leads": "लीड्स"
   },
   "topbar": {
     "createPost": "पोस्ट बनाएँ",
@@ -43,6 +44,7 @@
     "billing": "बिलिंग और क्रेडिट",
     "settings": "सेटिंग्स",
     "language": "भाषा बदलें",
-    "signOut": "साइन आउट"
+    "signOut": "साइन आउट",
+    "leads": "लीड्स"
   }
 }

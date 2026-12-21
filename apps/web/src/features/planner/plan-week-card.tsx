@@ -82,7 +82,6 @@ export function PlanWeekCard({ className }: { className?: string }) {
         ) : null}
       </div>
       {command.isError ? <Alert tone="danger">{command.error.message}</Alert> : null}
-      {!planning && run?.message ? <Alert tone={run.status === 'failed' ? 'danger' : 'warning'}>{run.message}</Alert> : null}
     </section>
   );
 }
