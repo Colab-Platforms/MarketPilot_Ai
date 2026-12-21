@@ -15,7 +15,7 @@ import { VoicePreview } from './voice-preview';
 const MAX_LANGUAGES = 3;
 const pill = 'flex min-h-touch items-center gap-2 rounded-full px-4 text-body font-semibold transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
-type Saved = Record<string, unknown> & { postLanguages?: string[]; topics_to_avoid?: string[]; tone_of_voice?: string };
+type Saved = Record<string, unknown> & { postLanguages?: string[]; topics_to_avoid?: string[]; tone_of_voice?: string; secondary_tones?: string[] };
 
 export function VoiceStep({ state }: { state: OnboardingState }) {
   const t = useTranslations('onboarding.voice');
@@ -30,12 +30,20 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
     Object.fromEntries(required.map((q) => [q.id, String(saved[q.id] ?? state.known[q.field] ?? '')])),
   );
   const [languages, setLanguages] = useState<string[]>(saved.postLanguages ?? [state.brand.language]);
-  const [tone, setTone] = useState<string>(saved.tone_of_voice ?? state.known.toneOfVoice ?? TONE_VALUES[0]);
+  // The first chosen tone is the main one; the rest are saved as secondary tones.
+  const [tones, setTones] = useState<string[]>(() => {
+    const main = saved.tone_of_voice ?? state.known.toneOfVoice ?? TONE_VALUES[0];
+    return [main, ...(saved.secondary_tones ?? [])];
+  });
   const [avoid, setAvoid] = useState<string[]>(saved.topics_to_avoid ?? []);
   const [avoidDraft, setAvoidDraft] = useState('');
   const [languageError, setLanguageError] = useState<string>();
 
-  const previewTone = TONE_VALUES.find((value) => value === tone) ?? TONE_VALUES[0];
+  const previewTone = TONE_VALUES.find((value) => value === tones[0]) ?? TONE_VALUES[0];
+
+  function toggleTone(value: string) {
+    setTones((current) => (current.includes(value) ? current.filter((x) => x !== value) : [...current, value]));
+  }
 
   function toggleLanguage(value: string) {
     setLanguageError(undefined);
@@ -58,7 +66,9 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
   }
 
   function onSubmit() {
-    const answers: Record<string, unknown> = { ...basics, tone_of_voice: tone || undefined };
+    const [mainTone, ...otherTones] = tones;
+    const answers: Record<string, unknown> = { ...basics, tone_of_voice: mainTone };
+    if (otherTones.length > 0) answers.secondary_tones = otherTones;
     if (avoid.length > 0) answers.topics_to_avoid = avoid;
     const parsed = questionStepSchema('about', track).safeParse(answers);
     const errors: Record<string, string> = {};
@@ -135,11 +145,11 @@ export function VoiceStep({ state }: { state: OnboardingState }) {
             <ChoiceCard
               key={value}
               size="lg"
-              type="radio"
+              type="checkbox"
               name="tone"
               value={value}
-              checked={tone === value}
-              onChange={() => setTone(value)}
+              checked={tones.includes(value)}
+              onChange={() => toggleTone(value)}
               title={t(`tones.${track}.${value}.title`)}
               description={t(`tones.${track}.${value}.sample`)}
             />

@@ -30,6 +30,8 @@ export function BrandCard({ state }: { state: OnboardingState }) {
   const tBuy = useTranslations('onboarding.basics.buy.options');
   const words = useOnboardingText();
   const labelOf = words.optionLabel;
+  const joinLabels = (group: Parameters<typeof labelOf>[0], options: Parameters<typeof labelOf>[1], values: unknown[]) =>
+    values.map((v) => labelOf(group, options, v as string | undefined)).filter(Boolean).join(', ') || undefined;
   const answers = state.answers as Answers;
   const basics = answers.basics ?? {};
   const about = answers.about ?? {};
@@ -50,9 +52,9 @@ export function BrandCard({ state }: { state: OnboardingState }) {
     ...(isBusiness
       ? [{ label: t('rows.sells'), value: BUY_OPTIONS.filter((o) => buys.includes(o.id)).map((o) => tBuy(`${o.id}.short`)).join(', ') || undefined }]
       : []),
-    { label: t('rows.voice'), value: labelOf('tones', TONES, about.tone_of_voice ?? state.known.toneOfVoice) },
+    { label: t('rows.voice'), value: joinLabels('tones', TONES, [about.tone_of_voice ?? state.known.toneOfVoice, ...((about.secondary_tones as string[] | undefined) ?? [])]) },
     { label: t('rows.languages'), value: languages.map((l) => labelOf('languages', LANGUAGES, l)).filter(Boolean).join(', ') || undefined },
-    { label: t('rows.goal'), value: labelOf('objectives', OBJECTIVES, goals.primary_objective ?? state.known.primaryObjective) },
+    { label: t('rows.goal'), value: joinLabels('objectives', OBJECTIVES, [goals.primary_objective ?? state.known.primaryObjective, ...((goals.secondary_objectives as string[] | undefined) ?? [])]) },
     { label: t('rows.posting'), value: channels.map((c) => labelOf('channels', CHANNELS, c)).filter(Boolean).join(', ') || undefined },
   ];
   const done = state.completedSteps.filter((s) => state.steps.includes(s)).length;

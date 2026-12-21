@@ -42,8 +42,7 @@
     "legend": "I am setting this up for",
     "error": "Choose the option that fits you best",
     "business": { "title": "A business", "description": "A shop, restaurant, salon, clinic or any business that sells to customers." },
-    "creator": { "title": "Myself, as a creator", "description": "An influencer, coach, artist or expert growing an audience." },
-    "agency": { "title": "An agency, for my clients", "description": "You manage marketing for other businesses. You can add more brands later.", "soon": "Coming soon" }
+    "creator": { "title": "Myself, as a creator", "description": "An influencer, coach, artist or expert growing an audience.", "soon": "Coming soon" }
   },
   "basics": {
     "buy": {
@@ -89,6 +88,7 @@
       "online": "yourshop.com or a Google Maps link",
       "another": "instagram.com/yourshop"
     },
+    "noWebsite": "Don’t have a website yet? Visit <a>colabplatforms.ai</a> to build a professional website for your business.",
     "addLinks": { "business": "Add your social links", "creator": "Add your other links" },
     "maps": {
       "toggle": "Where do I find my Google Maps link?",

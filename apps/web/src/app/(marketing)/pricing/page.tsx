@@ -5,8 +5,8 @@ import { ClosingBand } from '@/features/marketing/closing-band';
 import { pricingQuestions } from '@/features/marketing/content/pricing-page';
 import { FaqSection } from '@/features/marketing/faq-section';
 import { PageHero } from '@/features/marketing/page-hero';
-import { Pricing } from '@/features/marketing/pricing';
-import { Marker } from '@/features/marketing/section';
+import { PlanGrid } from '@/features/marketing/pricing';
+import { Container, Marker } from '@/features/marketing/section';
 
 export const metadata: Metadata = {
   title: 'Pricing',
@@ -25,7 +25,14 @@ export default function PricingPage() {
         }
         description="Monthly plans in rupees, with credits for the AI work you use. Prices are before 18% GST, added at checkout, and you approve every post."
       />
-      <Pricing />
+      <section id="plans" aria-label="Plans" className="scroll-mt-4 pb-16">
+        <Container className="flex flex-col gap-4">
+          <PlanGrid />
+          <p className="text-center text-label text-ink-tertiary">
+            Prices are before 18% GST · Pay by UPI, card or net banking
+          </p>
+        </Container>
+      </section>
       <FaqSection
         id="pricing-faq"
         title="Pricing questions"

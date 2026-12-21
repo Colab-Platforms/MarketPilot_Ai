@@ -16,6 +16,7 @@ type Budget = (typeof BUDGET_CHIPS)[number]['value'];
 
 interface Saved {
   primary_objective?: string;
+  secondary_objectives?: string[];
   customer_reach?: string;
   preferred_channels?: string[];
   monthly_budget?: number;
@@ -36,7 +37,11 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
   // GOAL_VALUES only lists goals that exist for the track, so the key is always in the catalog.
   const card = (value: string, field: 'title' | 'description') => t(`cards.${track}.${value}.${field}` as 'cards.business.leads.title');
   const { submit, saving, fieldErrors, setFieldErrors, formError } = useStepSubmit('goals');
-  const [goal, setGoal] = useState(saved.primary_objective ?? state.known.primaryObjective ?? '');
+  // The first chosen goal is the main one; the rest are saved as secondary objectives.
+  const [selectedGoals, setSelectedGoals] = useState<string[]>(() => {
+    const main = saved.primary_objective ?? state.known.primaryObjective;
+    return main ? [main, ...(saved.secondary_objectives ?? [])] : [];
+  });
   const [reach, setReach] = useState(saved.customer_reach ?? 'local');
   const [channels, setChannels] = useState<string[]>(saved.preferred_channels ?? []);
   const [budget, setBudget] = useState<Budget | null>(budgetChipFor(saved.monthly_budget));
@@ -56,8 +61,10 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
     } else if (budget) {
       monthlyBudget = BUDGET_CHIPS.find((chip) => chip.value === budget)?.amount ?? undefined;
     }
+    const [mainGoal, ...otherGoals] = selectedGoals;
     const answers: Record<string, unknown> = {
-      primary_objective: goal,
+      primary_objective: mainGoal ?? '',
+      ...(otherGoals.length > 0 && { secondary_objectives: otherGoals }),
       customer_reach: reach,
       preferred_channels: channels,
       ...(monthlyBudget !== undefined && { monthly_budget: monthlyBudget }),
@@ -84,12 +91,12 @@ export function GoalsStep({ state }: { state: OnboardingState }) {
             <ChoiceCard
               key={value}
               size="lg"
-              type="radio"
+              type="checkbox"
               name="goal"
               value={value}
-              checked={goal === value}
+              checked={selectedGoals.includes(value)}
               onChange={() => {
-                setGoal(value);
+                setSelectedGoals((current) => (current.includes(value) ? current.filter((g) => g !== value) : [...current, value]));
                 clear('primary_objective');
               }}
               title={card(value, 'title')}

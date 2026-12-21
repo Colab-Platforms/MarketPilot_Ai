@@ -25,13 +25,6 @@ const envSchema = z.object({
   // Copilot tiers: the tool-calling agent, and the cheap screening, suggestion and summary calls.
   OPENROUTER_MODEL_REASONING: z.string().min(1).default('anthropic/claude-sonnet-5.5'),
   OPENROUTER_MODEL_FAST: z.string().min(1).default('anthropic/claude-haiku-5.5'),
-  // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).
-  COPILOT_HYBRID_ROUTING: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((v) => v === 'true'),
-  // INR per USD for billing display (docs/PRICING_COSTS.md: ₹95/USD + 5.5% OpenRouter fee).
-  USD_TO_INR_RATE: z.coerce.number().positive().default(100.225),
   // Credits (docs/BILLING.md). One credit is this many rupees of our real AI cost.
   CREDIT_VALUE_INR: z.coerce.number().positive().default(5),
   // What the gateway adds on top of provider prices (OpenRouter credit purchase fee).
@@ -48,6 +41,13 @@ const envSchema = z.object({
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
   // Where sales inquiries from the enterprise form are emailed.
   SALES_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
+  // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).
+  COPILOT_HYBRID_ROUTING: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // INR per USD for billing display (docs/PRICING_COSTS.md: ₹95/USD + 5.5% OpenRouter fee).
+  USD_TO_INR_RATE: z.coerce.number().positive().default(100.225),
   // Competitor discovery (ADR 0007): the model that reads each web search, and which search runs.
   OPENROUTER_MODEL_SEARCH: z.string().min(1).default('anthropic/claude-haiku-5.5'),
   OPENROUTER_SEARCH_ENGINE: z.enum(['exa', 'native']).default('exa'),

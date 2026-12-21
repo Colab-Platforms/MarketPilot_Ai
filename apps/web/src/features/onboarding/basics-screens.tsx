@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Globe, Lock, MapPin, MessageCircle, Plus, Store } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ChoiceCard, Field, FieldGroup, Input, cn } from '@marketpilot/ui';
@@ -85,8 +85,8 @@ export function LinkScreen(props: LinkScreenProps) {
       </div>
 
       {links.map((link, index) => (
+        <Fragment key={index}>
         <LinkField
-          key={index}
           label={index === 0 ? mainLabel : t('linkLabels.another')}
           value={link}
           placeholder={index === 0 ? mainPlaceholder : t('placeholders.another')}
@@ -94,6 +94,23 @@ export function LinkScreen(props: LinkScreenProps) {
           onChange={(value) => props.onLink(index, value)}
           onRemove={index > 0 ? () => props.onRemoveLink(index) : undefined}
         />
+        {index === 0 && isBusiness ? (
+          <p className="-mt-2 text-body text-ink-tertiary">
+            {t.rich('noWebsite', {
+              a: (chunks) => (
+                <a
+                  href="https://colabplatforms.ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-sm font-semibold text-accent underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+        ) : null}
+        </Fragment>
       ))}
 
       {links.length < MAX_LINKS ? (

@@ -41,6 +41,16 @@ function PlanCard({ plan }: { plan: Plan }) {
   );
 }
 
+export function PlanGrid() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {plans.map((plan) => (
+        <PlanCard key={plan.name} plan={plan} />
+      ))}
+    </div>
+  );
+}
+
 export function Pricing() {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-4 bg-canvas py-16 md:py-24">
@@ -54,11 +64,7 @@ export function Pricing() {
           }
           description="Prices are before 18% GST, which is added at checkout. Credits are used only when AI does work for you, and cost what the AI really used."
         />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {plans.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} />
-          ))}
-        </div>
+        <PlanGrid />
       </Container>
     </section>
   );
