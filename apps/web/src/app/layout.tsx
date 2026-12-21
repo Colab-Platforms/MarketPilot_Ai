@@ -3,6 +3,8 @@ import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
+import { MetaPixel } from '@/components/analytics/meta-pixel';
+import { env } from '@/lib/env';
 import { AppProviders } from '@/providers/app-providers';
 import { themeInitScript } from '@/lib/theme';
 import '@/styles/globals.css';
@@ -28,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>
         </NextIntlClientProvider>
+        <MetaPixel pixelId={env.metaPixelId} />
       </body>
     </html>
   );

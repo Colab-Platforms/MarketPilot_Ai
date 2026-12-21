@@ -85,22 +85,32 @@ export function HomeDashboard() {
         <UpNextCard posts={home.upNext} connected={home.connected} className="col-span-12 md:col-span-6 xl:col-span-5" />
         <BrandProfileCard className="col-span-12 md:col-span-6 xl:col-span-5" />
 
-        <div className="col-span-12 mt-4 flex flex-col gap-3 md:flex-row md:items-end">
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h2 id="perf-title" className="font-display text-title font-bold">
-              {t('performance.title')}
-            </h2>
-            <span className="text-body text-ink-tertiary">{t('performance.period', { days: DAYS[range], start: format.shortDate(periodStart), end: format.shortDate(now) })}</span>
-          </span>
-          <SegmentedControl options={ranges} value={range} onChange={setRange} label={t('ranges.label')} />
-        </div>
+        <div className="relative col-span-12">
+          <div aria-hidden inert className="pointer-events-none grid select-none grid-cols-12 gap-4 blur-md">
+            <div className="col-span-12 mt-4 flex flex-col gap-3 md:flex-row md:items-end">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h2 id="perf-title" className="font-display text-title font-bold">
+                  {t('performance.title')}
+                </h2>
+                <span className="text-body text-ink-tertiary">{t('performance.period', { days: DAYS[range], start: format.shortDate(periodStart), end: format.shortDate(now) })}</span>
+              </span>
+              <SegmentedControl options={ranges} value={range} onChange={setRange} label={t('ranges.label')} />
+            </div>
 
-        {data.isSample ? <SampleNotice connected={home.connected} /> : null}
-        <KpiTiles kpis={data.kpis} />
-        <ReachCard data={data.reach} sample={data.isSample} className="col-span-12 xl:col-span-8" />
-        <BestDaysCard data={data.bestDays} sample={data.isSample} className="col-span-12 md:col-span-6 xl:col-span-4" />
-        <TopPostsCard posts={data.topPosts} sample={data.isSample} className="col-span-12 xl:col-span-7" />
-        <ChannelsCard channels={data.channels} sample={data.isSample} className="col-span-12 md:col-span-6 xl:col-span-5" />
+            {data.isSample ? <SampleNotice connected={home.connected} /> : null}
+            <KpiTiles kpis={data.kpis} />
+            <ReachCard data={data.reach} sample={data.isSample} className="col-span-12 xl:col-span-8" />
+            <BestDaysCard data={data.bestDays} sample={data.isSample} className="col-span-12 md:col-span-6 xl:col-span-4" />
+            <TopPostsCard posts={data.topPosts} sample={data.isSample} className="col-span-12 xl:col-span-7" />
+            <ChannelsCard channels={data.channels} sample={data.isSample} className="col-span-12 md:col-span-6 xl:col-span-5" />
+          </div>
+          <div className="absolute inset-0 flex items-start justify-center pt-20">
+            <div role="status" className="rounded-lg bg-surface px-6 py-4 text-center shadow-lg">
+              <p className="text-lg font-semibold">{t('performance.comingSoonTitle')}</p>
+              <p className="text-sm text-ink-secondary">{t('performance.comingSoonBody')}</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {editing ? <ComposerDialog seed={{ post: editing }} today={home.today} onClose={() => setEditing(null)} /> : null}

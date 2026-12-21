@@ -7,12 +7,16 @@
     "calendar": "कैलेंडर",
     "library": "लाइब्रेरी",
     "analytics": "एनालिटिक्स",
-    "brandProfile": "ब्रांड प्रोफ़ाइल",
+    "brandProfile": "Brand Brain",
     "brandShort": "ब्रांड",
     "settings": "सेटिंग्स",
     "secondary": "अन्य",
     "main": "मुख्य",
     "leads": "लीड्स"
+  },
+  "comingSoon": {
+    "title": "जल्द आ रहा है",
+    "body": "एनालिटिक्स जल्द ही आ रहा है। तैयार होते ही हम आपको बताएँगे।"
   },
   "topbar": {
     "createPost": "पोस्ट बनाएँ",
@@ -40,7 +44,7 @@
     "account": "अकाउंट",
     "open": "अकाउंट मेन्यू खोलें",
     "yourProfile": "आपकी प्रोफ़ाइल",
-    "brandProfile": "ब्रांड प्रोफ़ाइल",
+    "brandProfile": "Brand Brain",
     "billing": "बिलिंग और क्रेडिट",
     "settings": "सेटिंग्स",
     "language": "भाषा बदलें",

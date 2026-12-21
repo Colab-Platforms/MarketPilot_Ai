@@ -7,12 +7,16 @@
     "calendar": "Calendar",
     "library": "Library",
     "analytics": "Analytics",
-    "brandProfile": "Brand profile",
+    "brandProfile": "Brand Brain",
     "brandShort": "Brand",
     "settings": "Settings",
     "secondary": "Secondary",
     "main": "Main",
     "leads": "Leads"
+  },
+  "comingSoon": {
+    "title": "Coming soon",
+    "body": "Analytics is on its way. We'll let you know when it's ready."
   },
   "topbar": {
     "createPost": "Create post",
@@ -40,7 +44,7 @@
     "account": "Account",
     "open": "Open account menu",
     "yourProfile": "Your profile",
-    "brandProfile": "Brand profile",
+    "brandProfile": "Brand Brain",
     "billing": "Billing and credits",
     "settings": "Settings",
     "language": "Change language",
