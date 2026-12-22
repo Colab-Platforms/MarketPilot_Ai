@@ -67,12 +67,13 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
   const title = t(`${copyKey}.title` as 'buy.title');
   const description = t(`${copyKey}.description` as 'buy.description');
 
-  function save(websiteUrl: string | undefined, socialLinks: string[]) {
+  function save(websiteUrl: string | undefined, socialLinks: string[], findOnline = false) {
     submit({
       brandName: name,
       city: city || undefined,
       websiteUrl,
       socialLinks,
+      ...(findOnline && { findOnline: true }),
       ...(isBusiness && { salesChannels: channelsFor(buys) }),
     });
   }
@@ -84,7 +85,8 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
     const socialLinks: string[] = [];
     links.forEach((link, index) => {
       if (!link.trim()) {
-        if (index === 0) next.link0 = t('errors.link0');
+        // A business can leave every link empty: it is then looked up online by name and city.
+        if (index === 0 && !isBusiness) next.link0 = t('errors.link0');
         return;
       }
       const kind = classifyLink(link);
@@ -93,8 +95,10 @@ export function BasicsStep({ state }: { state: OnboardingState }) {
       else if (!websiteUrl) websiteUrl = kind.url;
       else next[`link${index}`] = t('errors.oneWebsite');
     });
+    // Business names repeat across cities, so a web lookup needs the city to find the right one.
+    if (isBusiness && !websiteUrl && !city.trim()) next.city = t('errors.cityLookup');
     setErrors(next);
-    if (Object.keys(next).length === 0) save(websiteUrl, socialLinks);
+    if (Object.keys(next).length === 0) save(websiteUrl, socialLinks, isBusiness && !websiteUrl);
   }
 
   function submitManual() {

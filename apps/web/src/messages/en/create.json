@@ -24,6 +24,8 @@
     "allUsed": "You’ve gone through today’s ideas. New ones arrive tomorrow morning.",
     "none": "No ideas today. New ones arrive tomorrow morning.",
     "retryNow": "Try again now",
+    "notIncluded": "Today’s ideas aren’t included in your plan. Upgrade to get new ideas every morning.",
+    "seePlans": "See plans",
     "reason": {
       "trend": "Trending",
       "occasion": "Occasion",

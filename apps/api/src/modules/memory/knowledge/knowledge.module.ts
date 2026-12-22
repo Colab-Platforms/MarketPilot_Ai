@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AiModule } from '@/modules/ai';
 import { BillingModule } from '@/modules/billing';
 import { BrandModule } from '@/modules/brand';
+import { BusinessResearcher } from './business-researcher';
 import { CompetitorDiscoveryService } from './competitors/competitor-discovery.service';
 import { CompetitorResearchService } from './competitors/competitor-research.service';
 import { CompetitorService } from './competitors/competitor.service';
@@ -26,6 +27,7 @@ import { WebsiteScanner } from './website-scanner';
     { provide: CrawlerPort, useFactory: (): CrawlerPort => new HttpFetcher() },
     { provide: WebsiteScanner, useFactory: (crawler: CrawlerPort) => new WebsiteScanner(crawler), inject: [CrawlerPort] },
     ProfileSuggester,
+    BusinessResearcher,
     EmbeddingService,
     EntityIndexer,
     ExampleIndex,

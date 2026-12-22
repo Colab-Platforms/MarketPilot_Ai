@@ -61,7 +61,7 @@ export class OnboardingService {
     return this.inTenant(principal, async (tx) => {
       const { session, brand } = await this.ensureSession(tx, principal);
       this.assertEditable(session);
-      const stepsBefore = stepsOf(session.track, brand);
+      const stepsBefore = stepsOf(session.track, brand, session.answers);
       if (!stepsBefore.includes(step)) {
         throw new DomainError(ErrorCode.Conflict, 'This step does not apply to your account', 409);
       }
@@ -76,8 +76,10 @@ export class OnboardingService {
         completed = completed.filter((s) => s === 'type' || s === 'basics');
       }
       if (stepAnswers.brand) currentBrand = stepAnswers.brand;
-      // A different website means the scan results no longer describe this business.
-      if (step === 'basics' && brand.websiteUrl !== currentBrand.websiteUrl) {
+      const answers = { ...asRecord(session.answers), [step]: stepAnswers.stored } as Prisma.JsonObject;
+      // A different website, or another name or city for a web lookup, means the earlier
+      // results no longer describe this business.
+      if (step === 'basics' && (brand.websiteUrl !== currentBrand.websiteUrl || lookupKey(session.answers) !== lookupKey(answers))) {
         completed = completed.filter((s) => s !== 'review');
       }
 
@@ -87,8 +89,8 @@ export class OnboardingService {
         data: {
           track,
           completedSteps: completed,
-          currentStep: nextStep(completed, stepsOf(track, currentBrand)) ?? 'goals',
-          answers: { ...asRecord(session.answers), [step]: stepAnswers.stored } as Prisma.InputJsonValue,
+          currentStep: nextStep(completed, stepsOf(track, currentBrand, answers)) ?? 'goals',
+          answers: answers as Prisma.InputJsonValue,
         },
       });
       return toState(updated, currentBrand);
@@ -100,7 +102,7 @@ export class OnboardingService {
       const { session, brand } = await this.ensureSession(tx, principal);
       if (session.status === 'completed') return toState(session, brand);
 
-      const missing = stepsOf(session.track, brand).filter((step) => !completedOf(session).includes(step));
+      const missing = stepsOf(session.track, brand, session.answers).filter((step) => !completedOf(session).includes(step));
       if (missing.length > 0) {
         throw new DomainError(ErrorCode.Conflict, 'Finish the remaining steps first', 409, { missing });
       }
@@ -242,8 +244,16 @@ export class OnboardingService {
   }
 }
 
-function stepsOf(track: OnboardingSession['track'], brand: BrandSnapshot): OnboardingStep[] {
-  return onboardingStepsFor(track, Boolean(brand.websiteUrl));
+function stepsOf(track: OnboardingSession['track'], brand: BrandSnapshot, answers: Prisma.JsonValue): OnboardingStep[] {
+  const basics = asRecord(answers).basics;
+  const findOnline = asRecord((basics ?? null) as Prisma.JsonValue).findOnline === true;
+  return onboardingStepsFor(track, Boolean(brand.websiteUrl), findOnline);
+}
+
+// What a web lookup depends on: the same inputs give the same results.
+function lookupKey(answers: Prisma.JsonValue): string {
+  const basics = asRecord((asRecord(answers).basics ?? null) as Prisma.JsonValue);
+  return JSON.stringify([basics.findOnline === true, basics.brandName ?? null, basics.city ?? null]);
 }
 
 function completedOf(session: OnboardingSession): OnboardingStep[] {
@@ -262,7 +272,7 @@ export function toState(session: OnboardingSession, brand: BrandSnapshot): Onboa
     status: session.status,
     track: session.track,
     currentStep: session.status === 'completed' ? null : (session.currentStep as OnboardingStep),
-    steps: stepsOf(session.track, brand),
+    steps: stepsOf(session.track, brand, session.answers),
     completedSteps: completedOf(session),
     brand,
     answers: asRecord(session.answers),

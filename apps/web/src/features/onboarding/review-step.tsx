@@ -29,11 +29,12 @@ function progressOf(scan: ScanState | null | undefined): number {
 
 const PLACEHOLDER_ROWS = ['colours', 'products', 'social', 'audience'] as const;
 
-function Reading({ scan }: { scan: ScanState | null | undefined }) {
+function Reading({ scan, lookup }: { scan: ScanState | null | undefined; lookup: boolean }) {
   const t = useTranslations('onboarding.review');
   const percent = progressOf(scan);
-  const status =
-    scan?.stage === 'understanding'
+  const status = lookup
+    ? t('status.searching')
+    : scan?.stage === 'understanding'
       ? t('status.writing')
       : scan && scan.pagesDiscovered > 0
         ? t('status.read', { fetched: scan.pagesFetched, total: scan.pagesDiscovered })
@@ -44,10 +45,12 @@ function Reading({ scan }: { scan: ScanState | null | undefined }) {
         <Spinner />
         {status}
       </p>
-      <div className="flex flex-col gap-2">
-        <Progress value={percent} max={100} label={t('progressAria')} className="h-2 bg-line" />
-        <span className="text-body tabular-nums text-ink-tertiary">{t('percentDone', { percent })}</span>
-      </div>
+      {lookup ? null : (
+        <div className="flex flex-col gap-2">
+          <Progress value={percent} max={100} label={t('progressAria')} className="h-2 bg-line" />
+          <span className="text-body tabular-nums text-ink-tertiary">{t('percentDone', { percent })}</span>
+        </div>
+      )}
       <div aria-hidden="true" className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <div className="mk-tour-backdrop h-12" />
         <div className="flex flex-col gap-3 px-5 pb-5">
@@ -86,7 +89,10 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
   const hasResults = !active && !failed && candidates.length > 0;
   const selection = useReviewSelection(candidates);
   const rows = selection.rowsFor(fieldErrors, (id) => setFieldErrors(({ [id]: _cleared, ...rest }) => rest));
-  const host = hostOf(state.brand.websiteUrl ?? scan?.url ?? '');
+  // No website means the business is looked up on the web by name and city.
+  const lookup = !state.brand.websiteUrl;
+  const host = hostOf(state.brand.websiteUrl ?? scan?.match?.sourceUrl ?? scan?.url ?? '');
+  const match = lookup ? (scan?.match ?? null) : null;
 
   function onSubmit() {
     if (!hasResults) return submit({ skipped: true });
@@ -94,8 +100,12 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
     if (decisions) submit({ decisions });
   }
 
-  const title = active ? t('reading', { host }) : hasResults ? t('isThisYou') : t('yourWebsite');
-  const description = active ? t('readingHint') : hasResults ? t('resultsHint') : undefined;
+  const title = active
+    ? lookup ? t('lookingUp', { name: state.brand.name }) : t('reading', { host })
+    : hasResults ? t('isThisYou') : lookup ? t('yourBusiness') : t('yourWebsite');
+  const description = active
+    ? lookup ? t('lookingUpHint') : t('readingHint')
+    : hasResults ? (lookup ? t('lookupResultsHint') : t('resultsHint')) : undefined;
 
   return (
     <StepFrame
@@ -111,7 +121,7 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
         hasResults ? (
           <p className="flex gap-3 rounded-xl bg-subtle p-4 text-body text-ink-secondary">
             <Info className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{t.rich('legend', { b: (chunks) => <b className="font-semibold text-ink">{chunks}</b> })}</span>
+            <span>{t.rich(lookup ? 'lookupLegend' : 'legend', { b: (chunks) => <b className="font-semibold text-ink">{chunks}</b> })}</span>
           </p>
         ) : undefined
       }
@@ -119,10 +129,15 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
       {startFailed ? (
         <Alert tone="danger">{t('startFailed')}</Alert>
       ) : null}
-      {active && !startFailed ? <Reading scan={scan} /> : null}
+      {active && !startFailed ? <Reading scan={scan} lookup={lookup} /> : null}
+      {hasResults && match ? (
+        <Alert tone="info">
+          {t('matchFound', { name: match.name, address: match.address ?? t('noAddress') })}
+        </Alert>
+      ) : null}
       {!active && scan && (failed || candidates.length === 0) ? (
         <Alert tone="info">
-          {scan.message ?? t('noDetails', { host })}
+          {scan.message ?? (lookup ? t('nothingFoundOnline') : t('noDetails', { host }))}
         </Alert>
       ) : null}
       {!active && scan && !failed && scan.ai.message && scan.ai.status !== 'ok' ? (
@@ -134,7 +149,7 @@ export function ReviewStep({ state }: { state: OnboardingState }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" className="min-h-touch font-semibold text-accent" loading={starting} onClick={() => startScan(true)}>
             <RefreshCw className="size-5" strokeWidth={2} aria-hidden="true" />
-            {t('again')}
+            {lookup ? t('lookAgain') : t('again')}
           </Button>
           {hasResults ? (
             <Button variant="ghost" className="min-h-touch" onClick={() => submit({ skipped: true })}>

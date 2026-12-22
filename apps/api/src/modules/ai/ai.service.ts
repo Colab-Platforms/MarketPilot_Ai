@@ -15,6 +15,11 @@ import {
   type WebSearchEngine,
 } from '@/infra/llm-providers';
 import {
+  researchBusiness,
+  type BusinessResearchInput,
+  type BusinessResearchResult,
+} from './tasks/business-research/business-research.task';
+import {
   discoverCompetitors,
   type CompetitorDiscoveryInput,
   type CompetitorDiscoveryResult,
@@ -187,6 +192,13 @@ export class AiService {
       this.logFailure('competitors.discover', this.tierModels.reasoning ?? this.search.search, Date.now() - started, error);
       throw error;
     }
+  }
+
+  // Web-search-backed (ADR 0007): fills a profile for a business that has no website.
+  researchBusiness(input: BusinessResearchInput): Promise<BusinessResearchResult> {
+    return this.timed('business.research', this.search.search, () =>
+      researchBusiness(this.llm, { model: this.search.search, engine: this.search.engine }, input),
+    );
   }
 
   get imagesAvailable(): boolean {

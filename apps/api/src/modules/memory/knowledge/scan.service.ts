@@ -13,6 +13,7 @@ import {
 import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
+import { BusinessResearcher, isResearchKey, researchKey } from './business-researcher';
 import { payloadToCandidate } from './candidate-payload';
 import type { CandidateDraft } from './extract/types';
 import { EmbeddingService } from './embedding.service';
@@ -45,6 +46,7 @@ export class ScanService {
     private readonly profiles: BrandProfileService,
     private readonly suggester: ProfileSuggester,
     private readonly embeddings: EmbeddingService,
+    private readonly researcher: BusinessResearcher,
   ) {}
 
   async start(workspaceId: string, brandId: string, force: boolean): Promise<ScanState> {
@@ -52,10 +54,12 @@ export class ScanService {
       // One scan decision at a time per brand, so two tabs cannot start two scans.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`scan:${brandId}`}))`;
       const brand = await tx.brand.findUniqueOrThrow({ where: { id: brandId } });
-      if (!brand.websiteUrl) {
-        throw new DomainError(ErrorCode.Conflict, 'Add your website address first', 409);
+      // No website: look the business up on the web by name and city instead.
+      const city = brand.websiteUrl ? null : ((await tx.brandProfile.findUnique({ where: { brandId } }))?.city ?? null);
+      const url = brand.websiteUrl ?? researchKey(brand.name, city);
+      if (!brand.name.trim()) {
+        throw new DomainError(ErrorCode.Conflict, 'Add your business name first', 409);
       }
-      const url = brand.websiteUrl;
 
       const latest = await tx.websiteScan.findFirst({
         where: { brandId, normalizedUrl: url },
@@ -82,7 +86,10 @@ export class ScanService {
     });
 
     if (created) {
-      void this.execute(scan.id, workspaceId, brandId, scan.normalizedUrl).catch((error: unknown) => {
+      const run = isResearchKey(scan.normalizedUrl)
+        ? this.researcher.run(workspaceId, brandId, scan.id)
+        : this.execute(scan.id, workspaceId, brandId, scan.normalizedUrl);
+      void run.catch((error: unknown) => {
         this.logger.error(`Scan ${scan.id} crashed: ${error instanceof Error ? error.message : 'unknown'}`);
         return this.fail(workspaceId, scan.id, 'internal', 'Something went wrong while reading your website.');
       });
@@ -115,10 +122,13 @@ export class ScanService {
         const candidate = payloadToCandidate(row.id, row.kind, row.payload);
         return candidate ? [candidate] : [];
       });
+      const research = isResearchKey(scan.normalizedUrl);
       return {
         id: scan.id,
         status: scan.status,
-        url: scan.normalizedUrl,
+        source: research ? 'research' : 'website',
+        match: research ? matchOf(scan) : null,
+        url: research ? '' : scan.normalizedUrl,
         platform: scan.platform,
         pagesFetched: scan.pagesFetched,
         pagesDiscovered: scan.pagesDiscovered,
@@ -394,6 +404,11 @@ function stageOf(scan: WebsiteScan): ScanStage {
   if (scan.status !== 'queued' && scan.status !== 'running') return 'done';
   const config = scan.config as { stage?: string } | null;
   return config?.stage === 'understanding' ? 'understanding' : 'reading';
+}
+
+function matchOf(scan: WebsiteScan): ScanState['match'] {
+  const stored = (scan.completeness as { research?: { match?: ScanState['match'] } } | null)?.research?.match;
+  return stored ?? null;
 }
 
 function aiOf(scan: WebsiteScan): ScanState['ai'] {

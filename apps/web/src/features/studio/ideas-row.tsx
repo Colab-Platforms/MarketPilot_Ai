@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import {
   ArrowRight,
@@ -227,7 +228,10 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
   if (query.isError || (data && !data.available)) return null;
 
   const batch = data?.batch ?? null;
-  const building = !data || !batch || batch.status === 'queued' || batch.status === 'running';
+  // The server queues today's batch on the visit that asks for it, so a null batch after an answer
+  // means this plan does not include another day of ideas, not that one is on its way.
+  const notIncluded = Boolean(data) && !batch;
+  const building = !data || batch?.status === 'queued' || batch?.status === 'running';
   const ideas = batch?.ideas ?? [];
   const title = kind === 'post' ? t('titlePost') : t('titleReel');
 
@@ -263,6 +267,16 @@ export function IdeasRow({ kind, canUse, pickedId, onUse }: IdeasRowProps) {
               </li>
             ))}
           </ul>
+        </div>
+      ) : notIncluded ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong bg-surface px-5 py-4">
+          <p className="min-w-0 flex-1 text-body text-ink-secondary">{t('notIncluded')}</p>
+          <Link
+            href="/settings#billing"
+            className="flex min-h-touch items-center rounded-lg px-3 text-body font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {t('seePlans')}
+          </Link>
         </div>
       ) : batch?.status === 'failed' || ideas.length === 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong bg-surface px-5 py-4">

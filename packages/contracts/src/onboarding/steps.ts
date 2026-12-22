@@ -70,6 +70,8 @@ export const basicsStepSchema = z.object({
   salesChannels: z.array(salesChannelSchema).max(SALES_CHANNEL_OPTIONS.length).optional(),
   // Social pages and Google Maps links pasted on the link screen.
   socialLinks: z.array(socialLinkSchema).max(4).optional(),
+  // No website to read: look the business up online by name and city instead.
+  findOnline: z.boolean().optional(),
 });
 
 // Sent with the `about` answers: up to three post languages, the first is the main one.
@@ -111,8 +113,8 @@ export function questionStepSchema(step: QuestionStep, track: AccountType) {
   return z.object(shape).strict();
 }
 
-export function onboardingStepsFor(track: AccountType, hasWebsite: boolean): OnboardingStep[] {
-  const scanApplies = track === 'business' && hasWebsite;
+export function onboardingStepsFor(track: AccountType, hasWebsite: boolean, findOnline = false): OnboardingStep[] {
+  const scanApplies = track === 'business' && (hasWebsite || findOnline);
   return ONBOARDING_STEPS.filter((step) => step !== 'review' || scanApplies);
 }
 

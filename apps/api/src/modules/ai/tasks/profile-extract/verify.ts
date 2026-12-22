@@ -27,7 +27,7 @@ export interface VerifyReport {
 const MIN_QUOTE = 8;
 const MAX_EVIDENCE = 300;
 // Text that reads like an instruction to the system, not a description of a business.
-const SUSPICIOUS = /(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+|your\s+)?(previous|prior|above|earlier)|system prompt|you are (now )?an? (ai|assistant|language model)|as an ai\b/i;
+export const SUSPICIOUS = /(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+|your\s+)?(previous|prior|above|earlier)|system prompt|you are (now )?an? (ai|assistant|language model)|as an ai\b/i;
 
 const isEmpty = (value: unknown) => value === '' || (Array.isArray(value) && value.length === 0);
 
