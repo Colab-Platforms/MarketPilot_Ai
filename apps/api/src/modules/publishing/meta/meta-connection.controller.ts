@@ -1,10 +1,11 @@
-import { Controller, Delete, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
-import type { ConnectionList, ConnectStart } from '@marketpilot/contracts';
+import type { ConnectionList, ConnectStart, DataDeletionStatus, MetaDataDeletionResult, MetaDeletionReceipt } from '@marketpilot/contracts';
 import type { Env } from '@/config';
 import { CurrentAuth, Public, type AuthPrincipal } from '@/modules/identity';
 import { MetaFlowSigner } from './meta-flow';
+import { MetaDataDeletionService } from './meta-data-deletion.service';
 import { MetaConnectionService } from './meta-connection.service';
 
 const FLOW_COOKIE = 'mp_meta_flow';
@@ -25,6 +26,7 @@ export class MetaConnectionController {
   constructor(
     private readonly connections: MetaConnectionService,
     private readonly flows: MetaFlowSigner,
+    private readonly deletion: MetaDataDeletionService,
     config: ConfigService<Env, true>,
   ) {
     this.secureCookies = config.get('NODE_ENV', { infer: true }) === 'production';
@@ -40,6 +42,25 @@ export class MetaConnectionController {
   @HttpCode(204)
   async disconnect(@CurrentAuth() principal: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.connections.disconnect(principal, id);
+  }
+
+  @Delete('meta/data')
+  deleteMetaData(@CurrentAuth() principal: AuthPrincipal): Promise<MetaDataDeletionResult> {
+    return this.connections.deleteMetaData(principal);
+  }
+
+  // Meta posts a form with one field, signed_request. The signature is the only proof of who is asking.
+  @Public()
+  @Post('meta/data-deletion')
+  @HttpCode(200)
+  requestDeletion(@Body('signed_request') signedRequest: unknown): Promise<MetaDeletionReceipt> {
+    return this.deletion.handleMetaRequest(typeof signedRequest === 'string' ? signedRequest : '');
+  }
+
+  @Public()
+  @Get('meta/data-deletion/:code')
+  deletionStatus(@Param('code') code: string): Promise<DataDeletionStatus> {
+    return this.deletion.statusOf(code);
   }
 
   // A POST, not a redirect: the browser must send its sign-in header to say who is connecting.

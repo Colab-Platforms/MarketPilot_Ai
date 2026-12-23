@@ -47,7 +47,7 @@ export const helpQuestions: { topic: HelpTopicId; q: string; a: string }[] = [
   {'topic':'account','q':'Can I manage more than one brand?','a':'Starter covers 1 brand, Growth 3, Pro 10 and Agency 25 or more. On Agency, credits are pooled across every client brand and reports can carry your own name. [[agency|See the Agency plan]].'},
   {'topic':'account','q':'How do I use MarketPilot in Hindi?','a':'Open Settings and switch the app between English and Hindi at any time. This is separate from the language your posts are written in, which lives in your Brand profile.'},
   {'topic':'account','q':'Is my business data safe?','a':'Your data is encrypted, only the people who need it can see it, and we never sell it. Read [[security|Data and security]] and our [[privacy|privacy policy]] for the full details.'},
-  {'topic':'account','q':'How do I delete my account and data?','a':'Disconnect your channels in Settings, then ask us to delete your account from the [[form|contact form]]. We confirm by email once it is done. The steps are set out on the [[security|Data and security]] page.'},
+  {'topic':'account','q':'How do I delete my account and data?','a':'To remove what we hold from Facebook and Instagram, open Settings, then Channels, and choose Delete my Meta data. It happens straight away. To close your whole account, ask us from the [[contact|contact page]] and we confirm by email once it is done. The steps are on the [[dataDeletion|data deletion page]].'},
 ];
 
 export const popularSearches = [

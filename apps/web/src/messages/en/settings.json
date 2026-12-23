@@ -32,6 +32,14 @@
       "instagram": "Instagram",
       "facebook": "Facebook Page"
     },
+    "deleteData": {
+      "button": "Delete my Meta data",
+      "hint": "Removes every connected account, its access token and the engagement numbers we hold from Facebook and Instagram. Posts already live there stay.",
+      "title": "Delete all Facebook and Instagram data?",
+      "description": "We will disconnect every account and delete the stored tokens and engagement numbers. Scheduled posts will not publish until you connect again. This cannot be undone.",
+      "confirm": "Delete data",
+      "done": "Deleted: {connections} connected accounts and {metrics} sets of engagement numbers."
+    },
     "confirm": {
       "title": "Disconnect {name}?",
       "description": "Scheduled posts for this account will not be published until you connect it again."

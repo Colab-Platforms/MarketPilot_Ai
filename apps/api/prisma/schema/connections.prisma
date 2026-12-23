@@ -25,6 +25,9 @@ model SocialConnection {
   expiresAt         DateTime?                @map("expires_at")
   status            PlatformConnectionStatus @default(connected)
   connectedByUserId String                   @map("connected_by_user_id") @db.Uuid
+  // The app-scoped Facebook user who granted access. Meta's deletion callback names only this id.
+  // Null for connections made before it was stored.
+  metaUserId        String?                  @map("meta_user_id")
   createdAt         DateTime                 @default(now()) @map("created_at")
   updatedAt         DateTime                 @updatedAt @map("updated_at")
 
@@ -33,5 +36,23 @@ model SocialConnection {
   @@unique([id, workspaceId])
   @@unique([brandId, platform, externalId])
   @@index([workspaceId])
+  @@index([metaUserId])
   @@map("social_connection")
+}
+
+enum DataDeletionStatus {
+  completed
+  nothing_found
+}
+
+// Receipt for a deletion Meta asked for. Holds no tenant data, so it has no workspace and no RLS:
+// the public status page looks it up by code alone.
+model DataDeletionRequest {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  // Unguessable: anyone holding the code may read the status, nobody can enumerate.
+  code        String             @unique
+  status      DataDeletionStatus
+  requestedAt DateTime           @default(now()) @map("requested_at")
+
+  @@map("data_deletion_request")
 }

@@ -27,3 +27,25 @@ export type ConnectionPlatform = z.infer<typeof connectionPlatformSchema>;
 export type Connection = z.infer<typeof connectionSchema>;
 export type ConnectionList = z.infer<typeof connectionListSchema>;
 export type ConnectStart = z.infer<typeof connectStartSchema>;
+
+// What Meta's deletion callback must answer with: where the person can check, and a code to quote.
+export const metaDeletionReceiptSchema = z.object({
+  url: z.string().url(),
+  confirmation_code: z.string(),
+});
+
+export const dataDeletionStatusSchema = z.object({
+  code: z.string(),
+  status: z.enum(['completed', 'nothing_found']),
+  requestedAt: z.string().datetime(),
+});
+
+// Counts only; nothing that names an account or a post.
+export const metaDataDeletionResultSchema = z.object({
+  connectionsRemoved: z.number().int().nonnegative(),
+  metricsRemoved: z.number().int().nonnegative(),
+});
+
+export type MetaDeletionReceipt = z.infer<typeof metaDeletionReceiptSchema>;
+export type DataDeletionStatus = z.infer<typeof dataDeletionStatusSchema>;
+export type MetaDataDeletionResult = z.infer<typeof metaDataDeletionResultSchema>;

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, type Connection, type ConnectionList, type WorkspaceRole } from '@marketpilot/contracts';
+import { ErrorCode, type Connection, type ConnectionList, type MetaDataDeletionResult, type WorkspaceRole } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
 import { MetaGraphClient, type MetaPage } from './meta-graph.client';
+import { MetaDataDeletionService } from './meta-data-deletion.service';
 import { MetaFlowSigner, FLOW_TTL_SECONDS, type MetaFlow } from './meta-flow';
 import { TokenCipher } from './token-cipher';
 
@@ -25,6 +26,7 @@ export class MetaConnectionService {
     private readonly graph: MetaGraphClient,
     private readonly flows: MetaFlowSigner,
     private readonly cipher: TokenCipher,
+    private readonly deletion: MetaDataDeletionService,
   ) {}
 
   get enabled(): boolean {
@@ -63,7 +65,11 @@ export class MetaConnectionService {
   async complete(code: string, flow: MetaFlow): Promise<number> {
     if (!this.enabled) throw unavailable();
     const userToken = await this.graph.extendUserToken(await this.graph.exchangeCode(code));
-    const [pages, scopes] = await Promise.all([this.graph.listPages(userToken), this.graph.grantedScopes(userToken)]);
+    const [pages, scopes, metaUserId] = await Promise.all([
+      this.graph.listPages(userToken),
+      this.graph.grantedScopes(userToken),
+      this.graph.userId(userToken),
+    ]);
     await this.prisma.withTenant(flow.workspaceId, async (tx) => {
       for (const page of pages) {
         for (const account of this.accountsOf(page)) {
@@ -77,6 +83,7 @@ export class MetaConnectionService {
             expiresAt: null,
             status: 'connected' as const,
             connectedByUserId: flow.userId,
+            metaUserId,
           };
           await tx.socialConnection.upsert({
             where: { brandId_platform_externalId: { brandId: flow.brandId, platform: account.platform, externalId: account.externalId } },
@@ -90,13 +97,18 @@ export class MetaConnectionService {
   }
 
   async disconnect(actor: ConnectActor, id: string): Promise<void> {
-    if (!CONNECT_ROLES.has(actor.role)) {
-      throw new DomainError(ErrorCode.Forbidden, 'Your role cannot disconnect accounts', 403);
-    }
-    const removed = await this.prisma.withTenant(actor.workspaceId, (tx) =>
-      tx.socialConnection.deleteMany({ where: { id, workspaceId: actor.workspaceId } }),
-    );
-    if (removed.count === 0) throw new DomainError(ErrorCode.NotFound, 'That account is not connected', 404);
+    this.assertCanManage(actor, 'disconnect accounts');
+    await this.deletion.removeConnection(actor.workspaceId, id);
+  }
+
+  // Everything we hold from Meta for this workspace: tokens and engagement numbers.
+  async deleteMetaData(actor: ConnectActor): Promise<MetaDataDeletionResult> {
+    this.assertCanManage(actor, 'delete this data');
+    return this.deletion.removeWorkspace(actor.workspaceId);
+  }
+
+  private assertCanManage(actor: ConnectActor, action: string): void {
+    if (!CONNECT_ROLES.has(actor.role)) throw new DomainError(ErrorCode.Forbidden, `Your role cannot ${action}`, 403);
   }
 
   private accountsOf(page: MetaPage) {

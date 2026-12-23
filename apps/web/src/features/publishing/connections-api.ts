@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { connectionListSchema, connectStartSchema } from '@marketpilot/contracts';
+import { connectionListSchema, connectStartSchema, metaDataDeletionResultSchema } from '@marketpilot/contracts';
 import { apiRequest } from '@/lib/api-client';
 
 export const connectionsKey = ['connections'] as const;
@@ -23,6 +23,14 @@ export function useDisconnect() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiRequest<void>(`/integrations/connections/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: connectionsKey }),
+  });
+}
+
+export function useDeleteMetaData() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => metaDataDeletionResultSchema.parse(await apiRequest('/integrations/meta/data', { method: 'DELETE' })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: connectionsKey }),
   });
 }

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Facebook, Instagram } from 'lucide-react';
 import type { Connection } from '@marketpilot/contracts';
 import { Alert, Badge, Button, ConfirmDialog, Skeleton } from '@marketpilot/ui';
-import { useConnections, useDisconnect, useStartMetaConnect } from './connections-api';
+import { useConnections, useDeleteMetaData, useDisconnect, useStartMetaConnect } from './connections-api';
 
 const RESULT_TONE = { connected: 'success', cancelled: 'info', no_pages: 'warning', unavailable: 'warning', failed: 'danger' } as const;
 
@@ -42,7 +42,9 @@ export function ChannelsPanel({ result, canManage }: { result: string | undefine
   const connections = useConnections();
   const start = useStartMetaConnect();
   const disconnect = useDisconnect();
+  const deleteData = useDeleteMetaData();
   const [removing, setRemoving] = useState<Connection | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (connections.isPending) return <Skeleton className="h-16 w-full" />;
   if (connections.isError) {
@@ -59,7 +61,10 @@ export function ChannelsPanel({ result, canManage }: { result: string | undefine
   return (
     <div className="flex flex-col gap-4">
       {isMetaResult(result) ? <Alert tone={RESULT_TONE[result]}>{t(`result.${result}`)}</Alert> : null}
-      {start.isError || disconnect.isError ? <Alert tone="danger">{t('actionError')}</Alert> : null}
+      {deleteData.isSuccess ? (
+        <Alert tone="success">{t('deleteData.done', { connections: deleteData.data.connectionsRemoved, metrics: deleteData.data.metricsRemoved })}</Alert>
+      ) : null}
+      {start.isError || disconnect.isError || deleteData.isError ? <Alert tone="danger">{t('actionError')}</Alert> : null}
 
       {accounts.length > 0 ? (
         <ul className="flex flex-col">
@@ -84,6 +89,25 @@ export function ChannelsPanel({ result, canManage }: { result: string | undefine
       ) : (
         <Alert tone="warning">{t('notSetUp')}</Alert>
       )}
+
+      {canManage && accounts.length > 0 ? (
+        <div className="flex flex-col items-start gap-2 border-t border-line pt-4">
+          <p className="text-caption text-ink-secondary">{t('deleteData.hint')}</p>
+          <Button variant="ghost" size="sm" onClick={() => setDeleting(true)}>
+            {t('deleteData.button')}
+          </Button>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={t('deleteData.title')}
+        description={t('deleteData.description')}
+        confirmLabel={t('deleteData.confirm')}
+        tone="danger"
+        onConfirm={() => deleteData.mutate()}
+      />
 
       <ConfirmDialog
         open={removing !== null}

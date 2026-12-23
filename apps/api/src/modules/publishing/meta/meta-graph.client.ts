@@ -90,6 +90,12 @@ export class MetaGraphClient {
     return this.tokenOf(body, 'token extension');
   }
 
+  async userId(userToken: string): Promise<string> {
+    const id = ((await this.get('/me', { access_token: userToken, fields: 'id' })) as { id?: unknown }).id;
+    if (typeof id !== 'string' || !id) throw upstream('user lookup');
+    return id;
+  }
+
   async grantedScopes(userToken: string): Promise<string[]> {
     const body = (await this.get('/me/permissions', { access_token: userToken })) as {
       data?: { permission: string; status: string }[];

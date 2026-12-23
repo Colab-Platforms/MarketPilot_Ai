@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Logo } from './logo';
 import { Container, focusRing } from './section';
 
-// Only pages that exist today. Legal and social links join once those pages are live.
 const columns = [
   {
     heading: 'Product',
@@ -30,6 +29,15 @@ const columns = [
       { href: '/contact', label: 'Contact' },
     ],
   },
+  {
+    heading: 'Legal',
+    links: [
+      { href: '/privacy', label: 'Privacy policy' },
+      { href: '/terms', label: 'Terms of service' },
+      { href: '/security', label: 'Data and security' },
+      { href: '/data-deletion', label: 'Data deletion' },
+    ],
+  },
 ];
 
 const payments = ['UPI', 'Cards', 'Net banking'];
@@ -47,7 +55,7 @@ export function SiteFooter() {
               Marketing that takes off while you run the shop. Made in India, for India&apos;s local businesses.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 md:gap-x-16">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-12">
             {columns.map((column) => (
               <nav key={column.heading} aria-label={column.heading} className="flex flex-col gap-3">
                 <p className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">{column.heading}</p>
