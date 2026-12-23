@@ -63,6 +63,7 @@ model Membership {
   createdAt   DateTime      @default(now()) @map("created_at")
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canvaConnections CanvaConnection[]
 
   @@unique([workspaceId, userId])
   @@index([userId])

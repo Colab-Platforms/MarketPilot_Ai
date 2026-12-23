@@ -135,6 +135,18 @@ const envSchema = z.object({
   META_LOGIN_CONFIG_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   META_GRAPH_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v23.0'),
   META_OAUTH_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/integrations/meta/callback'),
+  // Canva Connect. The feature stays off unless the client ID and secret are both set.
+  CANVA_CLIENT_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  CANVA_CLIENT_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+  CANVA_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/integrations/canva/callback'),
+  // 32 random bytes, base64. Encrypts Canva tokens. Kept apart from META_TOKEN_ENCRYPTION_KEY so either can rotate alone.
+  CANVA_TOKEN_ENCRYPTION_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64 encoded')
+      .optional(),
+  ),
   // 32 random bytes, base64. Encrypts stored page tokens; rotating it disconnects every account.
   META_TOKEN_ENCRYPTION_KEY: z.preprocess(
     (v) => (v === '' ? undefined : v),

@@ -17,6 +17,7 @@ import { MemoryModule } from '@/modules/memory';
 import { AiModule } from '@/modules/ai';
 import { StudioModule } from '@/modules/studio';
 import { AssetsModule } from '@/modules/assets';
+import { CanvaModule } from '@/modules/canva';
 import { CalendarModule } from '@/modules/calendar';
 import { PublishingModule } from '@/modules/publishing';
 import { AnalyticsModule } from '@/modules/analytics';
@@ -45,6 +46,7 @@ import { AdminModule } from '@/modules/admin';
     AiModule,
     StudioModule,
     AssetsModule,
+    CanvaModule,
     CalendarModule,
     PlannerModule,
     LeadsModule,
