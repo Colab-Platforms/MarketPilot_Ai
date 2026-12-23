@@ -25,7 +25,7 @@ function row(overrides: Record<string, unknown> = {}) {
     approval: 'approved',
     rejectionNote: null,
     media: [],
-    targets: [{ platform: 'instagram', status: 'waiting', permalink: null, errorMessage: null }],
+    targets: [{ platform: 'instagram', status: 'waiting', permalink: null, errorMessage: null, metric: null }],
     ...overrides,
   };
 }

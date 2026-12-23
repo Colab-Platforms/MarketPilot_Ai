@@ -120,7 +120,11 @@
     "noCaption": "अभी कोई कैप्शन नहीं है।",
     "link": "लिंक: {url}",
     "firstComment": "पहला कमेंट: {text}",
-    "viewOn": "{platform} पर देखें"
+    "viewOn": "{platform} पर देखें",
+    "results": "नतीजे",
+    "resultsPending": "पोस्ट के एक घंटे के भीतर आंकड़े दिखेंगे।",
+    "updatedMinutesAgo": "{minutes} मिनट पहले अपडेट हुआ",
+    "metric": { "reach": "पहुँचे लोग", "views": "व्यूज़", "likes": "लाइक", "comments": "कमेंट", "shares": "शेयर", "saves": "सेव" }
   },
   "composer": {
     "staging": {

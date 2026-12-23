@@ -18,6 +18,11 @@ export type { AiSuggestion } from './tasks/profile-extract/verify';
 export type { EvidencePage } from './tasks/profile-extract/evidence';
 export type { AiProduct } from './tasks/products-extract/verify-products';
 export type {
+  BusinessMatch,
+  BusinessResearchInput,
+  BusinessResearchResult,
+} from './tasks/business-research/business-research.task';
+export type {
   CompetitorDiscoveryInput,
   CompetitorDiscoveryResult,
 } from './tasks/competitors-discover/competitors-discover.task';

@@ -200,3 +200,14 @@ OpenRouter behind `LlmPort` (ADR 0004; `infra/llm-providers`, reached only throu
 ### Services from the website scan (2026-12-11)
 
 The catalogue step marks each entry as a product or a service (`products-extract.v2`). Services are reviewed in their own list and, once approved, are written to `brand_service`; one with the same name is updated, not added again. See ADR 0017.
+
+### Businesses with no website: web lookup (2026-12-22)
+
+A business owner can leave every link empty on the Basics link screen. The web app then sends `findOnline: true` with `basics`, and the `review` step applies (`onboardingStepsFor(track, hasWebsite, findOnline)`). The same review screen then shows what was found online instead of what a crawler read.
+
+- **Flow:** `ScanService.start` has no website, so it creates a scan whose key is `research:<name>:<city>` (changing either starts a fresh lookup) and hands it to `BusinessResearcher` (`modules/memory/knowledge`). The scan state carries `source: 'research'` and `match` (the business it settled on) so the owner can confirm it is theirs.
+- **AI task `business.research`** (`modules/ai/tasks/business-research`): one OpenRouter web-search call on `OPENROUTER_MODEL_SEARCH` (ADR 0007, no new dependency). Only the public business name and city are sent.
+- **Verification in code:** the cited page must be a URL the search really returned; the found name must match the typed name; when a city is given the address must contain it; each value passes the same rules as a manual edit; phones need 8 to 15 digits; social links must be a real page, not a bare host; offerings need their own returned source; text that reads like an instruction is dropped; values the owner already has are never proposed over. Anything else is dropped, never repaired.
+- **Candidates and trust:** results are written as the same `knowledge_extraction` candidates as a website scan (profile columns, social links, products and services) with trust 0.5 (0.45 for offerings), under a `knowledge_source` of kind `integration` and an empty document, so nothing unapproved becomes searchable memory. Approval goes through `ScanReviewService` unchanged.
+- **Limits:** the search returns snippets and excerpts, not whole pages, so tiny shops with little online presence may return nothing (reported as "could not find a business that clearly matches"). Provenance for approved values is stored as `crawled` with the listing URL, so the profile label reads "From your website" until a `web_research` provenance label is added. A pasted Google Maps link is kept in the onboarding answers but is not used for the lookup; the Google Places API (name, address, phone, hours, rating) would be the reliable next source and needs an ADR.
+- **Not verified:** a real OpenRouter search call (unit tests use a fake gateway). Tune the prompt on a few real small businesses first, including Hindi-named ones.

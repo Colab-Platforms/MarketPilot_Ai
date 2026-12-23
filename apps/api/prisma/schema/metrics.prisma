@@ -1,0 +1,21 @@
+// Latest engagement numbers Meta reports for one published target. A null count means Meta did
+// not report that number (for example reach before the post has enough views), not zero.
+model PostMetric {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  postTargetId String   @unique @map("post_target_id") @db.Uuid
+  likes        Int?
+  comments     Int?
+  shares       Int?
+  saves        Int?
+  reach        Int?
+  views        Int?
+  fetchedAt    DateTime @map("fetched_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  target PostTarget @relation(fields: [postTargetId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("post_metric")
+}

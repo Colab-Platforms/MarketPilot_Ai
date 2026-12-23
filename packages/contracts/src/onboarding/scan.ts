@@ -100,9 +100,23 @@ export type ScanStage = z.infer<typeof scanStageSchema>;
 export const aiStatusSchema = z.enum(['ok', 'skipped', 'failed', 'unavailable']);
 export type AiStatus = z.infer<typeof aiStatusSchema>;
 
+// `research`: no website, so the business was looked up on the web by name and city.
+export const scanSourceSchema = z.enum(['website', 'research']);
+export type ScanSource = z.infer<typeof scanSourceSchema>;
+
+// The business a web lookup settled on, shown so the owner can confirm it is theirs.
+export const researchMatchSchema = z.object({
+  name: z.string(),
+  address: z.string().nullable(),
+  sourceUrl: z.string(),
+});
+export type ResearchMatch = z.infer<typeof researchMatchSchema>;
+
 export const scanStateSchema = z.object({
   id: z.string().uuid(),
   status: scanStatusSchema,
+  source: scanSourceSchema,
+  match: researchMatchSchema.nullable(),
   url: z.string(),
   platform: z.string().nullable(),
   pagesFetched: z.number().int(),

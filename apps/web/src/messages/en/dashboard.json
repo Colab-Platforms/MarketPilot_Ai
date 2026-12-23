@@ -7,7 +7,9 @@
   },
   "performance": {
     "title": "How you're doing",
-    "period": "Last {days} days · {start} – {end}, compared with the {days} days before"
+    "period": "Last {days} days · {start} – {end}, compared with the {days} days before",
+    "comingSoonTitle": "Coming soon",
+    "comingSoonBody": "Your reach, interactions and best times will show here once analytics is ready."
   },
   "greeting": {
     "morning": "Good morning",

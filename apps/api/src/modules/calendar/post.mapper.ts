@@ -5,7 +5,7 @@ import { toLocal } from './zoned-time';
 
 export const postInclude = {
   media: { orderBy: { position: 'asc' }, include: { asset: { select: { kind: true, url: true, studioOutputId: true } } } },
-  targets: { orderBy: { platform: 'asc' } },
+  targets: { orderBy: { platform: 'asc' }, include: { metric: true } },
 } satisfies Prisma.PostInclude;
 
 export type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
@@ -38,6 +38,17 @@ export function toPost(row: PostRow, now = new Date()): Post {
       status: t.status,
       permalink: t.permalink,
       errorMessage: t.errorMessage,
+      metrics: t.metric
+        ? {
+            likes: t.metric.likes,
+            comments: t.metric.comments,
+            shares: t.metric.shares,
+            saves: t.metric.saves,
+            reach: t.metric.reach,
+            views: t.metric.views,
+            fetchedAt: t.metric.fetchedAt.toISOString(),
+          }
+        : null,
     })),
   };
 }

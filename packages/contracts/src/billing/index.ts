@@ -16,6 +16,7 @@ export const planEntitlementsSchema = z.object({
   competitors: z.number().int(),
   scheduledPostsPerMonth: z.number().int().nullable(),
   aiCaptions: z.boolean(),
+  videoGeneration: z.boolean(),
   analytics: z.enum(['limited', 'advanced']),
   dailyIdeas: z.enum(['once', 'daily']),
   leadBot: z.boolean(),

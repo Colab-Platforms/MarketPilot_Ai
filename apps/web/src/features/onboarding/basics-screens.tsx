@@ -79,7 +79,7 @@ export function LinkScreen(props: LinkScreenProps) {
         <Field label={isBusiness ? t('fields.businessName') : t('fields.creatorName')} error={errors.brandName}>
           <Input value={props.name} onChange={(e) => props.onName(e.target.value)} autoComplete="organization" autoFocus className={entryInput} />
         </Field>
-        <Field label={t('fields.city')} optional error={errors.city}>
+        <Field label={t('fields.city')} optional={!isBusiness} error={errors.city}>
           <Input value={props.city} onChange={(e) => props.onCity(e.target.value)} autoComplete="address-level2" className={entryInput} />
         </Field>
       </div>
@@ -95,7 +95,8 @@ export function LinkScreen(props: LinkScreenProps) {
           onRemove={index > 0 ? () => props.onRemoveLink(index) : undefined}
         />
         {index === 0 && isBusiness ? (
-          <p className="-mt-2 text-body text-ink-tertiary">
+          <p className="-mt-2 flex flex-col gap-1 text-body text-ink-tertiary">
+            <span>{t('findOnlineHint')}</span>
             {t.rich('noWebsite', {
               a: (chunks) => (
                 <a

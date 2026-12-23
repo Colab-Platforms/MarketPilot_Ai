@@ -174,7 +174,9 @@ export function RecentImages({ generations, selectedId, onSelect }: RecentImages
           url: image.url as string | null,
           styleReference: image.styleReference,
         }))
-      : [{ key: g.id, generation: g, url: null, styleReference: false }],
+      : isActive(g)
+        ? [{ key: g.id, generation: g, url: null, styleReference: false }]
+        : [],
   );
   if (tiles.length === 0) return null;
   const shown = tiles.slice(0, RECENT_SHOWN);
@@ -210,7 +212,7 @@ export function RecentImages({ generations, selectedId, onSelect }: RecentImages
                 <Image src={url} alt="" fill unoptimized sizes="160px" className="object-cover" />
               ) : (
                 <span className="flex h-full items-center justify-center p-2 text-caption text-ink-tertiary">
-                  {isActive(generation) ? t('makingShort') : t('noImage')}
+                  {t('makingShort')}
                 </span>
               )}
               {styleReference ? (

@@ -11,7 +11,9 @@ export const SOCIAL_HOSTS: readonly { provider: SocialProviderName; hosts: reado
   { provider: 'whatsapp', hosts: ['wa.me', 'api.whatsapp.com'] },
 ];
 
-const MAPS_HOSTS = ['maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'g.page'];
+// share.google is what Google's "Share" button on a business listing produces; it redirects to a
+// scripted search page, so it must never be mistaken for the business's own website.
+const MAPS_HOSTS = ['maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'g.page', 'share.google'];
 
 export type LinkKind =
   | { kind: 'website'; url: string }

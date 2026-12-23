@@ -57,7 +57,10 @@ export function useOrderResult(orderId: string | null) {
     enabled: orderId !== null,
     queryFn: async () => {
       const result = orderResultSchema.parse(await apiRequest(`/billing/orders/${encodeURIComponent(orderId ?? '')}`));
-      if (result.status === 'paid') await queryClient.invalidateQueries({ queryKey: billingKey });
+      // Not awaited: this query lives under billingKey, so awaiting its own refetch would never resolve.
+      if (result.status === 'paid') {
+        void queryClient.invalidateQueries({ queryKey: billingKey, predicate: (query) => query.queryKey[billingKey.length] !== 'order' });
+      }
       return result;
     },
     refetchInterval: (query) => (query.state.data?.status === 'created' ? FIRST_POLL_MS : false),

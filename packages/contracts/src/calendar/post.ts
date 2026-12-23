@@ -56,11 +56,24 @@ export const postMediaSchema = z.object({
 });
 export type PostMedia = z.infer<typeof postMediaSchema>;
 
+// A null count means the platform did not report it, which is not the same as zero.
+export const postMetricsSchema = z.object({
+  likes: z.number().int().nullable(),
+  comments: z.number().int().nullable(),
+  shares: z.number().int().nullable(),
+  saves: z.number().int().nullable(),
+  reach: z.number().int().nullable(),
+  views: z.number().int().nullable(),
+  fetchedAt: z.string(),
+});
+export type PostMetrics = z.infer<typeof postMetricsSchema>;
+
 export const postTargetSchema = z.object({
   platform: postPlatformSchema,
   status: targetStatusSchema,
   permalink: z.string().nullable(),
   errorMessage: z.string().nullable(),
+  metrics: postMetricsSchema.nullable(),
 });
 export type PostTarget = z.infer<typeof postTargetSchema>;
 
