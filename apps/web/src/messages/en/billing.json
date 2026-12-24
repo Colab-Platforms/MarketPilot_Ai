@@ -62,7 +62,7 @@
     "gst": "GST ({percent}%)",
     "total": "Total to pay",
     "pay": "Pay {amount}",
-    "secure": "Secure payment by Cashfree. A GST invoice is sent to your email.",
+    "secure": "Secure payment by Cashfree.",
     "onlyOwner": "Only the owner or an admin can buy a plan or credits.",
     "failed": "We could not start the payment. Try again.",
     "cancel": "Cancel"

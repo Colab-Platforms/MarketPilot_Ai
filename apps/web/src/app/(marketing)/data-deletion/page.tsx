@@ -49,8 +49,8 @@ function Result({ lookup }: { lookup: Lookup }) {
   );
 }
 
-export default async function DataDeletionPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
-  const { code } = await searchParams;
+export default async function DataDeletionPage({ searchParams }: { searchParams: Promise<{ code?: string; account?: string }> }) {
+  const { code, account } = await searchParams;
   const lookup = code ? await lookUp(code) : null;
 
   return (
@@ -61,6 +61,11 @@ export default async function DataDeletionPage({ searchParams }: { searchParams:
         description="MarketPilot only keeps what it needs to publish your posts and show their results. Here is how to remove it, and how to check a request."
       />
       <Container className="flex max-w-content flex-col gap-8 pb-16 md:pb-24">
+        {account === 'deleted' ? (
+          <Alert tone="success" title="Your account is closed">
+            It will be permanently deleted after 30 days. Sign in before then to restore it. We have emailed you the date.
+          </Alert>
+        ) : null}
         {lookup && code ? <Result lookup={lookup} /> : null}
         <section aria-labelledby="delete-steps" className="flex flex-col gap-4 text-lead text-ink-secondary">
           <h2 id="delete-steps" className="font-display text-title text-ink">
@@ -76,8 +81,8 @@ export default async function DataDeletionPage({ searchParams }: { searchParams:
               Remove. Facebook tells us, we delete your data, and Facebook shows you a confirmation code. Enter it below to check.
             </li>
             <li>
-              <strong className="text-ink">Delete everything.</strong> To close your account and delete your posts, uploads and conversations
-              too, ask us from the <RichText text="[[contact|contact page]]" />. We finish within 30 days.
+              <strong className="text-ink">Delete everything.</strong> The owner signs in, opens Settings, then Delete account, and enters the code we
+              email. The account closes at once and is permanently deleted after 30 days; signing in before then restores it. If you cannot sign in, ask us from the contact page.
             </li>
           </ol>
           <p>

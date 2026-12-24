@@ -94,6 +94,30 @@ export class CloudinaryAdapter extends MediaStoragePort {
     return this.postVideoBytes(await downloadVideo(source.url, source.headers), folder);
   }
 
+  // Admin API delete by prefix. It answers `partial` with a cursor while more than 1000 files remain.
+  async deleteFolder(folder: string): Promise<void> {
+    for (const kind of ['image', 'video'] as const) await this.deletePrefix(kind, `${folder}/`);
+  }
+
+  private async deletePrefix(kind: MediaKind, prefix: string): Promise<void> {
+    const { apiKey, apiSecret, cloudName } = this.credentials;
+    const authorization = `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}`;
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_DELETE_PAGES; page += 1) {
+      const params = new URLSearchParams({ prefix, ...(cursor && { next_cursor: cursor }) });
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/resources/${kind}/upload?${params}`, {
+        method: 'DELETE',
+        headers: { Authorization: authorization },
+        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`Media storage rejected the delete with status ${response.status}`);
+      const json = (await response.json()) as { partial?: unknown; next_cursor?: unknown };
+      if (json.partial !== true) return;
+      cursor = typeof json.next_cursor === 'string' ? json.next_cursor : null;
+    }
+    throw new Error('Media storage still has files left to delete');
+  }
+
   private postVideoBytes(bytes: Buffer, folder: string): Promise<StoredVideo> {
     const file = new Blob([new Uint8Array(bytes)], { type: 'video/mp4' });
     return this.post('video', folder, file, 'video.mp4', VIDEO_UPLOAD_TIMEOUT_MS);
@@ -137,6 +161,7 @@ export class CloudinaryAdapter extends MediaStoragePort {
 }
 
 const UPLOAD_TIMEOUT_MS = 60_000;
+const MAX_DELETE_PAGES = 50;
 // Cloudinary fetches and transcodes the source before answering.
 const VIDEO_UPLOAD_TIMEOUT_MS = 180_000;
 // A 15-second 720p clip is a few megabytes; anything far larger is not a reel clip.

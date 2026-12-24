@@ -19,11 +19,12 @@ export const privacy: LegalDocument = {
       heading: 'What we collect',
       body: [
         [
-          'Account details: your name, email address or mobile number, sign-in method (a one-time code or Google), language and your role in a workspace.',
-          'Business details: the website or Instagram link you give us, what we read from those pages (products, prices, offers, tone), the brand profile you confirm or edit, and the photos, logos and videos you upload.',
+          'Account details: your name, email address, password (stored only as a one-way hash) or Google account ID, language and your role in a workspace.',
+          'Business details: the website or social links you give us, what we read from those pages (products, prices, offers, tone), the brand profile you confirm or edit, and the photos, logos and videos you upload.',
           'Your work in the app: posts, captions, calendar entries, approvals, leads, and your conversations with the MarketPilot assistant.',
-          'Billing details: your plan, credit balance and the invoice details you give us for GST. Payments are taken by Cashfree. We do not see or store your card or UPI details.',
+          'Billing details: your plan, credit balance and payment history. Payments are taken by Cashfree. We do not see or store your card or UPI details.',
           'Technical data: device and browser type, IP address and error logs, used to keep the service working and secure.',
+          'Cookies and browser storage: to keep you signed in, complete Google or Meta sign-in, and remember your language and theme. We measure visits with the Meta Pixel only if you accept it. Meta then receives the pages you view and sets its own cookies. You can change your choice at any time with “Cookie choice” at the foot of the page.',
         ],
       ],
     },
@@ -53,7 +54,7 @@ export const privacy: LegalDocument = {
           'To bill you, send receipts and answer your questions.',
           'To keep the service secure, prevent misuse and fix faults.',
         ],
-        'We do not sell your data and we do not show third-party ads inside MarketPilot.',
+        'We do not sell your data and we do not show third-party ads inside MarketPilot. We do not train our own AI models on your content.',
       ],
     },
     {
@@ -62,10 +63,12 @@ export const privacy: LegalDocument = {
       body: [
         'We share data only with providers that help us run the service, and only what each needs:',
         [
-          'AI providers, which receive the text and images needed to write or make a post. We send the minimum needed and ask providers not to keep it or train their models on it.',
+          'AI providers, which receive the text, images and audio scripts needed to write or make a post. For text and images we require providers not to keep the data or train on it. For video we require that they do not train on it, though they may keep it for a period. Music and voiceover providers handle data under their own terms.',
           'Meta, when we publish or read results for the accounts you connected.',
           'Cashfree, which processes payments.',
-          'Cloud hosting, file storage and email services that store and deliver your data and our messages.',
+          'Our lead search provider, if you use Lead Finder. It receives your name, business name, type, website, description, location and service areas to find businesses that could buy from you.',
+          'Google, if you choose to sign in with Google.',
+          'Cloud hosting, file storage and email services that store and deliver your data and our messages. Some are outside India: our database is in Singapore. Uploaded and generated images are served from links that anyone holding the link can open.',
         ],
         'We may also disclose data if the law requires it, or to protect the safety of our users and service. If the company is ever sold or merged, your data would move with it under the same promises.',
       ],
@@ -77,7 +80,7 @@ export const privacy: LegalDocument = {
         [
           'Meta access tokens: until you disconnect the account, delete your Meta data or remove MarketPilot in your Facebook settings. They are then deleted.',
           'Engagement numbers from Meta: refreshed for about 30 days after each post goes live, and deleted when you disconnect the account or delete your Meta data.',
-          'Your posts, brand profile, uploads and conversations: until you ask us to delete your account.',
+          'Your posts, brand profile, uploads, conversations and help desk requests: until 30 days after you delete your account.',
           'Billing records: as long as Indian tax and accounting law requires us to keep them.',
           'Backups and logs: removed on a short schedule after the data they hold is deleted.',
         ],
@@ -91,7 +94,7 @@ export const privacy: LegalDocument = {
         [
           'In MarketPilot: open Settings, then Channels. Disconnecting an account removes its token. “Delete my Meta data” removes every connected account and all engagement numbers we hold from Meta. This happens at once.',
           'From Facebook: remove MarketPilot under Settings, then Business Integrations. Meta tells us, and we delete the data connected to your Facebook user the same way. Meta gives you a confirmation code. You can check it on our [[dataDeletion|data deletion page]].',
-          'Your whole account: ask us from the [[contact|contact page]], signed in or using the email or number on your account. We delete your workspace, posts, uploads and conversations within 30 days and confirm when it is done.',
+          'Your whole account: the owner opens Settings, then Delete account, and confirms with a code we email. The account closes at once and nothing more is published. Signing in within 30 days restores it. After 30 days your workspace, posts, conversations, help desk requests and uploaded files are permanently deleted. If you cannot sign in, ask us from the [[contact|contact page]].',
         ],
         'Deleting your data from MarketPilot does not remove posts that are already live on Instagram or Facebook. Those stay on Meta until you delete them there.',
       ],

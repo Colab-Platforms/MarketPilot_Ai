@@ -13,14 +13,14 @@ import {
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
-import { MediaStoragePort } from '@/infra/storage';
+import { MediaStoragePort, MEDIA_ROOTS } from '@/infra/storage';
 import { BrandProfileService } from '@/modules/brand';
 import { decodeCursor, encodeCursor, toAsset } from './asset.mapper';
 
 const MANAGE_ROLES: ReadonlySet<WorkspaceRole> = new Set(['owner', 'admin', 'manager', 'creator']);
 
 // One folder per workspace, so a ticket for one tenant can never vouch for another's files.
-export const libraryFolder = (workspaceId: string) => `marketpilot_library/${workspaceId}`;
+export const libraryFolder = (workspaceId: string) => `${MEDIA_ROOTS.library}/${workspaceId}`;
 
 export interface AssetActor {
   workspaceId: string;

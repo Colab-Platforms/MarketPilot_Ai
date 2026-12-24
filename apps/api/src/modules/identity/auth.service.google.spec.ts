@@ -1,3 +1,4 @@
+import type { AccountRestoreService } from './account-restore.service';
 import type { PrismaService } from '@/infra/prisma';
 import { AuthService } from './auth.service';
 import type { EmailOtpService } from './email-otp.service';
@@ -31,6 +32,7 @@ function build(users: { bySub?: object | null; byEmail?: object | null }) {
     tokens as unknown as TokenService,
     sessions as unknown as RefreshSessionService,
     {} as EmailOtpService,
+    {} as AccountRestoreService,
   );
   return { service, update };
 }

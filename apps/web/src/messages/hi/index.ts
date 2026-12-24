@@ -14,7 +14,8 @@ import onboarding from './onboarding.json';
 import reels from './reels.json';
 import settings from './settings.json';
 import shell from './shell.json';
+import support from './support.json';
 
 // Typed as English: a missing or extra key is a compile error.
-const messages: typeof en = { analytics, auth, billing, brand, calendar, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell };
+const messages: typeof en = { analytics, auth, billing, brand, calendar, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell, support };
 export default messages;

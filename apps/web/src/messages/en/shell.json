@@ -49,6 +49,8 @@
     "settings": "Settings",
     "language": "Change language",
     "signOut": "Sign out",
-    "leads": "Leads"
+    "leads": "Leads",
+    "helpDesk": "Help desk",
+    "supportInbox": "Support inbox"
   }
 }

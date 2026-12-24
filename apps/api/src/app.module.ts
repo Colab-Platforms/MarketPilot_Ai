@@ -26,6 +26,8 @@ import { PlannerModule } from '@/modules/planner';
 import { LeadsModule } from '@/modules/leads';
 import { NotificationsModule } from '@/modules/notifications';
 import { AdminModule } from '@/modules/admin';
+import { AccountModule } from '@/modules/account';
+import { SupportModule } from '@/modules/support';
 
 @Module({
   imports: [
@@ -54,6 +56,8 @@ import { AdminModule } from '@/modules/admin';
     BillingModule,
     NotificationsModule,
     AdminModule,
+    AccountModule,
+    SupportModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

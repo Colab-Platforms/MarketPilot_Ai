@@ -128,7 +128,7 @@ Built and verified end to end (API smoke suite, unit tests, and a real-browser r
 - **Onboarding** (`modules/onboarding`, `modules/brand`): `GET /onboarding`, `PUT /onboarding/steps/:step`, `POST /onboarding/complete`. Steps are `type`, `basics`, `about`, `goals`. Questions live once in `packages/contracts` (`QUESTIONS`) and drive both server validation and the web forms. Step saves are idempotent, ordered, and write verified `user_stated` provenance. Completion writes an `onboarding.completed` outbox event.
 - **Web**: `/register`, `/login`, `/onboarding/[step]`, `/onboarding/done`; the workspace routes are gated on sign-in and completed onboarding.
 
-Not built yet: phone-OTP sign-in, email verification and password reset, login rate limiting (needs Redis), role management and invites, the settings page for editing the profile.
+Not built yet: phone-OTP sign-in, role management and invites, the settings page for editing the profile.
 
 Operational notes:
 

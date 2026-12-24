@@ -1,6 +1,7 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { PostTarget } from '@prisma/client';
+import { LIVE_BRAND } from '@/common';
 import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { PublishService } from './publish.service';
@@ -57,7 +58,7 @@ export class PublishScanner implements OnApplicationBootstrap, OnModuleDestroy {
   private async claim(): Promise<PostTarget | null> {
     const now = new Date();
     const candidate = await this.prisma.postTarget.findFirst({
-      where: { status: { in: [...READY] }, dueAt: { lte: now }, post: { approval: 'approved', deletedAt: null } },
+      where: { status: { in: [...READY] }, dueAt: { lte: now }, post: { approval: 'approved', deletedAt: null, brand: LIVE_BRAND } },
       orderBy: { dueAt: 'asc' },
     });
     if (!candidate) return null;

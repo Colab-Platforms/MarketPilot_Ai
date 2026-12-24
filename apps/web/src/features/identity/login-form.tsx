@@ -12,6 +12,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { useAuthText } from './auth-text';
 import { entryButton, entryInput, entryTitle } from './entry-styles';
 import { GoogleButton, OrDivider, isGoogleError } from './google-button';
+import { TermsNotice } from './terms-notice';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
@@ -71,6 +72,9 @@ export function LoginForm({ googleError }: { googleError?: string }) {
       <Field label={t('login.password')} error={errors.password}>
         <PasswordInput name="password" autoComplete="current-password" className={entryInput} />
       </Field>
+      <Link href="/forgot-password" className="self-end text-body font-semibold text-accent underline underline-offset-2">
+        {t('login.forgot')}
+      </Link>
 
       <Button type="submit" size="lg" className={entryButton} loading={login.isPending}>
         {t('login.submit')}
@@ -78,6 +82,7 @@ export function LoginForm({ googleError }: { googleError?: string }) {
 
       <OrDivider />
       <GoogleButton label={t('login.google')} className={entryButton} />
+      <TermsNotice />
 
       <p className="text-center text-body text-ink-secondary">
         {t('login.newHere')}{' '}

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ReelRender as RenderRow } from '@prisma/client';
+import { LIVE_BRAND } from '@/common';
 import type { Env } from '@/config';
 import { AssemblyPort } from '@/infra/media-assembly';
 import { PrismaService } from '@/infra/prisma';
@@ -80,7 +81,7 @@ export class AssemblyScanner implements OnApplicationBootstrap, OnModuleDestroy 
     const now = new Date();
     const free = { OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] };
     const candidate = await this.prisma.reelRender.findFirst({
-      where: { status: { in: ['queued', 'running'] }, ...free },
+      where: { status: { in: ['queued', 'running'] }, project: { brand: LIVE_BRAND }, ...free },
       orderBy: { createdAt: 'asc' },
     });
     if (!candidate) return null;

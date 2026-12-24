@@ -1,0 +1,51 @@
+{
+  "title": "Help desk",
+  "description": "Ask a question or raise a complaint. We reply within {days} days.",
+  "new": {
+    "title": "New request",
+    "category": "What is it about?",
+    "subject": "Title",
+    "body": "Tell us what happened",
+    "send": "Send request"
+  },
+  "list": {
+    "title": "Your requests",
+    "empty": "You have not raised any request yet.",
+    "updated": "Updated {date}"
+  },
+  "category": {
+    "question": "Question",
+    "complaint": "Complaint",
+    "billing": "Billing and payments",
+    "technical": "Something is not working"
+  },
+  "status": {
+    "open": "Waiting for our reply",
+    "answered": "We replied",
+    "closed": "Closed"
+  },
+  "thread": {
+    "back": "All requests",
+    "you": "You",
+    "team": "MarketPilot support",
+    "replyDue": "We will reply by {date}.",
+    "reply": "Your message",
+    "send": "Send",
+    "close": "Close request",
+    "closedHint": "This request is closed. Sending a message opens it again."
+  },
+  "staff": {
+    "title": "Support inbox",
+    "description": "Customer requests. Reply within {days} days.",
+    "filter": "Show",
+    "empty": "Nothing here.",
+    "due": "Reply by {date}",
+    "overdue": "Overdue since {date}",
+    "from": "{name} · {email}",
+    "customer": "Customer",
+    "reply": "Your reply",
+    "noAccess": "This page is for MarketPilot support staff."
+  },
+  "loadError": "We could not load this.",
+  "sendError": "That did not send. Try again."
+}

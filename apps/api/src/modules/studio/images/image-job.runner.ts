@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/infra/prisma';
-import { MediaStoragePort, type StoredImage } from '@/infra/storage';
+import { MediaStoragePort, type StoredImage, MEDIA_ROOTS } from '@/infra/storage';
 import {
   AiService,
   IMAGE_CONCEPT_PROMPT_VERSION,
@@ -39,7 +39,7 @@ const SERVICE_DOWN = 'Image creation is not available right now. Try again later
 const GENERIC_FAILURE = 'We could not create the image. Try again.';
 const ACCOUNT_FAILURES: ReadonlySet<LlmFailure> = new Set(['auth', 'insufficient_credits', 'unavailable', 'no_provider']);
 
-export const generatedFolder = (workspaceId: string) => `marketpilot_generated/${workspaceId}`;
+export const generatedFolder = (workspaceId: string) => `${MEDIA_ROOTS.generated}/${workspaceId}`;
 
 // Runs one image generation to the end in this process (no queue yet, like the website scan):
 // every variant in parallel, each stored as soon as it exists, then the job is closed.

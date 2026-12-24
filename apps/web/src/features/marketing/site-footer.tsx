@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { env } from '@/lib/env';
+import { CookieSettingsButton } from './cookie-settings-button';
 import { Logo } from './logo';
 import { Container, focusRing } from './section';
 
@@ -68,6 +70,11 @@ export function SiteFooter() {
                     {link.label}
                   </Link>
                 ))}
+                {column.heading === 'Legal' && env.metaPixelId ? (
+                  <CookieSettingsButton
+                    className={`self-start rounded-sm text-body text-ink-secondary transition-colors duration-fast ease-standard hover:text-ink ${focusRing}`}
+                  />
+                ) : null}
               </nav>
             ))}
           </div>
@@ -81,7 +88,7 @@ export function SiteFooter() {
                 {method}
               </span>
             ))}
-            <span className="basis-full md:ml-1 md:basis-auto">GST invoice on every bill</span>
+            <span className="basis-full md:ml-1 md:basis-auto">Prices plus 18% GST</span>
           </span>
         </div>
       </Container>

@@ -29,6 +29,9 @@ model User {
   // Google's stable account id (`sub`). Email can change; this cannot.
   googleSub       String?        @unique @map("google_sub")
   emailVerifiedAt DateTime?      @map("email_verified_at")
+  // Which wording of the terms and privacy policy this person agreed to, and when.
+  termsVersion    String?        @map("terms_version")
+  termsAcceptedAt DateTime?      @map("terms_accepted_at")
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
   memberships     Membership[]
@@ -46,11 +49,17 @@ model Workspace {
   status        WorkspaceStatus @default(active)
   accountType   AccountType     @default(business) @map("account_type")
   autonomyLevel Int             @default(1) @map("autonomy_level")
+  // Soft delete: hidden and idle at once, removed for good after the recovery period (docs/SUPPORT.md).
+  isDeleted     Boolean         @default(false) @map("is_deleted")
+  deletedAt     DateTime?       @map("deleted_at")
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
   memberships   Membership[]
   brands        Brand[]
+  supportTickets SupportTicket[]
+  renewalReminders RenewalReminder[]
 
+  @@index([isDeleted, deletedAt])
   @@map("workspace")
 }
 
@@ -99,6 +108,8 @@ model AuthSession {
 model EmailOtp {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
+  // What the code may be spent on: `verify` (the address), `reset` (the password) or `delete` (the account).
+  purpose    String    @default("verify")
   codeHash   String    @map("code_hash")
   attempts   Int       @default(0)
   expiresAt  DateTime  @map("expires_at")
@@ -108,4 +119,27 @@ model EmailOtp {
 
   @@index([userId, createdAt])
   @@map("email_otp")
+}
+
+// One row per sign-in, sign-up or reset attempt inside the limit window. Keys are HMACs, so the
+// table holds no email or IP address. Not tenant data: the caller is not signed in yet.
+model AuthAttempt {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  keyHash   String   @map("key_hash")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([keyHash, createdAt])
+  @@index([createdAt])
+  @@map("auth_attempt")
+}
+
+// What is left of a deleted account: no personal data, only enough to finish removing its files.
+model AccountDeletion {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  workspaceId   String    @unique @map("workspace_id") @db.Uuid
+  requestedAt   DateTime  @default(now()) @map("requested_at")
+  mediaPurgedAt DateTime? @map("media_purged_at")
+
+  @@index([mediaPurgedAt, requestedAt])
+  @@map("account_deletion")
 }

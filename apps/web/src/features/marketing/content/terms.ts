@@ -28,7 +28,7 @@ export const terms: LegalDocument = {
       heading: 'Your content and AI output',
       body: [
         'You own your business data and the posts you publish. You give us permission to store, process and display them only to run the service for you.',
-        'AI can make mistakes, such as a wrong price, offer or claim. You are responsible for checking a post before you approve it. MarketPilot does not publish unless you have approved the post or switched on automatic publishing yourself.',
+        'AI can make mistakes, such as a wrong price, offer or claim. You are responsible for checking a post before you approve it. MarketPilot does not publish a post that has not been approved.',
         'You promise that what you upload and publish is lawful, does not infringe anyone’s rights, and is not misleading, hateful or harmful.',
       ],
     },
@@ -43,7 +43,7 @@ export const terms: LegalDocument = {
       id: 'payments',
       heading: 'Plans, credits and payment',
       body: [
-        'Plans, prices and what a credit buys are shown on the [[pricing|pricing page]]. Prices are in Indian rupees. Payments are handled by Cashfree and a GST invoice is issued for each one. Credits are used when AI makes something for you, as the pricing page explains. Charges already paid are not refunded unless the law requires it or we say so in writing.',
+        'Plans, prices and what a credit buys are shown on the [[pricing|pricing page]]. Prices are in Indian rupees. GST is added at checkout. Payments are handled by Cashfree, cover 30 days and do not renew automatically. Credits are used when AI makes something for you, as the pricing page explains. Charges already paid are not refunded unless the law requires it or we say so in writing.',
       ],
     },
     {
@@ -63,7 +63,7 @@ export const terms: LegalDocument = {
       id: 'ending',
       heading: 'Ending your use',
       body: [
-        'You can stop at any time and ask us to delete your account, as the [[privacy|privacy policy]] describes. We may suspend or end service if you break these terms or if we have to by law.',
+        'You can stop at any time and delete your account in Settings, as the [[privacy|privacy policy]] describes. We may suspend or end service if you break these terms or if we have to by law.',
       ],
     },
     {

@@ -29,7 +29,7 @@ export default function PricingPage() {
         <Container className="flex flex-col gap-4">
           <PlanGrid />
           <p className="text-center text-label text-ink-tertiary">
-            Prices are before 18% GST · GST invoice on every bill · Pay by UPI, card or net banking
+            Prices are before 18% GST · Pay by UPI, card or net banking
           </p>
         </Container>
       </section>
@@ -39,7 +39,7 @@ export default function PricingPage() {
         questions={pricingQuestions}
         intro={
           <>
-            <p className="text-lead text-ink-secondary">Credits, GST, yearly billing and changing your plan.</p>
+            <p className="text-lead text-ink-secondary">Credits, GST and changing your plan.</p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
                 <Link href="/contact">Talk to us</Link>

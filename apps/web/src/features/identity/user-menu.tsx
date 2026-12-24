@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, CreditCard, IdCard, Languages, LogOut, Moon, Settings, UserRound, Users } from 'lucide-react';
+import { ChevronDown, CreditCard, IdCard, Inbox, Languages, LifeBuoy, LogOut, Moon, Settings, UserRound, Users } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -19,6 +19,7 @@ import {
 import { LOCALES, type Locale } from '@marketpilot/contracts';
 import { useAuthStore } from '@/lib/auth-store';
 import { useChooseLocale } from './language-setting';
+import { useSupportAccess } from '@/features/support/support-api';
 import { signOut } from '@/lib/session';
 import { toggleTheme } from '@/lib/theme';
 
@@ -28,6 +29,7 @@ const LINKS = [
   { label: 'leads', href: '/leads', icon: Users },
   { label: 'billing', href: '/settings#billing', icon: CreditCard },
   { label: 'settings', href: '/settings', icon: Settings },
+  { label: 'helpDesk', href: '/help-desk', icon: LifeBuoy },
 ] as const;
 
 const iconProps = { className: 'size-4', strokeWidth: 1.5, 'aria-hidden': true } as const;
@@ -41,6 +43,7 @@ export function UserMenu() {
   const context = useAuthStore((state) => state.context);
   const name = context?.user.name ?? t('account');
   const { active, choose } = useChooseLocale();
+  const isStaff = useSupportAccess().data?.staff === true;
   const other: Locale = LOCALES.find((l) => l.value !== active)?.value ?? active;
   const otherLabel = LOCALES.find((l) => l.value === other)?.label ?? other;
 
@@ -83,6 +86,14 @@ export function UserMenu() {
               </Link>
             </DropdownMenuItem>
           ))}
+          {isStaff ? (
+            <DropdownMenuItem asChild>
+              <Link href="/admin/support">
+                <Inbox {...iconProps} />
+                {t('supportInbox')}
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onSelect={toggleTheme}>
             <Moon {...iconProps} />
             {tTheme('switchTheme')}

@@ -8,4 +8,4 @@ export const legalCompany = {
   email: contactChannels.email,
 };
 
-export const legalUpdated = '23 December 2026';
+export const legalUpdated = '24 December 2026';

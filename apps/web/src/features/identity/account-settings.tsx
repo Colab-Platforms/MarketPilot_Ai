@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { CreditCard, IdCard, MessageCircle, Radio, SlidersHorizontal, UserRound } from 'lucide-react';
+import { CreditCard, IdCard, MessageCircle, Radio, SlidersHorizontal, Trash2, UserRound } from 'lucide-react';
 import { Avatar, Badge, Card } from '@marketpilot/ui';
 import { BillingPanel } from '@/features/billing/billing-panel';
 import { useAuthStore } from '@/lib/auth-store';
 import { ChannelsPanel } from '@/features/publishing/channels-panel';
+import { DeleteAccount } from './delete-account';
 import { LanguageSetting } from './language-setting';
 import { SettingsNav, type SettingsNavGroup } from './settings-nav';
 import { ThemeSetting } from './theme-setting';
@@ -67,6 +68,7 @@ export function AccountSettings({ metaResult }: { metaResult?: string }) {
         { id: 'channels', label: t('nav.channels'), icon: <Radio className={icon} strokeWidth={1.5} aria-hidden="true" /> },
         { id: 'billing', label: t('nav.billing'), icon: <CreditCard className={icon} strokeWidth={1.5} aria-hidden="true" /> },
         { id: 'brand', label: t('nav.brand'), icon: <IdCard className={icon} strokeWidth={1.5} aria-hidden="true" /> },
+        { id: 'delete-account', label: t('deleteAccount.nav'), icon: <Trash2 className={icon} strokeWidth={1.5} aria-hidden="true" /> },
       ],
     },
   ];
@@ -137,6 +139,10 @@ export function AccountSettings({ metaResult }: { metaResult?: string }) {
           <Link href="/brand" className="text-body font-semibold text-accent underline underline-offset-2">
             {t('brand.open')}
           </Link>
+        </Section>
+
+        <Section id="delete-account" title={t('deleteAccount.title')} description={t('deleteAccount.description')}>
+          <DeleteAccount email={context.user.email} isOwner={context.role === 'owner'} />
         </Section>
       </div>
     </div>

@@ -4,6 +4,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().default(4000),
   WEB_ORIGIN: z.string().url(),
+  // Reverse proxies in front of the API. Needed for the real visitor address used by sign-in limits.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   DATABASE_URL: z.string().url(),
   // Optional until queues and caching ship; without it no Redis connection is attempted.
   REDIS_URL: z.string().url().optional(),
@@ -44,6 +46,17 @@ const envSchema = z.object({
   SELLBIRD_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   // Where sales inquiries from the enterprise form are emailed.
   SALES_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
+  // Emails owners before a paid plan ends. Off by default because it writes to real customers.
+  RENEWAL_REMINDERS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Help desk (docs/SUPPORT.md). New tickets are emailed here; only the listed accounts can answer them.
+  SUPPORT_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.string().email().optional()),
+  SUPPORT_ADMIN_EMAILS: z
+    .string()
+    .default('')
+    .transform((v) => v.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)),
   // Opt-in conservative hybrid routing for copilot turns (defaults false; keeps all turns on reasoning).
   COPILOT_HYBRID_ROUTING: z
     .enum(['true', 'false'])

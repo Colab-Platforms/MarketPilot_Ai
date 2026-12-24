@@ -4,6 +4,9 @@ import { workspaceRoleSchema } from './roles';
 
 export const PASSWORD_MIN_LENGTH = 10;
 
+// Raise when the terms or the privacy policy change materially. It is stored with each new account.
+export const TERMS_VERSION = '2026-12-24';
+
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(120),
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
@@ -29,6 +32,18 @@ export const verifyEmailSchema = z.object({
     .regex(new RegExp(`^[0-9]{${EMAIL_OTP_LENGTH}}$`), `Enter the ${EMAIL_OTP_LENGTH}-digit code`),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: registerSchema.shape.email,
+});
+
+export const resetPasswordSchema = z.object({
+  email: registerSchema.shape.email,
+  code: verifyEmailSchema.shape.code,
+  password: registerSchema.shape.password,
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

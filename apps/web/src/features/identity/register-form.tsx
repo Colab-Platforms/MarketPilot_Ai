@@ -18,6 +18,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { useAuthText } from './auth-text';
 import { entryButton, entryInput, entryTitle } from './entry-styles';
 import { GoogleButton, OrDivider } from './google-button';
+import { TermsNotice } from './terms-notice';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 
@@ -100,6 +101,7 @@ export function RegisterForm() {
 
       <OrDivider />
       <GoogleButton label={t('register.google')} className={entryButton} />
+      <TermsNotice />
 
       <p className="text-center text-body text-ink-secondary">
         {t('register.haveAccount')}{' '}

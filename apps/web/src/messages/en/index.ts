@@ -13,6 +13,7 @@ import onboarding from './onboarding.json';
 import reels from './reels.json';
 import settings from './settings.json';
 import shell from './shell.json';
+import support from './support.json';
 
-const messages = { analytics, auth, billing, brand, calendar, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell };
+const messages = { analytics, auth, billing, brand, calendar, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell, support };
 export default messages;

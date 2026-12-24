@@ -1,12 +1,16 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Logger, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   updateLocaleSchema,
   verifyEmailSchema,
   type AuthContext,
   type AuthSessionResponse,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
   type LoginInput,
   type RegisterInput,
   type UpdateLocaleInput,
@@ -17,6 +21,8 @@ import type { Env } from '@/config';
 import { ZodValidationPipe } from '@/common';
 import type { AuthPrincipal } from './auth.types';
 import { AuthService, type AuthResult } from './auth.service';
+import { AuthThrottleService } from './auth-throttle.service';
+import { PasswordResetService } from './password-reset.service';
 import { AllowUnverified } from './allow-unverified.decorator';
 import { CurrentAuth } from './current-auth.decorator';
 import { Public } from './public.decorator';
@@ -30,11 +36,14 @@ import {
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
   private readonly secureCookies: boolean;
   private readonly webOrigin: string;
 
   constructor(
     private readonly auth: AuthService,
+    private readonly throttle: AuthThrottleService,
+    private readonly passwordReset: PasswordResetService,
     config: ConfigService<Env, true>,
   ) {
     this.secureCookies = config.get('NODE_ENV', { infer: true }) === 'production';
@@ -48,7 +57,9 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
-    return this.respond(response, await this.auth.register(body, requestMeta(request)));
+    const meta = requestMeta(request);
+    await this.throttle.attempt('register', body.email, meta.ipAddress);
+    return this.respond(response, await this.auth.register(body, meta));
   }
 
   @Public()
@@ -59,7 +70,39 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
-    return this.respond(response, await this.auth.login(body, requestMeta(request)));
+    const meta = requestMeta(request);
+    await this.throttle.attempt('login', body.email, meta.ipAddress);
+    const result = await this.auth.login(body, meta);
+    await this.throttle.succeeded('login', body.email, meta.ipAddress);
+    return this.respond(response, result);
+  }
+
+  @Public()
+  @HttpCode(204)
+  @Post('password/forgot')
+  async forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema)) body: ForgotPasswordInput,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.throttle.attempt('forgot', body.email, requestMeta(request).ipAddress);
+    // Not awaited: the reply takes the same time whether or not the address has an account.
+    void this.passwordReset.request(body.email).catch((error: unknown) => {
+      this.logger.warn(`Reset email not sent: ${error instanceof Error ? error.message : 'unknown'}`);
+    });
+  }
+
+  @Public()
+  @HttpCode(204)
+  @Post('password/reset')
+  async resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput,
+    @Req() request: Request,
+  ): Promise<void> {
+    const { ipAddress } = requestMeta(request);
+    await this.throttle.attempt('reset', body.email, ipAddress);
+    await this.passwordReset.reset(body);
+    await this.throttle.succeeded('reset', body.email, ipAddress);
+    await this.throttle.succeeded('login', body.email, ipAddress);
   }
 
   @Public()

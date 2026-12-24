@@ -16,6 +16,7 @@ export function useAuthText() {
     [`Use at least ${PASSWORD_MIN_LENGTH} characters`]: t('validation.passwordMin', { min: PASSWORD_MIN_LENGTH }),
     [`Enter the ${EMAIL_OTP_LENGTH}-digit code`]: t('validation.codeDigits', { length: EMAIL_OTP_LENGTH }),
     'This email is already registered': t('validation.emailTaken'),
+    'That code is incorrect or has expired': t('validation.codeInvalid'),
   };
   return {
     error: (message: string) => known[message] ?? message,

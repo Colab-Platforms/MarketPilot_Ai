@@ -19,6 +19,10 @@ export class UnavailableMediaStorage extends MediaStoragePort {
     return Promise.reject(new Error('Media storage is not configured'));
   }
 
+  deleteFolder(): Promise<void> {
+    return Promise.reject(new Error('Media storage is not configured'));
+  }
+
   uploadVideo(): Promise<StoredVideo> {
     return Promise.reject(new Error('Media storage is not configured'));
   }

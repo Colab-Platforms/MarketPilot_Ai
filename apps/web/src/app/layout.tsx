@@ -29,8 +29,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>
+          <MetaPixel pixelId={env.metaPixelId} />
         </NextIntlClientProvider>
-        <MetaPixel pixelId={env.metaPixelId} />
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { LIVE_BRAND } from '@/common';
 import { CreditService, FALLBACK_VIDEO_USD_PER_SECOND } from '@/modules/billing';
 import {
   Injectable,
@@ -97,6 +98,7 @@ export class ClipScanner implements OnApplicationBootstrap, OnModuleDestroy {
       where: {
         kind: 'clip',
         status: { in: ['queued', 'running'] },
+        project: { brand: LIVE_BRAND },
         pollAfter: { lte: now },
         ...free,
       },

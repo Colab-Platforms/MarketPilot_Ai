@@ -1,3 +1,4 @@
+import type { AccountRestoreService } from './account-restore.service';
 import type { PrismaService } from '@/infra/prisma';
 import { AuthService } from './auth.service';
 import type { EmailOtpService } from './email-otp.service';
@@ -33,6 +34,7 @@ function build(existing: object | null = null) {
     { sign: jest.fn(async () => 'access') } as unknown as TokenService,
     { create: jest.fn(async () => ({ sessionId: 's1', token: 't', expiresAt: new Date() })) } as unknown as RefreshSessionService,
     { required: false } as unknown as EmailOtpService,
+    {} as AccountRestoreService,
   );
   return { service, created };
 }

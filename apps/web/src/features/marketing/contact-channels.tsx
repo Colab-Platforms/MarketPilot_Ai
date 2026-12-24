@@ -14,7 +14,7 @@ const channels = [
   {
     name: 'Email',
     icon: Mail,
-    body: 'For billing questions, GST invoices and anything you want in writing.',
+    body: 'For billing questions and anything you want in writing.',
     value: contactChannels.email,
     href: `mailto:${contactChannels.email}`,
     cta: 'Write to us',

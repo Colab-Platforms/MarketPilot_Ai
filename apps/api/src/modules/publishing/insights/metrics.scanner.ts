@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { LIVE_BRAND } from '@/common';
 import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { MetricsService, type DueTarget } from './metrics.service';
@@ -55,7 +56,7 @@ export class MetricsScanner implements OnApplicationBootstrap, OnModuleDestroy {
   private async due(): Promise<DueTarget[]> {
     const now = Date.now();
     const rows = await this.prisma.postTarget.findMany({
-      where: { status: 'published', platformPostId: { not: null }, publishedAt: { gte: new Date(now - TRACK_FOR_MS) } },
+      where: { status: 'published', platformPostId: { not: null }, publishedAt: { gte: new Date(now - TRACK_FOR_MS) }, post: { brand: LIVE_BRAND } },
       select: {
         id: true,
         workspaceId: true,

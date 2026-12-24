@@ -19,7 +19,7 @@ const nextSteps = [
 
 const commonQuestions = [
   { href: '/help#help-connect', title: 'My posts are not going out', body: 'Usually a disconnected channel, or a post still waiting for your approval.' },
-  { href: '/pricing', title: 'How much does MarketPilot cost?', body: 'Plans start at ₹1,499 a month with GST included.' },
+  { href: '/pricing', title: 'How much does MarketPilot cost?', body: 'Plans start at ₹1,499 a month, plus GST.' },
   { href: '/help#help-account', title: 'Is my business data safe?', body: 'We never see your password, and nothing is published until you approve it.' },
 ];
 

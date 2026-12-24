@@ -41,6 +41,19 @@ model Subscription {
   @@map("subscription")
 }
 
+// One row per reminder sent for a paid period, so a restart never emails twice.
+model RenewalReminder {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  periodEnd   DateTime  @map("period_end")
+  daysBefore  Int       @map("days_before")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, periodEnd, daysBefore])
+  @@map("renewal_reminder")
+}
+
 // Append-only. Balance is the sum of delta per bucket; rows are never updated or deleted.
 // A spend stores the provider cost in dollars and the rupee rate used, so any charge can be explained later.
 model CreditLedgerEntry {

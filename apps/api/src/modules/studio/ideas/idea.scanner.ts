@@ -1,6 +1,7 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IdeaBatch as BatchRow, IdeaKind, Prisma } from '@prisma/client';
+import { LIVE_BRAND } from '@/common';
 import type { Env } from '@/config';
 import { PrismaService } from '@/infra/prisma';
 import { AiService } from '@/modules/ai';
@@ -94,7 +95,7 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
       distinct: ['workspaceId'],
     });
     const brands = await this.prisma.brand.findMany({
-      where: { workspaceId: { in: sessions.map((s) => s.workspaceId) } },
+      where: { workspaceId: { in: sessions.map((s) => s.workspaceId) }, ...LIVE_BRAND },
       select: { id: true, workspaceId: true },
     });
     for (const brand of brands) await this.queueFor(brand.workspaceId, brand.id, day);
@@ -173,6 +174,7 @@ export class IdeaScanner implements OnApplicationBootstrap, OnModuleDestroy {
       where: {
         day: { gte: dayAsDate(today), lte: dayAsDate(daysAhead(today, MAX_DAYS_AHEAD)) },
         attempts: { lt: this.maxAttempts },
+        brand: LIVE_BRAND,
         OR: [{ status: 'queued' }, { status: 'running', leaseUntil: { lt: now } }],
       },
       orderBy: { createdAt: 'asc' },

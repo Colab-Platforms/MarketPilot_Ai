@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ErrorCode, type MediaPurpose, type MediaUploadTicket } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
-import { MediaStoragePort } from '@/infra/storage';
+import { MediaStoragePort, MEDIA_ROOTS } from '@/infra/storage';
 
 const ROOT: Record<MediaPurpose, string> = {
-  product_image: 'marketpilot_products',
-  brand_logo: 'marketpilot_brand',
-  reference_post: 'marketpilot_posts',
+  product_image: MEDIA_ROOTS.products,
+  brand_logo: MEDIA_ROOTS.brand,
+  reference_post: MEDIA_ROOTS.posts,
 };
 
 // One folder per workspace, so a ticket for one tenant can never vouch for another's files.

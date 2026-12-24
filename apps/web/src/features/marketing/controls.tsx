@@ -25,16 +25,16 @@ const levels = [
   },
   {
     name: 'Approve once',
-    tag: 'Level 2',
-    chip: 'One check-in a week',
+    tag: 'Coming soon',
+    chip: 'Not available yet',
     headline: 'One tap for the whole week.',
     body: 'Your week of posts is prepared and queued. Look it over, then confirm once in the app, by email or on WhatsApp, and MarketPilot handles the rest.',
     rules: { Plan: 'Prepared and queued', Posting: 'After one weekly approval', Spending: 'Within the budget you approve' },
   },
   {
     name: 'Autopilot',
-    tag: 'Level 3',
-    chip: 'On Pro and Agency plans',
+    tag: 'Coming soon',
+    chip: 'Not available yet',
     headline: 'Flies itself, within limits.',
     body: 'It plans, posts and adjusts on its own, within your spend caps, brand rules and quiet hours. Every action is logged and can be undone where the platform allows.',
     rules: { Plan: 'Plans and adjusts itself', Posting: 'Automatic for routine posts', Spending: 'Never above your cap' },
@@ -68,7 +68,7 @@ export function Controls() {
         <SectionIntro
           titleId="controls-title"
           title="From co-pilot to autopilot. Your call."
-          description="Every account starts at Suggest. Move up only when you trust it, channel by channel."
+          description="Every account starts at Suggest, where you approve each post. More hands-off levels are coming soon."
         />
         <div className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-4 md:p-8">
           <div aria-hidden="true" className="mx-auto hidden w-3/4 md:block">

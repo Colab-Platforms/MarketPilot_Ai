@@ -9,8 +9,10 @@ import {
   type Locale,
   type LoginInput,
   type RegisterInput,
+  TERMS_VERSION,
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
+import { AccountRestoreService } from './account-restore.service';
 import { EmailOtpService } from './email-otp.service';
 import { PrismaService } from '@/infra/prisma';
 import type { RequestMeta } from './auth.types';
@@ -28,6 +30,9 @@ export interface AuthResult {
 const invalidCredentials = () =>
   new DomainError(ErrorCode.Unauthenticated, 'Email or password is incorrect', 401);
 
+// Creating an account is the act of agreeing; the screens say so beside every way of doing it.
+const acceptedTerms = () => ({ termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() });
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -38,6 +43,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly sessions: RefreshSessionService,
     private readonly otp: EmailOtpService,
+    private readonly accountRestore: AccountRestoreService,
   ) {}
 
   async register(input: RegisterInput, meta: RequestMeta): Promise<AuthResult> {
@@ -52,6 +58,7 @@ export class AuthService {
             passwordHash,
             locale: input.locale ?? DEFAULT_LOCALE,
             emailVerifiedAt: this.otp.required ? null : new Date(),
+            ...acceptedTerms(),
           },
         });
         const workspace = await tx.workspace.create({ data: { name: `${input.name}'s workspace` } });
@@ -153,6 +160,7 @@ export class AuthService {
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
+        ...acceptedTerms(),
         name: input.name,
         passwordHash,
         ...(input.locale && { locale: input.locale }),
@@ -208,6 +216,7 @@ export class AuthService {
           googleSub: profile.sub,
           locale: locale ?? DEFAULT_LOCALE,
           emailVerifiedAt: new Date(),
+          ...acceptedTerms(),
         },
       });
       const workspace = await tx.workspace.create({ data: { name: `${profile.name}'s workspace` } });
@@ -226,9 +235,10 @@ export class AuthService {
       orderBy: { createdAt: 'asc' },
       include: { workspace: true },
     });
-    if (!membership || membership.workspace.status !== 'active') {
+    if (!membership || membership.workspace.status !== 'active' || (membership.workspace.isDeleted && membership.role !== 'owner')) {
       throw new DomainError(ErrorCode.Forbidden, 'This account has no active workspace', 403);
     }
+    if (membership.workspace.isDeleted) await this.accountRestore.restore(user, membership.workspaceId);
     return this.startSession({ user, workspace: membership.workspace, role: membership.role }, meta);
   }
 
@@ -275,7 +285,7 @@ export class AuthService {
       where: { workspaceId_userId: { workspaceId, userId } },
       include: { user: true, workspace: true },
     });
-    if (!membership || membership.workspace.status !== 'active') {
+    if (!membership || membership.workspace.status !== 'active' || membership.workspace.isDeleted) {
       throw new DomainError(ErrorCode.Unauthenticated, 'Sign in again to continue', 401);
     }
     return {

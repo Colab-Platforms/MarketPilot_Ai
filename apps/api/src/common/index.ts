@@ -1,3 +1,4 @@
+export * from './security-headers';
 export * from './tenancy';
 export * from './filters';
 export * from './zod-validation.pipe';

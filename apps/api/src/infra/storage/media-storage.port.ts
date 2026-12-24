@@ -23,6 +23,8 @@ export abstract class MediaStoragePort {
   // itself; one that needs credentials is downloaded by us first, within a size limit.
   // Bytes are for videos we made ourselves, such as an assembled reel.
   abstract uploadVideo(source: VideoSource, folder: string): Promise<StoredVideo>;
+  // Removes every image and video under `folder`. Safe to repeat.
+  abstract deleteFolder(folder: string): Promise<void>;
 }
 
 export type VideoSource = { url: string; headers: Record<string, string> | null } | { bytes: Buffer };

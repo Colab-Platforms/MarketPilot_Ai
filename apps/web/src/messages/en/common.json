@@ -7,5 +7,11 @@
     "approver": "Approver",
     "analyst": "Analyst",
     "client": "Client"
+  },
+  "consent": {
+    "title": "Cookie choice",
+    "message": "May we use the Meta Pixel to measure visits? Meta then receives the pages you view and sets its own cookies.",
+    "accept": "Accept",
+    "reject": "Reject"
   }
 }

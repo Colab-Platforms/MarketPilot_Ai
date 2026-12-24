@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { PLAN_POSTS_PER_WEEK } from '@marketpilot/contracts';
+import { LIVE_BRAND } from '@/common';
 import { PrismaService } from '@/infra/prisma';
 import { PlanRunner } from './plan.runner';
 import { isTransientError, RetryBackoff } from './retry-backoff';
@@ -51,7 +52,7 @@ export class PlanScanner implements OnApplicationBootstrap, OnModuleDestroy {
       await this.queueWeekly();
       // The connection role bypasses RLS, which finding work across workspaces needs.
       const open = await this.prisma.postPlan.findMany({
-        where: { status: { in: [...OPEN_STATUSES] }, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
+        where: { status: { in: [...OPEN_STATUSES] }, brand: LIVE_BRAND, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
         orderBy: { createdAt: 'asc' },
         take: 20,
       });
@@ -101,7 +102,7 @@ export class PlanScanner implements OnApplicationBootstrap, OnModuleDestroy {
     const now = Date.now();
     if (now - this.weeklyCheckedAt < WEEKLY_CHECK_MS) return;
     this.weeklyCheckedAt = now;
-    const settings = await this.prisma.plannerSetting.findMany({ where: { enabled: true } });
+    const settings = await this.prisma.plannerSetting.findMany({ where: { enabled: true, brand: LIVE_BRAND } });
     for (const { workspaceId, brandId, enabledByUserId } of settings) {
       const [active, waiting, latest] = await Promise.all([
         this.prisma.authSession.count({

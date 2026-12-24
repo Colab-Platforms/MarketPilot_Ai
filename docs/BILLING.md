@@ -60,4 +60,4 @@ Config: `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (sandbox or pro
 - Analytics "limited vs advanced" and the lead bot are not enforced yet (no screens to gate).
 - Prices on the public landing page (`features/marketing/pricing-data.ts`) are a copy of `plans.ts`; keep them in step.
 - Top-up credits never expire.
-- Paying again each month is manual; there is no auto-renewal or renewal reminder email.
+- Paying again each month is manual; there is no auto-renewal. With `RENEWAL_REMINDERS_ENABLED=true` the owner is emailed 3 days and 1 day before a paid period ends (`renewal-reminder.scanner.ts`).

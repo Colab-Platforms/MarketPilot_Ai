@@ -3,7 +3,7 @@ import { FaqSection } from './faq-section';
 const questions = [
   {
     q: 'Will it post without asking me?',
-    a: 'Not unless you choose that. Every account starts at Suggest, where each post waits for your approval. You can move to Autopilot later, inside limits you set.',
+    a: 'Not unless you choose that. Every account starts at Suggest, where each post waits for your approval. Automatic posting is not available yet.',
   },
   {
     q: 'Do I need marketing or design skills?',
@@ -19,7 +19,7 @@ const questions = [
   },
   {
     q: 'How does pricing work?',
-    a: 'Each plan includes credits every month, and prices are before 18% GST. Credits are used only when AI does work for you, like a chat reply, an image or a reel, and cost what the AI really used. Chat replies are a fraction of a credit; a reel costs more. You pay in rupees, with UPI, cards or net banking, and get a GST invoice.',
+    a: 'Each plan includes credits every month, and prices are before 18% GST. Credits are used only when AI does work for you, like a chat reply, an image or a reel, and cost what the AI really used. Chat replies are a fraction of a credit; a reel costs more. You pay in rupees, with UPI, cards or net banking.',
   },
 ];
 
