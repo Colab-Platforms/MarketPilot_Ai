@@ -4,6 +4,8 @@ export {
   type GeneratedAssets,
   type GeneratedOutput,
   type GeneratedReel,
+  type CanvaExportInput,
+  type LibraryImageSource,
 } from './assets.service';
 export {
   AssetFeedbackService,

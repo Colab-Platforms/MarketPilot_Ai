@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { MediaUploadTicket } from '@marketpilot/contracts';
 import {
+  MediaDownloadError,
   MediaStoragePort,
+  type DownloadedImage,
   type MediaKind,
   type StoredImage,
   type StoredVideo,
   type VideoSource,
 } from './media-storage.port';
+import { sniffImageMediaType } from './image-sniff';
 
 // Cloudinary honours a signature for one hour from its timestamp.
 const TICKET_TTL_MS = 60 * 60 * 1000;
@@ -94,6 +97,11 @@ export class CloudinaryAdapter extends MediaStoragePort {
     return this.postVideoBytes(await downloadVideo(source.url, source.headers), folder);
   }
 
+  async downloadImage(url: string, folder: string, maxBytes: number): Promise<DownloadedImage> {
+    if (!this.ownsUrl(url, folder, 'image')) throw new MediaDownloadError('not_owned', null);
+    return downloadImageBytes(url, maxBytes);
+  }
+
   private postVideoBytes(bytes: Buffer, folder: string): Promise<StoredVideo> {
     const file = new Blob([new Uint8Array(bytes)], { type: 'video/mp4' });
     return this.post('video', folder, file, 'video.mp4', VIDEO_UPLOAD_TIMEOUT_MS);
@@ -155,6 +163,31 @@ async function downloadVideo(url: string, headers: Record<string, string>): Prom
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > MAX_VIDEO_BYTES) throw new Error('The video is larger than a reel clip can be');
   return bytes;
+}
+
+// Redirects are refused: the URL has to be the one we checked, not one a redirect points somewhere else.
+const IMAGE_DOWNLOAD_TIMEOUT_MS = 30_000;
+
+async function downloadImageBytes(url: string, maxBytes: number): Promise<DownloadedImage> {
+  let response: Response;
+  try {
+    response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(IMAGE_DOWNLOAD_TIMEOUT_MS) });
+  } catch {
+    throw new MediaDownloadError('unreachable', null);
+  }
+  if (!response.ok) throw new MediaDownloadError('rejected', response.status);
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) throw new MediaDownloadError('too_large', null);
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(await response.arrayBuffer());
+  } catch {
+    throw new MediaDownloadError('unreachable', null);
+  }
+  if (bytes.length > maxBytes) throw new MediaDownloadError('too_large', null);
+  const mediaType = sniffImageMediaType(bytes);
+  if (!mediaType) throw new MediaDownloadError('unsupported_format', null);
+  return { bytes, mediaType };
 }
 
 function extensionOf(mediaType: string): string {

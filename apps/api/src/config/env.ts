@@ -139,6 +139,9 @@ const envSchema = z.object({
   CANVA_CLIENT_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   CANVA_CLIENT_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   CANVA_REDIRECT_URI: z.string().url().default('http://localhost:4000/v1/integrations/canva/callback'),
+  // Comma-separated hosts that exported Canva designs may be downloaded from. Empty means saving is refused until the
+  // host is verified in a live export. Never guess this value.
+  CANVA_EXPORT_DOWNLOAD_HOSTS: z.string().default(''),
   // 32 random bytes, base64. Encrypts Canva tokens. Kept apart from META_TOKEN_ENCRYPTION_KEY so either can rotate alone.
   CANVA_TOKEN_ENCRYPTION_KEY: z.preprocess(
     (v) => (v === '' ? undefined : v),

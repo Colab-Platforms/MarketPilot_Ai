@@ -23,9 +23,28 @@ export abstract class MediaStoragePort {
   // itself; one that needs credentials is downloaded by us first, within a size limit.
   // Bytes are for videos we made ourselves, such as an assembled reel.
   abstract uploadVideo(source: VideoSource, folder: string): Promise<StoredVideo>;
+  // Reads a stored image back for an outside service. Refuses any URL that is not under `folder`, and
+  // takes the media type from the bytes rather than the URL or the stored record.
+  abstract downloadImage(url: string, folder: string, maxBytes: number): Promise<DownloadedImage>;
 }
 
 export type VideoSource = { url: string; headers: Record<string, string> | null } | { bytes: Buffer };
+
+export type ImageMediaType = 'image/jpeg' | 'image/png' | 'image/webp';
+
+export interface DownloadedImage {
+  bytes: Buffer;
+  mediaType: ImageMediaType;
+}
+
+export type MediaDownloadFailure = 'not_owned' | 'too_large' | 'unsupported_format' | 'unreachable' | 'rejected';
+
+export class MediaDownloadError extends Error {
+  constructor(readonly reason: MediaDownloadFailure, readonly status: number | null) {
+    super(`Media download failed: ${reason}${status ? ` (HTTP ${status})` : ''}`);
+    this.name = 'MediaDownloadError';
+  }
+}
 
 export interface StoredVideo extends StoredImage {
   durationSeconds: number | null;

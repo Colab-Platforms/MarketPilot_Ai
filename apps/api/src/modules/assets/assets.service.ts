@@ -16,6 +16,7 @@ import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
 import { BrandProfileService } from '@/modules/brand';
 import { decodeCursor, encodeCursor, toAsset } from './asset.mapper';
+import { ownedFolderOf } from './owned-folder';
 
 const MANAGE_ROLES: ReadonlySet<WorkspaceRole> = new Set(['owner', 'admin', 'manager', 'creator']);
 
@@ -38,6 +39,21 @@ export interface GeneratedReel {
   width: number | null;
   height: number | null;
   durationSeconds: number | null;
+}
+
+export interface LibraryImageSource {
+  kind: AssetKind;
+  url: string;
+  mediaType: string | null;
+  bytes: number | null;
+  brandId: string;
+  folder: string;
+}
+
+export interface CanvaExportInput {
+  brandId: string;
+  createdByUserId: string;
+  bytes: Buffer;
 }
 
 export interface GeneratedOutput {
@@ -200,6 +216,61 @@ export class AssetsService {
       tx.asset.findFirst({ where: { id: assetId, workspaceId, deletedAt: null }, select: { studioOutputId: true } }),
     );
     return row ? { studioOutputId: row.studioOutputId } : null;
+  }
+
+  // A library picture's stored location, for an outside editor to fetch. Null when it is not a live
+  // picture in this workspace. The folder is what downloads are checked against.
+  async libraryImageForEdit(actor: AssetActor, assetId: string): Promise<LibraryImageSource | null> {
+    this.assertCanManage(actor);
+    const row = await this.prisma.withTenant(actor.workspaceId, (tx) =>
+      tx.asset.findFirst({
+        where: { id: assetId, workspaceId: actor.workspaceId, deletedAt: null },
+        select: { kind: true, url: true, mediaType: true, bytes: true, brandId: true },
+      }),
+    );
+    if (!row) return null;
+    // A studio image lives in the generated folder, so the folder is the one the picture was stored under.
+    const folder = ownedFolderOf(row.url, actor.workspaceId) ?? libraryFolder(actor.workspaceId);
+    return { ...row, folder };
+  }
+
+  // Stores an exported Canva design as a new library picture. The upload goes to the workspace's own folder, so the new
+  // URL passes the same ownership check as any other library file. The original picture is not touched.
+  async saveCanvaExport(actor: AssetActor, input: CanvaExportInput): Promise<Asset> {
+    this.assertCanManage(actor);
+    if (!this.storage.isAvailable()) throw new DomainError(ErrorCode.Internal, 'Uploading is not set up yet', 503);
+    const stored = await this.storage.uploadImage(input.bytes, 'image/png', libraryFolder(actor.workspaceId));
+    const row = await this.prisma.withTenant(actor.workspaceId, (tx) =>
+      tx.asset.create({
+        data: {
+          workspaceId: actor.workspaceId,
+          brandId: input.brandId,
+          createdByUserId: input.createdByUserId,
+          kind: 'image',
+          source: 'canva',
+          url: stored.url,
+          mediaType: 'image/png',
+          width: stored.width,
+          height: stored.height,
+          bytes: input.bytes.length,
+        },
+      }),
+    );
+    return toAsset(row);
+  }
+
+  // Hides a library entry that should not exist, such as the copy made by a save that lost a race.
+  async removeAssetInWorkspace(workspaceId: string, assetId: string): Promise<void> {
+    await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.asset.updateMany({ where: { id: assetId, workspaceId, deletedAt: null }, data: { deletedAt: new Date() } }),
+    );
+  }
+
+  async libraryAssetOf(workspaceId: string, assetId: string): Promise<Asset | null> {
+    const row = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.asset.findFirst({ where: { id: assetId, workspaceId, deletedAt: null } }),
+    );
+    return row ? toAsset(row) : null;
   }
 
   private assertCanManage(actor: AssetActor): void {

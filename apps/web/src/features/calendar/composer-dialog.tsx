@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Facebook, Image as ImageIcon, Instagram } from 'lucide-react';
 import { POST_CAPTION_MAX_CHARS, POST_HASHTAGS_MAX, SUGGESTED_TIMES, type PostPlatform } from '@marketpilot/contracts';
-import { Alert, Button, Checkbox, Field, FieldGroup, Input, PanelDialog, Textarea } from '@marketpilot/ui';
+import { Alert, Button, ChoiceCard, Disclosure, Field, FieldGroup, Input, PanelDialog, Textarea } from '@marketpilot/ui';
 import { useCopilotStore } from '@/features/copilot/copilot-store';
 import { ApiError } from '@/lib/api-client';
 import { usePostCommand } from './calendar-api';
@@ -16,6 +17,8 @@ import { PostPictures } from './post-pictures';
 import { usePostText } from './post-text';
 
 const PLATFORMS: PostPlatform[] = ['instagram', 'facebook'];
+
+const PLATFORM_ICONS: Record<PostPlatform, typeof Instagram> = { instagram: Instagram, facebook: Facebook };
 
 export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; today: string; onClose: () => void }) {
   const t = useTranslations('calendar.composer');
@@ -76,15 +79,25 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
     command.mutate(built.command, { onSuccess: onClose });
   };
 
+  // The optional details open by themselves when they hold a value or an error, so nothing filled in stays hidden.
+  const detailsNeeded =
+    Boolean(values.hashtags || values.linkUrl || values.firstComment || values.title) ||
+    Boolean(error('hashtags') || error('linkUrl') || error('firstComment') || error('title'));
+
   return (
     <PanelDialog
       title={seed.post ? t('editTitle') : t('newTitle')}
       onClose={requestClose}
       behindCopilot={copilotOpen}
       compact
+      leading={
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-subtle text-accent">
+          <ImageIcon aria-hidden className="size-5" />
+        </span>
+      }
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {Object.keys(errors).length ? <p role="alert" className="text-caption text-danger">{t('checkFields')}</p> : null}
+          {Object.keys(errors).length ? <p role="alert" className="mr-auto text-caption text-danger">{t('checkFields')}</p> : null}
           <Button variant="ghost" onClick={requestClose}>
             {t('cancel')}
           </Button>
@@ -94,8 +107,9 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
         </div>
       }
     >
-      <div className="flex flex-col gap-4 p-4 md:p-6">
+      <div className="flex flex-col gap-5 p-4 md:p-6">
         {command.isError ? <Alert tone="danger">{command.error.message}</Alert> : null}
+
         <FieldGroup legend={t('whatToPost')} error={error('assetIds')}>
           <PostPictures
             assetIds={values.assetIds}
@@ -106,21 +120,27 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
             <MediaPicker value={values.assetIds} onChange={(assetIds) => set({ assetIds })} />
           )}
         </FieldGroup>
+
         <FieldGroup legend={t('postOn')} error={error('platforms')}>
-          <div className="flex flex-wrap gap-4">
-            {PLATFORMS.map((platform) => (
-              <label key={platform} className="flex min-h-touch items-center gap-2 text-body">
-                <Checkbox
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {PLATFORMS.map((platform) => {
+              const Icon = PLATFORM_ICONS[platform];
+              return (
+                <ChoiceCard
+                  key={platform}
+                  type="checkbox"
+                  title={text.platform(platform)}
+                  icon={<Icon aria-hidden className="size-5" />}
                   checked={values.platforms.includes(platform)}
                   onChange={(event) =>
                     set({ platforms: event.target.checked ? [...values.platforms, platform] : values.platforms.filter((p) => p !== platform) })
                   }
                 />
-                {text.platform(platform)}
-              </label>
-            ))}
+              );
+            })}
           </div>
         </FieldGroup>
+
         <CaptionHelper
           // Suggestions written for other files must not stay on offer.
           key={values.assetIds.join()}
@@ -138,36 +158,44 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
             onUndo={undoSuggestion}
           />
         ) : null}
-        <Field label={t('caption')} error={error('caption')} helper={`${values.caption.length} / ${POST_CAPTION_MAX_CHARS}`}>
-          <Textarea rows={5} value={values.caption} onChange={(event) => set({ caption: event.target.value })} />
+        <Field label={t('caption')} optional error={error('caption')} helper={`${values.caption.length} / ${POST_CAPTION_MAX_CHARS}`}>
+          <Textarea rows={4} value={values.caption} onChange={(event) => set({ caption: event.target.value })} />
         </Field>
-        <Field label={t('hashtags')} optional error={error('hashtags')} helper={t('hashtagsHelper', { max: POST_HASHTAGS_MAX })}>
-          <Input value={values.hashtags} onChange={(event) => set({ hashtags: event.target.value })} />
-        </Field>
-        <Field label={t('link')} optional error={error('linkUrl')} helper={t('linkHelper')}>
-          <Input type="url" value={values.linkUrl} onChange={(event) => set({ linkUrl: event.target.value })} />
-        </Field>
-        <Field label={t('firstComment')} optional error={error('firstComment')}>
-          <Textarea rows={2} value={values.firstComment} onChange={(event) => set({ firstComment: event.target.value })} />
-        </Field>
-        <Field label={t('name')} optional error={error('title')}>
-          <Input value={values.title} onChange={(event) => set({ title: event.target.value })} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t('day')} error={error('day')}>
-            <Input type="date" min={today} value={values.day} onChange={(event) => set({ day: event.target.value })} />
-          </Field>
-          <Field label={t('time')} error={error('time')}>
-            <Input type="time" value={values.time} onChange={(event) => set({ time: event.target.value })} />
-          </Field>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('suggestedTimes')}>
-          {SUGGESTED_TIMES.map((time) => (
-            <Button key={time} size="sm" variant="secondary" aria-pressed={values.time === time} onClick={() => set({ time })}>
-              {timeLabel(time)}
-            </Button>
-          ))}
-        </div>
+
+        <FieldGroup legend={t('schedule')} error={error('day') ?? error('time')}>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('day')} error={error('day')}>
+              <Input type="date" min={today} value={values.day} onChange={(event) => set({ day: event.target.value })} />
+            </Field>
+            <Field label={t('time')} error={error('time')}>
+              <Input type="time" value={values.time} onChange={(event) => set({ time: event.target.value })} />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('suggestedTimes')}>
+            {SUGGESTED_TIMES.map((time) => (
+              <Button key={time} size="sm" variant="secondary" aria-pressed={values.time === time} onClick={() => set({ time })}>
+                {timeLabel(time)}
+              </Button>
+            ))}
+          </div>
+        </FieldGroup>
+
+        <Disclosure title={t('moreOptions')} description={t('moreOptionsHelp')} defaultOpen={detailsNeeded}>
+          <div className="flex flex-col gap-4">
+            <Field label={t('hashtags')} optional error={error('hashtags')} helper={t('hashtagsHelper', { max: POST_HASHTAGS_MAX })}>
+              <Input value={values.hashtags} onChange={(event) => set({ hashtags: event.target.value })} />
+            </Field>
+            <Field label={t('link')} optional error={error('linkUrl')} helper={t('linkHelper')}>
+              <Input type="url" value={values.linkUrl} onChange={(event) => set({ linkUrl: event.target.value })} />
+            </Field>
+            <Field label={t('firstComment')} optional error={error('firstComment')}>
+              <Textarea rows={2} value={values.firstComment} onChange={(event) => set({ firstComment: event.target.value })} />
+            </Field>
+            <Field label={t('name')} optional error={error('title')}>
+              <Input value={values.title} onChange={(event) => set({ title: event.target.value })} />
+            </Field>
+          </div>
+        </Disclosure>
       </div>
     </PanelDialog>
   );

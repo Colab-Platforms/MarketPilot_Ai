@@ -1,0 +1,21 @@
+{
+  "edit": "Edit in Canva",
+  "readyToSave": "Finished editing in Canva? Save the edited image to this post.",
+  "reopen": "Open in Canva again",
+  "save": "Save edited image",
+  "saving": "Saving…",
+  "opening": "Opening Canva…",
+  "disconnect": "Disconnect Canva",
+  "popupBlocked": "Allow pop-ups for this site, then try again.",
+  "returnFailed": "Canva could not be connected. Try again.",
+  "saved": "Edited picture added to this post. The original is unchanged.",
+  "sessionUnavailable": "This design is no longer available in Canva.",
+  "errorReconnect": "Your Canva connection needs attention. Connect Canva again.",
+  "errorNoAccess": "You no longer have access to this design in Canva.",
+  "errorGone": "This design is no longer available in Canva.",
+  "errorRate": "Canva is busy. Try again in a minute.",
+  "errorUnavailable": "Editing in Canva is not available on this server yet.",
+  "errorGeneric": "Something went wrong with Canva. Try again.",
+  "connected": "Canva connected",
+  "notConnected": "Canva not connected"
+}

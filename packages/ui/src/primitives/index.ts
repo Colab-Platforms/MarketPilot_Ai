@@ -5,6 +5,7 @@ export * from './button';
 export * from './card';
 export * from './checkbox';
 export * from './choice-card';
+export * from './disclosure';
 export * from './confirm-dialog';
 export * from './dialog';
 export * from './panel-dialog';

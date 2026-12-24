@@ -1,5 +1,11 @@
 import type { MediaUploadTicket } from '@marketpilot/contracts';
-import { MediaStoragePort, type StoredImage, type StoredVideo } from './media-storage.port';
+import {
+  MediaDownloadError,
+  MediaStoragePort,
+  type DownloadedImage,
+  type StoredImage,
+  type StoredVideo,
+} from './media-storage.port';
 
 // Used when no storage is configured: uploads are off and no URL counts as ours.
 export class UnavailableMediaStorage extends MediaStoragePort {
@@ -21,5 +27,9 @@ export class UnavailableMediaStorage extends MediaStoragePort {
 
   uploadVideo(): Promise<StoredVideo> {
     return Promise.reject(new Error('Media storage is not configured'));
+  }
+
+  downloadImage(): Promise<DownloadedImage> {
+    return Promise.reject(new MediaDownloadError('not_owned', null));
   }
 }

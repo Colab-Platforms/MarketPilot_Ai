@@ -1,11 +1,41 @@
-import { Controller, Delete, Get, HttpCode, Logger, Post, Query, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Logger,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
-import type { CanvaConnectStart, CanvaStatus } from '@marketpilot/contracts';
+import {
+  canvaIdempotencyKeySchema,
+  canvaImportRequestSchema,
+  ErrorCode,
+  type CanvaConnectStart,
+  type CanvaImportRequest,
+  type CanvaImportResult,
+  type CanvaSaveResult,
+  type CanvaSessionList,
+  type CanvaSessionOpenResult,
+  type CanvaStatus,
+} from '@marketpilot/contracts';
 import type { Env } from '@/config';
+import { DomainError, ZodValidationPipe } from '@/common';
 import { CurrentAuth, Public, type AuthPrincipal } from '@/modules/identity';
 import { CanvaFlowSigner } from './canva-flow';
 import { CanvaConnectionService } from './canva-connection.service';
+import { CanvaImportService } from './canva-import.service';
+import { CanvaEditSessionService } from './canva-edit-session.service';
+import { CanvaSaveService } from './canva-save.service';
 
 const FLOW_COOKIE = 'mp_canva_flow';
 const FLOW_PATH = '/v1/integrations/canva';
@@ -24,6 +54,9 @@ export class CanvaController {
   constructor(
     private readonly connections: CanvaConnectionService,
     private readonly flows: CanvaFlowSigner,
+    private readonly imports: CanvaImportService,
+    private readonly sessions: CanvaEditSessionService,
+    private readonly saves: CanvaSaveService,
     config: ConfigService<Env, true>,
   ) {
     this.secureCookies = config.get('NODE_ENV', { infer: true }) === 'production';
@@ -73,6 +106,58 @@ export class CanvaController {
       this.logger.error(`Canva connection failed: ${describe(cause)}`);
       this.finish(response, 'failed');
     }
+  }
+
+  // Takes a library picture id only. The file is read on the server. The response carries the session ID and Canva's
+  // edit address, and never Canva's design ID.
+  @Post('designs')
+  @Header('Cache-Control', 'no-store')
+  createEditDesign(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(canvaImportRequestSchema)) body: CanvaImportRequest,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+  ): Promise<CanvaImportResult> {
+    const key = canvaIdempotencyKeySchema.safeParse(idempotencyKey);
+    if (!key.success) {
+      throw new DomainError(ErrorCode.Validation, 'An Idempotency-Key header of 1 to 100 characters is required', 400);
+    }
+    return this.imports.createEditDesign(principal, body.assetId, key.data);
+  }
+
+  @Get('sessions')
+  listSessions(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Query('cursor') cursor: string | undefined,
+  ): Promise<CanvaSessionList> {
+    return this.sessions.list(principal, cursor);
+  }
+
+  // Only the owner can open a session. Canva's edit address is requested again each time, and never stored.
+  @Post('sessions/:id/open')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  openSession(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CanvaSessionOpenResult> {
+    return this.sessions.open(principal, id);
+  }
+
+  // Exports the session's design as PNG, stores it as a new Library picture, and returns it. Saving the same session
+  // again returns the same picture. The original picture is never changed.
+  @Post('sessions/:id/save-to-library')
+  @HttpCode(200)
+  saveToLibrary(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CanvaSaveResult> {
+    return this.saves.save(principal, id);
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(204)
+  async removeSession(@CurrentAuth() principal: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.sessions.remove(principal, id);
   }
 
   @Delete()

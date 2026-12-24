@@ -4,8 +4,8 @@ import { assetFeedbackSchema } from './feedback';
 export const assetKindSchema = z.enum(['image', 'video']);
 export type AssetKind = z.infer<typeof assetKindSchema>;
 
-// Where an asset came from: the owner uploaded it, or the studio generated it.
-export const assetSourceSchema = z.enum(['upload', 'generated']);
+// Where an asset came from: the owner uploaded it, the studio generated it, or it is a Canva design exported to the Library.
+export const assetSourceSchema = z.enum(['upload', 'generated', 'canva']);
 export type AssetSource = z.infer<typeof assetSourceSchema>;
 
 export const VIDEO_MIME_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;

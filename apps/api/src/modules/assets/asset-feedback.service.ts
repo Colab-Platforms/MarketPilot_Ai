@@ -19,7 +19,7 @@ const LIKED_CONSIDERED = 20;
 // A library image new images may follow, newest signal first.
 export interface StyleCandidate {
   url: string;
-  source: 'upload' | 'generated';
+  source: 'upload' | 'generated' | 'canva';
   // Set for generated images, so the studio can tell which design and product they had.
   studioOutputId: string | null;
 }

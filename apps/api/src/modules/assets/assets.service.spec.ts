@@ -33,6 +33,7 @@ function row(index: number) {
 
 function setup() {
   const asset = {
+    findFirst: jest.fn(),
     findMany: jest.fn(),
     upsert: jest.fn(),
     updateMany: jest.fn(),
@@ -48,6 +49,37 @@ function setup() {
   const profiles = { brandIdOf: jest.fn().mockResolvedValue('b1') } as unknown as BrandProfileService;
   return { service: new AssetsService(prisma, storage, profiles), asset, tx, storage };
 }
+
+describe('AssetsService.libraryImageForEdit', () => {
+  const assetId = '0193a000-0000-7000-8000-000000000042';
+
+  it('refuses a viewer-only role before reading anything', async () => {
+    const { service, asset } = setup();
+    await expect(service.libraryImageForEdit(analyst, assetId)).rejects.toMatchObject({ status: 403 });
+    expect(asset.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('returns null for a picture that is missing, deleted or in another workspace', async () => {
+    const { service, asset } = setup();
+    asset.findFirst.mockResolvedValue(null);
+    await expect(service.libraryImageForEdit(owner, assetId)).resolves.toBeNull();
+    expect(asset.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: assetId, workspaceId: 'w1', deletedAt: null } }),
+    );
+  });
+
+  it('returns the stored location with the workspace folder that downloads are checked against', async () => {
+    const { service, asset } = setup();
+    asset.findFirst.mockResolvedValue({ kind: 'image', url: 'https://cdn.test/a.jpg', mediaType: 'image/png', bytes: 2048 });
+    await expect(service.libraryImageForEdit(owner, assetId)).resolves.toEqual({
+      kind: 'image',
+      url: 'https://cdn.test/a.jpg',
+      mediaType: 'image/png',
+      bytes: 2048,
+      folder: libraryFolder('w1'),
+    });
+  });
+});
 
 describe('asset cursor', () => {
   it('round-trips the time and id', () => {

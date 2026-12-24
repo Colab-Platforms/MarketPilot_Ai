@@ -64,6 +64,7 @@ model Membership {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   canvaConnections CanvaConnection[]
+  canvaEditSessions CanvaEditSession[]
 
   @@unique([workspaceId, userId])
   @@index([userId])

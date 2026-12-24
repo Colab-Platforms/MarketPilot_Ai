@@ -28,3 +28,53 @@ model CanvaConnection {
   @@index([userId])
   @@map("canva_connection")
 }
+
+enum CanvaSessionStatus {
+  active
+  removed
+  unavailable
+}
+
+// One Canva design a member opened from a Library picture, so they can reopen it later. The Canva design ID stays
+// internal, and the edit link is never stored: it is requested again each time the owner reopens the session.
+// Every repository method filters by workspace AND owner, so one member never reaches another member's session.
+model CanvaEditSession {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  workspaceId    String             @map("workspace_id") @db.Uuid
+  userId         String             @map("user_id") @db.Uuid
+  sourceAssetId  String?            @map("source_asset_id") @db.Uuid
+  // The library asset saved from this session's exported design. Set by the save that won; a save may replace it only
+  // after that copy has been deleted from the Library.
+  resultAssetId  String?            @map("result_asset_id") @db.Uuid
+  // The save running for this session holds a lease: only its token may create and record a copy. An expired lease can
+  // be taken over, and a save whose lease was taken over never records its copy.
+  saveLeaseToken String?            @map("save_lease_token")
+  saveLeaseUntil DateTime?          @map("save_lease_until")
+  canvaAssetId   String?            @map("canva_asset_id")
+  canvaDesignId  String             @map("canva_design_id")
+  status         CanvaSessionStatus @default(active)
+  // MarketPilot's estimate of when the current Canva link stops working. Canva does not say when its 30 days begin.
+  linkValidUntil DateTime           @map("link_valid_until")
+  idempotencyKey String             @map("idempotency_key")
+  lastOpenedAt   DateTime?          @map("last_opened_at")
+  removedAt      DateTime?          @map("removed_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  membership  Membership @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  // MANUALLY MAINTAINED: the migration sets ON DELETE SET NULL (source_asset_id) with a column list, so deleting a
+  // picture clears only source_asset_id. Prisma cannot express the column list. Its diff reports ON DELETE RESTRICT
+  // for this relation, and `prisma migrate dev` would apply that: deleting a picture that has a session would then
+  // fail. Do not regenerate this foreign key from the schema; see the migration file.
+  sourceAsset Asset?     @relation("CanvaSource", fields: [sourceAssetId, workspaceId], references: [id, workspaceId])
+  // MANUALLY MAINTAINED, like sourceAsset: ON DELETE SET NULL (result_asset_id) with a column list. Prisma's diff
+  // reports RESTRICT for this relation. Do not regenerate it; see the migration file.
+  resultAsset Asset?     @relation("CanvaResult", fields: [resultAssetId, workspaceId], references: [id, workspaceId])
+
+  @@unique([workspaceId, userId, idempotencyKey])
+  @@unique([workspaceId, canvaDesignId])
+  @@unique([workspaceId, resultAssetId])
+  @@index([workspaceId, userId, createdAt])
+  @@index([sourceAssetId])
+  @@map("canva_edit_session")
+}

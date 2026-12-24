@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { POST_MEDIA_MAX, type PostMedia } from '@marketpilot/contracts';
-import { Alert, Button, cn } from '@marketpilot/ui';
+import { POST_MEDIA_MAX, type Asset, type PostMedia } from '@marketpilot/contracts';
+import { Alert, Button, Disclosure, cn } from '@marketpilot/ui';
+import { CanvaEditActions } from '@/features/canva/canva-edit-actions';
 import { EditInCopilotButton } from '@/features/copilot/edit-in-copilot-button';
 import { useAssets, useUploadAsset } from '@/features/library/library-api';
 import { IMAGE_ACCEPT, imageFileProblem } from '@/features/media/use-image-upload';
@@ -17,10 +18,11 @@ interface PostPicturesProps {
   onChange(assetIds: string[]): void;
 }
 
-// The pictures of a post in carousel order. The selected one is the one Copilot edits, and only a picture the
-// server marks editable can be sent. Files from the device go through the Library upload, so they are saved there too.
+// The pictures of a post in carousel order. The preview is the picture Copilot and Canva work on. Thumbnails choose
+// between pictures. Files from the device go through the Library upload, so they are saved there too.
 export function PostPictures({ assetIds, media, onChange }: PostPicturesProps) {
   const t = useTranslations('calendar.composer.pictures');
+  const tc = useTranslations('calendar.composer');
   const upload = useUploadAsset();
   const library = useAssets({ kind: null, source: null });
   const [uploaded, setUploaded] = useState<PostMedia[]>([]);
@@ -68,6 +70,21 @@ export function PostPictures({ assetIds, media, onChange }: PostPicturesProps) {
     setActive(assetIds.length);
   };
 
+  // A picture saved from Canva becomes the selected picture. The original stays in the post. A repeat save of the same
+  // copy only selects it, so the post never holds one copy twice.
+  const addEditedPicture = (asset: Asset) => {
+    setProblem(null);
+    const position = assetIds.indexOf(asset.id);
+    if (position >= 0) return setActive(position);
+    if (roomFor(assetIds) === 0) return setProblem(t('limit', { max: POST_MEDIA_MAX }));
+    setUploaded((list) => [
+      ...list.filter((item) => item.assetId !== asset.id),
+      { assetId: asset.id, kind: asset.kind, url: asset.url, editable: asset.editable },
+    ]);
+    onChange(addPictures(assetIds, [asset.id]));
+    setActive(assetIds.length);
+  };
+
   const remove = (index: number) => {
     onChange(removePicture(assetIds, index));
     setActive(0);
@@ -76,43 +93,59 @@ export function PostPictures({ assetIds, media, onChange }: PostPicturesProps) {
   const counter = t('counter', { position: shown + 1, count: assetIds.length });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {current ? (
-        <div className="flex items-center gap-3">
-          <span className="relative block h-thumb w-thumb shrink-0 overflow-hidden rounded-md border-2 border-accent bg-muted">
-            <MediaThumb media={current} />
-          </span>
-          <div className="flex min-w-0 flex-col items-start gap-1">
-            {assetIds.length > 1 ? <span className="text-label text-ink">{counter}</span> : null}
-            <Button type="button" variant="ghost" size="sm" onClick={() => remove(shown)}>
-              {t('removeImage')}
-            </Button>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+          <div className="flex flex-col gap-3">
+            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-muted">
+              <MediaThumb media={current} />
+              {assetIds.length > 1 ? (
+                <span className="absolute left-2 top-2 rounded-md bg-canvas/80 px-2 py-0.5 text-label text-ink">{counter}</span>
+              ) : null}
+            </div>
+
+            {assetIds.length > 1 ? (
+              <ul className="flex flex-wrap gap-2" aria-label={t('list')}>
+                {assetIds.map((id, index) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      aria-pressed={index === shown}
+                      aria-label={t('select', { position: index + 1 })}
+                      onClick={() => setActive(index)}
+                      className={cn(
+                        'relative block h-thumb w-thumb overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                        index === shown ? 'border-2 border-accent' : 'border-line opacity-70 hover:opacity-100',
+                      )}
+                    >
+                      <MediaThumb media={pictures[index]} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <div>
+              <Button type="button" variant="ghost" size="sm" onClick={() => remove(shown)}>
+                {t('removeImage')}
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="text-body font-semibold text-ink">{tc('yourImages')}</p>
+              <p className="text-caption text-ink-secondary">
+                {tc('imageCount', { count: assetIds.length })}
+                {current.kind === 'image' ? ` • ${tc('canEditInCanva')}` : ''}
+              </p>
+            </div>
+            {current.kind === 'image' ? <CanvaEditActions assetId={current.assetId} onSaved={addEditedPicture} /> : null}
           </div>
         </div>
       ) : (
         <p className="text-body text-ink-secondary">{t('empty')}</p>
       )}
-
-      {assetIds.length > 1 ? (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={t('list')}>
-          {assetIds.map((id, index) => (
-            <li key={id} className="shrink-0">
-              <button
-                type="button"
-                aria-pressed={index === shown}
-                aria-label={t('select', { position: index + 1 })}
-                onClick={() => setActive(index)}
-                className={cn(
-                  'relative block h-thumb w-thumb overflow-hidden rounded-md border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                  index === shown ? 'border-2 border-accent' : 'border-line opacity-70',
-                )}
-              >
-                <MediaThumb media={pictures[index]} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
 
       <input
         ref={fileRef}
@@ -129,34 +162,32 @@ export function PostPictures({ assetIds, media, onChange }: PostPicturesProps) {
         }}
       />
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={addBlocked}
-          onClick={() => fileRef.current?.click()}
-        >
-          {t('addImage')}
-        </Button>
-        <Button type="button" variant="secondary" size="sm" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}>
-          {t('chooseFromLibrary')}
-        </Button>
-        {current && current.kind === 'image' && current.editable ? (
-          <EditInCopilotButton imageId={current.assetId} url={current.url} label={counter} kind="library_asset" compact />
-        ) : null}
-      </div>
-
-      {choosing ? (
-        <div className="flex flex-col gap-2 rounded-md border border-line p-3">
-          <MediaPicker value={assetIds} onChange={onChange} />
-          <div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(false)}>
-              {t('libraryDone')}
+      <Disclosure title={tc('imageActions')} description={tc('imageActionsHelp')}>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" size="sm" disabled={addBlocked} onClick={() => fileRef.current?.click()}>
+              {t('addImage')}
             </Button>
+            <Button type="button" variant="secondary" size="sm" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}>
+              {t('chooseFromLibrary')}
+            </Button>
+            {current && current.kind === 'image' && current.editable ? (
+              <EditInCopilotButton imageId={current.assetId} url={current.url} label={counter} kind="library_asset" compact />
+            ) : null}
           </div>
+
+          {choosing ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+              <MediaPicker value={assetIds} onChange={onChange} />
+              <div>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(false)}>
+                  {t('libraryDone')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </Disclosure>
 
       {uploading > 0 ? (
         <p className="text-caption text-ink-secondary" aria-live="polite">
