@@ -5,7 +5,7 @@ import { workspaceRoleSchema } from './roles';
 export const PASSWORD_MIN_LENGTH = 10;
 
 // Raise when the terms or the privacy policy change materially. It is stored with each new account.
-export const TERMS_VERSION = '2026-12-24';
+export const TERMS_VERSION = '2026-12-25';
 
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(120),

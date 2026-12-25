@@ -17,14 +17,15 @@ function Block({ block }: { block: LegalBlock }) {
   );
 }
 
-function CompanyDetails() {
-  const { name, address, email } = legalCompany;
+function CompanyDetails({ contact }: { contact: LegalDocument['contact'] }) {
+  const { name, address, email, phone } = legalCompany;
   return (
-    <section aria-labelledby="legal-contact" className="flex flex-col gap-4">
-      <h2 id="legal-contact" className="font-display text-title">
-        Who to write to
+    <section id="contact" aria-labelledby="legal-contact" className="flex scroll-mt-12 flex-col gap-4">
+      <h2 id="legal-contact" className="font-display text-title text-ink">
+        {contact?.heading ?? 'Who to write to'}
       </h2>
       <div className="flex flex-col gap-2">
+        {contact ? <p>{contact.role}</p> : null}
         <p className="font-semibold text-ink">{name}</p>
         {address ? <p>{address}</p> : null}
         <p>
@@ -36,6 +37,13 @@ function CompanyDetails() {
             <RichText text="Use the [[contact|contact page]] to reach us." />
           )}
         </p>
+        {contact && phone ? (
+          <p>
+            <a href={`tel:${phone}`} className="rounded-sm font-semibold text-ink underline underline-offset-4">
+              {phone}
+            </a>
+          </p>
+        ) : null}
       </div>
     </section>
   );
@@ -45,7 +53,9 @@ export function LegalPage({ document }: { document: LegalDocument }) {
   return (
     <>
       <PageHero eyebrow={document.eyebrow} title={document.title} description={document.description}>
-        <p className="text-label text-ink-tertiary">Last updated {legalUpdated}</p>
+        <p className="text-label text-ink-tertiary">
+          {document.effective ? `Effective date ${document.effective}` : `Last updated ${legalUpdated}`}
+        </p>
       </PageHero>
       <Container className="flex flex-col gap-12 py-12 md:py-16 lg:flex-row lg:gap-16">
         <nav aria-label="On this page" className="lg:sticky lg:top-8 lg:w-1/4 lg:shrink-0 lg:self-start">
@@ -57,6 +67,13 @@ export function LegalPage({ document }: { document: LegalDocument }) {
                 </a>
               </li>
             ))}
+            {document.contact ? (
+              <li>
+                <a href="#contact" className="rounded-sm underline-offset-4 hover:text-ink hover:underline">
+                  {document.contact.heading}
+                </a>
+              </li>
+            ) : null}
           </ol>
         </nav>
         <article className="flex max-w-prose flex-col gap-12 text-lead text-ink-secondary">
@@ -70,7 +87,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
               ))}
             </section>
           ))}
-          <CompanyDetails />
+          <CompanyDetails contact={document.contact} />
         </article>
       </Container>
     </>

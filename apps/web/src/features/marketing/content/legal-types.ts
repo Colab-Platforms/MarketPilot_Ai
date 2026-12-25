@@ -11,5 +11,9 @@ export interface LegalDocument {
   eyebrow: string;
   title: string;
   description: string;
+  // Shown instead of the shared “Last updated” date.
+  effective?: string;
+  // Numbered contact section that closes the document and names who handles complaints.
+  contact?: { heading: string; role: string };
   sections: LegalSection[];
 }
