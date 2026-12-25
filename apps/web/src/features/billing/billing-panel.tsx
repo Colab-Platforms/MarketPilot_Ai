@@ -8,8 +8,10 @@ import type { BillingSummary, PaidPlanCode, PlanSummary } from '@marketpilot/con
 import { Alert, Badge, Button, Skeleton } from '@marketpilot/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { useBillingCatalog, useBillingSummary, useCreditHistory } from './billing-api';
+import { BillingDetailsForm } from './billing-details-form';
 import { CheckoutDialog, type CheckoutTarget } from './checkout-dialog';
 import { formatCredits, formatRupees } from './format';
+import { InvoiceList } from './invoice-list';
 import { planFeatureLines } from './plan-features';
 
 const PAYER_ROLES = new Set(['owner', 'admin']);
@@ -174,6 +176,22 @@ export function BillingPanel() {
         <h3 id="history-title" className="text-heading">{t('history.title')}</h3>
         <History enabled />
       </section>
+
+      {canPay ? (
+        <>
+          <section aria-labelledby="invoices-title" className="flex flex-col gap-3 border-t border-line pt-5">
+            <h3 id="invoices-title" className="text-heading">{t('invoices.title')}</h3>
+            <InvoiceList />
+          </section>
+          <section aria-labelledby="details-title" className="flex flex-col gap-3 border-t border-line pt-5">
+            <div>
+              <h3 id="details-title" className="text-heading">{t('details.title')}</h3>
+              <p className="text-caption text-ink-secondary">{t('details.description')}</p>
+            </div>
+            <BillingDetailsForm />
+          </section>
+        </>
+      ) : null}
 
       <CheckoutDialog target={target} onClose={() => setTarget(null)} />
     </div>

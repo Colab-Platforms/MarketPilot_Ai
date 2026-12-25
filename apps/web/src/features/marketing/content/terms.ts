@@ -43,7 +43,7 @@ export const terms: LegalDocument = {
       id: 'payments',
       heading: 'Plans, credits and payment',
       body: [
-        'Plans, prices and what a credit buys are shown on the [[pricing|pricing page]]. Prices are in Indian rupees. GST is added at checkout. Payments are handled by Cashfree, cover 30 days and do not renew automatically. Credits are used when AI makes something for you, as the pricing page explains. Charges already paid are not refunded unless the law requires it or we say so in writing.',
+        'Plans, prices and what a credit buys are shown on the [[pricing|pricing page]]. Prices are in Indian rupees. GST is added at checkout. Payments are handled by Cashfree, cover 30 days and do not renew automatically. Credits are used when AI makes something for you, as the pricing page explains. Once a payment is made it is not refunded, including for unused days or credits, except where the law requires it.',
       ],
     },
     {

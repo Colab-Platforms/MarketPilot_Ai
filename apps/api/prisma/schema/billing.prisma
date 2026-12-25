@@ -127,3 +127,55 @@ model FxRate {
   @@index([base, quote, fetchedAt])
   @@map("fx_rate")
 }
+
+// Who a workspace wants its invoices made out to. Copied onto each invoice when it is issued.
+model BillingDetails {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  legalName   String    @map("legal_name")
+  gstin       String
+  addressLine String    @map("address_line")
+  city        String
+  pincode     String
+  stateCode   String    @map("state_code")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("billing_details")
+}
+
+// A tax invoice, never changed after it is issued. No link to the workspace by foreign key: it has to
+// outlive a deleted account.
+model Invoice {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  workspaceId      String   @map("workspace_id") @db.Uuid
+  paymentOrderId   String   @unique @map("payment_order_id") @db.Uuid
+  number           String   @unique
+  isTest           Boolean  @map("is_test")
+  issuedAt         DateTime @map("issued_at")
+  seller           Json
+  buyer            Json
+  description      String
+  periodStart      DateTime? @map("period_start")
+  periodEnd        DateTime? @map("period_end")
+  placeOfSupply    String   @map("place_of_supply")
+  sac              String
+  basePaise        Int      @map("base_paise")
+  cgstPaise        Int      @map("cgst_paise")
+  sgstPaise        Int      @map("sgst_paise")
+  igstPaise        Int      @map("igst_paise")
+  totalPaise       Int      @map("total_paise")
+  gstPercent       Float    @map("gst_percent")
+  paidAt           DateTime @map("paid_at")
+  paymentReference String   @map("payment_reference")
+
+  @@index([workspaceId, issuedAt])
+  @@map("invoice")
+}
+
+// The last number used in each series and financial year, so numbers run without gaps.
+model InvoiceCounter {
+  series     String @id
+  lastNumber Int    @map("last_number")
+
+  @@map("invoice_counter")
+}

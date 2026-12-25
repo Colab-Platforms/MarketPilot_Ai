@@ -51,11 +51,21 @@ Periods are lazy: the first request after `period_end` moves the workspace on (`
 
 Config: `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (sandbox or production), `API_PUBLIC_URL`, `GST_PERCENT`, `SALES_EMAIL`. See ADR 0018.
 
-## 6. Plan limits that are not credits
+## 6. Invoices
+
+Every confirmed payment gets an invoice (`modules/billing/invoice`), created in the same transaction that marks the order paid. An invoice is never updated or deleted, and it outlives a deleted account.
+
+- Numbers run without gaps per financial year (April to March, Indian time): `INV-2026-0001`. Sandbox payments use a `TEST-` series and the page says they are not valid tax invoices.
+- Tax is CGST + SGST when the place of supply is the seller's state (27), otherwise IGST. The place of supply is the state in the workspace's billing details, or the seller's state when none are saved.
+- Seller details are in `invoice/seller.ts`. The SAC code is still empty and is left off the invoice until set.
+- Owners and admins see them under Settings, Billing, and save them as PDF from the browser (`/invoice/[id]`). The payer is emailed a link.
+- Payments confirmed before this existed have no invoice.
+
+## 7. Plan limits that are not credits
 
 `EntitlementService` is the only reader of a plan's limits: competitors (manual add and discovery), AI captions, scheduled posts per month (counted from `scheduled` post events), daily ideas. A breach returns `plan_limit_reached` (403).
 
-## 7. Known gaps
+## 8. Known gaps
 
 - Analytics "limited vs advanced" and the lead bot are not enforced yet (no screens to gate).
 - Prices on the public landing page (`features/marketing/pricing-data.ts`) are a copy of `plans.ts`; keep them in step.

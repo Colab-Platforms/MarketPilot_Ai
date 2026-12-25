@@ -67,6 +67,7 @@ export function CheckoutDialog({ target, onClose }: { target: CheckoutTarget | n
           </div>
         </dl>
       ) : null}
+      <p className="text-caption text-ink-secondary">{t('noRefund')}</p>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={onClose} disabled={redirecting}>

@@ -97,7 +97,7 @@
     "title": "Delete account",
     "description": "Closes your account now and permanently deletes it after 30 days.",
     "removes": "You are signed out at once and nothing more is published. After 30 days your brand profile, posts, uploads, generated images and videos, conversations, leads, help desk requests and connected accounts are permanently deleted.",
-    "keeps": "Payment records are kept for as long as tax law requires. Posts already live on Instagram or Facebook stay there until you delete them on Meta.",
+    "keeps": "Payment records and invoices are kept for as long as tax law requires. Posts already live on Instagram or Facebook stay there until you delete them on Meta.",
     "noRefund": "Your plan is not paused or refunded. Days on it keep running while the account is closed.",
     "start": "Delete my account",
     "ownerOnly": "Only the workspace owner can delete the account.",

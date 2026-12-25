@@ -58,6 +58,7 @@ model Workspace {
   brands        Brand[]
   supportTickets SupportTicket[]
   renewalReminders RenewalReminder[]
+  billingDetails   BillingDetails?
 
   @@index([isDeleted, deletedAt])
   @@map("workspace")

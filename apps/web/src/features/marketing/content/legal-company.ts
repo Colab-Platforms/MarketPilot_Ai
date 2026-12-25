@@ -1,10 +1,9 @@
 import { contactChannels } from '../contact-config';
 
-// The legal entity and where to write to it. Address stays empty until the company supplies it,
-// and the pages leave the line out rather than show a blank.
+// The legal entity and where to write to it. The pages leave a line out rather than show a blank.
 export const legalCompany = {
   name: 'Colab Platforms Limited',
-  address: '',
+  address: 'B-202, Takshashila, Samant Estate, Goregaon East, Mumbai - 400063',
   email: contactChannels.email,
 };
 

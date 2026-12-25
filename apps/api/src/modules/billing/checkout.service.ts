@@ -10,9 +10,12 @@ import {
 } from '@marketpilot/contracts';
 import { DomainError } from '@/common';
 import type { Env } from '@/config';
+import { EmailPort } from '@/infra/email';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import type { AuthPrincipal } from '@/modules/identity';
 import { CashfreeGateway } from './cashfree.gateway';
+import { invoiceEmail } from './invoice/invoice-email';
+import { InvoiceService } from './invoice/invoice.service';
 import { newOrderId, workspaceOfOrder } from './order-id';
 import { PLANS, TOPUP_PACKS, isPaidPlan } from './plans';
 import { quoteWithGst } from './pricing';
@@ -43,6 +46,8 @@ export class CheckoutService {
     private readonly prisma: PrismaService,
     private readonly gateway: CashfreeGateway,
     private readonly subscriptions: SubscriptionService,
+    private readonly invoices: InvoiceService,
+    private readonly email: EmailPort,
     config: ConfigService<Env, true>,
   ) {
     this.gstPercent = config.get('GST_PERCENT', { infer: true });
@@ -144,18 +149,34 @@ export class CheckoutService {
     });
   }
 
-  private applyPaid(workspaceId: string, gatewayOrderId: string): Promise<PaymentOrder> {
-    return this.prisma.withTenant(workspaceId, async (tx) => {
+  private async applyPaid(workspaceId: string, gatewayOrderId: string): Promise<PaymentOrder> {
+    const { userId } = await this.prisma.withTenant(workspaceId, (tx) =>
+      tx.paymentOrder.findUniqueOrThrow({ where: { gatewayOrderId }, select: { userId: true } }),
+    );
+    const payer = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true } });
+
+    const { order, invoice } = await this.prisma.withTenant(workspaceId, async (tx) => {
       await this.subscriptions.current(tx, workspaceId);
-      const order = await tx.paymentOrder.findUniqueOrThrow({ where: { gatewayOrderId } });
-      if (order.status === 'paid') return order;
-      if (order.purpose === 'plan' && order.planCode && isPaidPlan(order.planCode)) {
-        await this.subscriptions.activatePaidPlan(tx, workspaceId, order.planCode, order.id);
-      } else if (order.purpose === 'topup' && order.credits) {
-        await this.subscriptions.addTopup(tx, workspaceId, order.credits, order.id);
+      const current = await tx.paymentOrder.findUniqueOrThrow({ where: { gatewayOrderId } });
+      if (current.status === 'paid') return { order: current, invoice: null };
+      let period: { periodStart: Date; periodEnd: Date } | null = null;
+      if (current.purpose === 'plan' && current.planCode && isPaidPlan(current.planCode)) {
+        period = await this.subscriptions.activatePaidPlan(tx, workspaceId, current.planCode, current.id);
+      } else if (current.purpose === 'topup' && current.credits) {
+        await this.subscriptions.addTopup(tx, workspaceId, current.credits, current.id);
       }
-      return tx.paymentOrder.update({ where: { id: order.id }, data: { status: 'paid', paidAt: new Date() } });
+      const paid = await tx.paymentOrder.update({ where: { id: current.id }, data: { status: 'paid', paidAt: new Date() } });
+      return { order: paid, invoice: await this.invoices.issue(tx, { order: paid, buyer: payer, period }) };
     });
+
+    // The money is in and the invoice exists, so a mail failure is only logged.
+    if (invoice) {
+      const url = `${this.webOrigin}/invoice/${invoice.id}`;
+      await this.email
+        .send(invoiceEmail({ to: payer.email, name: payer.name, number: invoice.number, url }))
+        .catch((error: unknown) => this.logger.warn(`Invoice email failed (${error instanceof Error ? error.message : 'unknown'})`));
+    }
+    return order;
   }
 
   private async price(tx: TenantTx, workspaceId: string, input: CreateCheckout): Promise<Priced> {

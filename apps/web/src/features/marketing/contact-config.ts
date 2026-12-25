@@ -2,6 +2,6 @@
 export const contactChannels = {
   // Digits only, with country code, e.g. '919812345678'.
   whatsapp: '',
-  email: '',
-  phone: '',
+  email: 'colabplatforms@gmail.com',
+  phone: '+918828865429',
 };

@@ -29,7 +29,7 @@ export class SubscriptionService {
 
   // Called when a plan payment is confirmed. Renewing the same plan adds a month to the end of the
   // current period; switching starts a fresh month today. Unused plan credits are kept either way.
-  async activatePaidPlan(tx: TenantTx, workspaceId: string, plan: PaidPlanCode, orderId: string, now = new Date()): Promise<void> {
+  async activatePaidPlan(tx: TenantTx, workspaceId: string, plan: PaidPlanCode, orderId: string, now = new Date()): Promise<{ periodStart: Date; periodEnd: Date }> {
     const sub = await this.current(tx, workspaceId, now);
     const renewing = sub.planCode === plan && sub.periodEnd > now;
     const periodStart = renewing ? sub.periodEnd : now;
@@ -43,6 +43,7 @@ export class SubscriptionService {
       idempotencyKey: `plan-payment:${orderId}`,
       referenceId: orderId,
     });
+    return { periodStart, periodEnd };
   }
 
   async addTopup(tx: TenantTx, workspaceId: string, credits: number, orderId: string): Promise<void> {

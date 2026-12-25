@@ -65,7 +65,8 @@
     "secure": "Secure payment by Cashfree.",
     "onlyOwner": "Only the owner or an admin can buy a plan or credits.",
     "failed": "We could not start the payment. Try again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "noRefund": "Payments are not refundable once made."
   },
   "return": {
     "checking": "Confirming your payment...",
@@ -95,5 +96,39 @@
     "sending": "Sending...",
     "thanks": "Thank you. We will contact you soon.",
     "failed": "We could not send your request. Try again."
+  },
+  "invoices": {
+    "title": "Invoices",
+    "empty": "No invoices yet. One is created for every payment.",
+    "view": "View",
+    "back": "Back to billing",
+    "download": "Print or save as PDF",
+    "loadFailed": "We could not load this.",
+    "retry": "Retry"
+  },
+  "details": {
+    "title": "Billing details",
+    "description": "Used on invoices for your future payments. Add your GSTIN to claim input tax credit.",
+    "legalName": "Business or full name",
+    "gstin": "GSTIN",
+    "gstinHelper": "Leave empty if not registered for GST",
+    "address": "Address",
+    "city": "City",
+    "pincode": "PIN code",
+    "state": "State",
+    "chooseState": "Choose a state",
+    "save": "Save details",
+    "saved": "Saved. Your next invoice will use these.",
+    "failed": "We could not save. Try again.",
+    "loadFailed": "We could not load your billing details.",
+    "retry": "Retry",
+    "errors": {
+      "legalName": "Enter a name",
+      "gstin": "Enter a valid GSTIN for the chosen state",
+      "address": "Enter your address",
+      "city": "Enter your city",
+      "pincode": "Enter a 6-digit PIN code",
+      "state": "Choose a state"
+    }
   }
 }

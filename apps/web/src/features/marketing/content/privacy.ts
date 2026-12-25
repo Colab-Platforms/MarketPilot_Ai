@@ -22,7 +22,7 @@ export const privacy: LegalDocument = {
           'Account details: your name, email address, password (stored only as a one-way hash) or Google account ID, language and your role in a workspace.',
           'Business details: the website or social links you give us, what we read from those pages (products, prices, offers, tone), the brand profile you confirm or edit, and the photos, logos and videos you upload.',
           'Your work in the app: posts, captions, calendar entries, approvals, leads, and your conversations with the MarketPilot assistant.',
-          'Billing details: your plan, credit balance and payment history. Payments are taken by Cashfree. We do not see or store your card or UPI details.',
+          'Billing details: your plan, credit balance, payment history and invoices, and the name, address and GSTIN you give for invoices. Payments are taken by Cashfree. We do not see or store your card or UPI details.',
           'Technical data: device and browser type, IP address and error logs, used to keep the service working and secure.',
           'Cookies and browser storage: to keep you signed in, complete Google or Meta sign-in, and remember your language and theme. We measure visits with the Meta Pixel only if you accept it. Meta then receives the pages you view and sets its own cookies. You can change your choice at any time with “Cookie choice” at the foot of the page.',
         ],
