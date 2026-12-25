@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { WorkspaceRole } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 
 export type CanvaSessionState = 'active' | 'removed' | 'unavailable';
@@ -29,6 +30,8 @@ export interface StoredCanvaSession {
 }
 
 export interface NewCanvaSession {
+  // Chosen before the row exists, because Canva's edit address carries it back to us.
+  id?: string;
   sourceAssetId: string;
   canvaAssetId: string;
   canvaDesignId: string;
@@ -100,10 +103,27 @@ export class CanvaEditSessionRepository {
 
   // Throws Prisma's unique-constraint error (P2002) when the same key already exists for this owner. The caller
   // handles that as a retry, not as a failure.
+  // Reads a session for a return from Canva. The caller has already verified Canva's signature and the correlation
+  // state, so this finds the session by its workspace and ID only.
+  findSessionInWorkspace(workspaceId: string, sessionId: string): Promise<StoredCanvaSession | null> {
+    return this.prisma.withTenant(workspaceId, async (tx) => {
+      const row = await tx.canvaEditSession.findFirst({ where: { id: sessionId, workspaceId } });
+      return row ? toStored(row) : null;
+    });
+  }
+
+  findMembershipRole(workspaceId: string, userId: string): Promise<WorkspaceRole | null> {
+    return this.prisma.withTenant(workspaceId, async (tx) => {
+      const membership = await tx.membership.findFirst({ where: { workspaceId, userId }, select: { role: true } });
+      return membership?.role ?? null;
+    });
+  }
+
   createOwnSession(owner: SessionOwner, session: NewCanvaSession): Promise<StoredCanvaSession> {
     return this.prisma.withTenant(owner.workspaceId, async (tx) => {
       const row = await tx.canvaEditSession.create({
         data: {
+          ...(session.id ? { id: session.id } : {}),
           workspaceId: owner.workspaceId,
           userId: owner.userId,
           sourceAssetId: session.sourceAssetId,

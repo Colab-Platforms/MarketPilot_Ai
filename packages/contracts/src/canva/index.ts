@@ -50,6 +50,8 @@ export const canvaSessionSchema = z.object({
   createdAt: z.string(),
   // MarketPilot's estimate. Canva does not say when its 30 days begin.
   linkValidUntil: z.string(),
+  // The Library picture this session saved, once a save has succeeded. Null until then.
+  resultAssetId: z.string().uuid().nullable(),
   lastOpenedAt: z.string().nullable(),
   removedAt: z.string().nullable(),
 });

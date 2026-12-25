@@ -36,6 +36,7 @@ import { CanvaConnectionService } from './canva-connection.service';
 import { CanvaImportService } from './canva-import.service';
 import { CanvaEditSessionService } from './canva-edit-session.service';
 import { CanvaSaveService } from './canva-save.service';
+import { CanvaReturnService } from './canva-return.service';
 
 const FLOW_COOKIE = 'mp_canva_flow';
 const FLOW_PATH = '/v1/integrations/canva';
@@ -57,6 +58,7 @@ export class CanvaController {
     private readonly imports: CanvaImportService,
     private readonly sessions: CanvaEditSessionService,
     private readonly saves: CanvaSaveService,
+    private readonly returns: CanvaReturnService,
     config: ConfigService<Env, true>,
   ) {
     this.secureCookies = config.get('NODE_ENV', { infer: true }) === 'production';
@@ -106,6 +108,20 @@ export class CanvaController {
       this.logger.error(`Canva connection failed: ${describe(cause)}`);
       this.finish(response, 'failed');
     }
+  }
+
+  // Canva's Return button sends the browser here with a token Canva signed. It is public, because this redirect carries
+  // no MarketPilot cookie. The signed token and the session check are what authorise the save, not a sign-in.
+  @Public()
+  @Get('return')
+  async returned(@Query('correlation_jwt') token: string | undefined, @Res() response: Response): Promise<void> {
+    const outcome = await this.returns.handle(token);
+    response.setHeader('Cache-Control', 'no-store');
+    if (outcome.result === 'edited') {
+      response.redirect(`${this.webOrigin}/library?canva=edited&session=${outcome.sessionId}`);
+      return;
+    }
+    response.redirect(`${this.webOrigin}/library?canva=${outcome.result}`);
   }
 
   // Takes a library picture id only. The file is read on the server. The response carries the session ID and Canva's

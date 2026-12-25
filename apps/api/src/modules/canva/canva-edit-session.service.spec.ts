@@ -130,7 +130,7 @@ describe('open', () => {
     const { service, canva, connections } = setup(rows);
     const before = Date.now();
     await expect(service.open(OWNER, SESSION_ID)).resolves.toEqual({
-      editUrl: 'https://www.canva.com/design/d1/edit?fresh=1',
+      editUrl: expect.stringMatching(/^https:\/\/www\.canva\.com\/design\/d1\/edit\?fresh=1&target_state=[A-Za-z0-9_-]+$/),
     });
     expect(connections.accessToken).toHaveBeenCalledWith(OWNER);
     expect(canva.getDesignEditUrl).toHaveBeenCalledWith(TOKEN, 'design-secret-1');
@@ -241,6 +241,7 @@ describe('list', () => {
       assetId: 'picture-1',
       createdAt: '2026-12-20T00:00:00.000Z',
       linkValidUntil: expect.any(String),
+      resultAssetId: null,
       lastOpenedAt: null,
       removedAt: null,
     });

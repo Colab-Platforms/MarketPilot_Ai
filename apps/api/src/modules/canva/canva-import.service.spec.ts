@@ -91,7 +91,7 @@ describe('CanvaImportService.createEditDesign', () => {
     const { service, storage, canva, repository } = setup();
     await expect(service.createEditDesign(actor, assetId, key)).resolves.toEqual({
       sessionId: 'a0000000-0000-4000-8000-000000000001',
-      editUrl: 'https://www.canva.com/design/d1/edit',
+      editUrl: expect.stringMatching(/^https:\/\/www\.canva\.com\/design\/d1\/edit\?target_state=[A-Za-z0-9_-]+$/),
     });
     expect(storage.downloadImage).toHaveBeenCalledWith(picture().url, 'marketpilot_library/w1', MAX);
     expect(canva.createDesign).toHaveBeenCalledWith(TOKEN, 'canva-asset');

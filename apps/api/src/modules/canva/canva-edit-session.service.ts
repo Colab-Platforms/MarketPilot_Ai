@@ -9,6 +9,7 @@ import { DomainError } from '@/common';
 import { CanvaApiClient, CanvaApiError } from './canva-api.client';
 import { canvaFailure } from './canva-errors';
 import { CanvaConnectionService, type CanvaActor } from './canva-connection.service';
+import { correlationStateOf, withReturnState } from './canva-return-state';
 import {
   CanvaEditSessionRepository,
   SESSION_PAGE_SIZE,
@@ -80,7 +81,7 @@ export class CanvaEditSessionService {
     }
     const now = new Date();
     await this.repository.touchOwnSession(owner, session.id, now, linkValidFrom(now));
-    return editUrl;
+    return withReturnState(editUrl, correlationStateOf(actor.workspaceId, session.id));
   }
 }
 
@@ -91,6 +92,7 @@ function toSession(session: StoredCanvaSession): CanvaSession {
     assetId: session.sourceAssetId,
     createdAt: session.createdAt.toISOString(),
     linkValidUntil: session.linkValidUntil.toISOString(),
+    resultAssetId: session.resultAssetId,
     lastOpenedAt: session.lastOpenedAt?.toISOString() ?? null,
     removedAt: session.removedAt?.toISOString() ?? null,
   };

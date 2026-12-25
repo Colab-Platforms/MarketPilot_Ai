@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ErrorCode, MAX_IMAGE_BYTES, type CanvaImportResult } from '@marketpilot/contracts';
@@ -9,6 +10,7 @@ import { canvaCall } from './canva-errors';
 import { CanvaConnectionService, type CanvaActor } from './canva-connection.service';
 import { CanvaEditSessionService, linkValidFrom, ownerOf } from './canva-edit-session.service';
 import { CanvaEditSessionRepository, type StoredCanvaSession } from './canva-edit-session.repository';
+import { correlationStateOf, withReturnState } from './canva-return-state';
 
 export interface CanvaImportTiming {
   pollMs: number;
@@ -51,16 +53,19 @@ export class CanvaImportService {
     const jobId = await canvaCall(() => this.canva.startAssetUpload(token, image.bytes, uploadName(assetId)));
     const canvaAssetId = await this.awaitAsset(token, jobId);
     const design = await canvaCall(() => this.canva.createDesign(token, canvaAssetId));
-    return this.save(actor, { assetId, canvaAssetId, canvaDesignId: design.designId, idempotencyKey }, design.editUrl);
+    const sessionId = randomUUID();
+    const editUrl = withReturnState(design.editUrl, correlationStateOf(actor.workspaceId, sessionId));
+    return this.save(actor, { id: sessionId, assetId, canvaAssetId, canvaDesignId: design.designId, idempotencyKey }, editUrl);
   }
 
   private async save(
     actor: CanvaActor,
-    session: { assetId: string; canvaAssetId: string; canvaDesignId: string; idempotencyKey: string },
+    session: { id: string; assetId: string; canvaAssetId: string; canvaDesignId: string; idempotencyKey: string },
     editUrl: string,
   ): Promise<CanvaImportResult> {
     try {
       const saved = await this.repository.createOwnSession(ownerOf(actor), {
+        id: session.id,
         sourceAssetId: session.assetId,
         canvaAssetId: session.canvaAssetId,
         canvaDesignId: session.canvaDesignId,

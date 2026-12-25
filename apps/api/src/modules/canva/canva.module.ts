@@ -6,6 +6,8 @@ import { CanvaEditSessionRepository } from './canva-edit-session.repository';
 import { CanvaEditSessionService } from './canva-edit-session.service';
 import { CanvaExportService, CANVA_EXPORT_TIMING, DEFAULT_EXPORT_TIMING } from './canva-export.service';
 import { CanvaSaveService } from './canva-save.service';
+import { CANVA_RETURN_KEYS, CanvaReturnService } from './canva-return.service';
+import { remoteCanvaKeys } from './canva-return-token';
 import { CanvaImportService, CANVA_IMPORT_TIMING, DEFAULT_IMPORT_TIMING } from './canva-import.service';
 import { CanvaConnectionService, CANVA_REFRESH_TIMING, DEFAULT_REFRESH_TIMING } from './canva-connection.service';
 import { CanvaFlowSigner } from './canva-flow';
@@ -33,6 +35,8 @@ import { PrismaCanvaConnectionStore } from './canva-connection.prisma-store';
     CanvaExportService,
     { provide: CANVA_EXPORT_TIMING, useValue: DEFAULT_EXPORT_TIMING },
     CanvaSaveService,
+    CanvaReturnService,
+    { provide: CANVA_RETURN_KEYS, useFactory: remoteCanvaKeys },
   ],
   exports: [CanvaConnectionService],
 })

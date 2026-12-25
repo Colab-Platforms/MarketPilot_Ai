@@ -17,5 +17,8 @@
   "errorUnavailable": "Editing in Canva is not available on this server yet.",
   "errorGeneric": "Something went wrong with Canva. Try again.",
   "connected": "Canva connected",
-  "notConnected": "Canva not connected"
+  "notConnected": "Canva not connected",
+  "autoSaved": "Edited picture added to this post. The original is unchanged.",
+  "returnEditExpired": "Canva's return link has expired. Use Save edited image to add your edit.",
+  "returnEditFailed": "Your edit could not be added automatically. Use Save edited image to try again."
 }

@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Asset } from '@marketpilot/contracts';
 import { Alert, Button } from '@marketpilot/ui';
+import { useAssets } from '@/features/library/library-api';
 import { useCanvaSessions, useCreateCanvaDesign, useDisconnectCanva, useOpenCanvaSession, useSaveCanvaEdit } from './canva-api';
 import { canvaErrorFor, type CanvaErrorKey } from './canva-errors';
+import { listenForCanvaReturn, type CanvaResult } from './canva-popup';
 import { useCanvaConnect } from './use-canva-connect';
 
-type NoticeKey = 'popupBlocked' | 'returnFailed' | 'saved';
+type NoticeKey = 'popupBlocked' | 'returnFailed' | 'saved' | 'autoSaved' | 'returnEditExpired' | 'returnEditFailed';
 type Notice = { key: NoticeKey; problem: boolean } | { error: CanvaErrorKey } | { message: string };
 
 interface CanvaEditActionsProps {
@@ -29,6 +31,7 @@ export function CanvaEditActions({ assetId, onSaved }: CanvaEditActionsProps) {
   const open = useOpenCanvaSession();
   const save = useSaveCanvaEdit();
   const disconnect = useDisconnectCanva();
+  const library = useAssets({ kind: null, source: null });
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const session = sessions.data?.items.find((item) => item.assetId === assetId && item.status !== 'removed') ?? null;
@@ -88,6 +91,38 @@ export function CanvaEditActions({ assetId, onSaved }: CanvaEditActionsProps) {
       fail(error);
     }
   };
+
+  // Canva's Return button brings the edited design back. The API has already saved it, so this only reads the new
+  // picture and hands it to the post. Only the picture whose session is active reacts.
+  const completeAutomaticSave = async (sessionId: string) => {
+    try {
+      const refreshed = await sessions.refetch();
+      const savedId = refreshed.data?.items.find((item) => item.id === sessionId)?.resultAssetId ?? null;
+      if (!savedId) return setNotice({ key: 'returnEditFailed', problem: true });
+      const fresh = await library.refetch();
+      const asset = fresh.data?.pages.flatMap((page) => page.assets).find((item) => item.id === savedId);
+      if (!asset) return setNotice({ key: 'returnEditFailed', problem: true });
+      onSaved(asset);
+      setNotice({ key: 'autoSaved', problem: false });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const onCanvaReturn = (result: CanvaResult, sessionId?: string) => {
+    if (result === 'edited') {
+      if (sessionId && sessionId === session?.id) void completeAutomaticSave(sessionId);
+      return;
+    }
+    if (result !== 'edit-expired' && result !== 'edit-failed') return;
+    if (!editing) return;
+    setNotice({ key: result === 'edit-expired' ? 'returnEditExpired' : 'returnEditFailed', problem: true });
+  };
+  const onReturnRef = useRef(onCanvaReturn);
+  useEffect(() => {
+    onReturnRef.current = onCanvaReturn;
+  });
+  useEffect(() => listenForCanvaReturn((result, sessionId) => onReturnRef.current(result, sessionId)), []);
 
   const disconnectNow = async () => {
     setNotice(null);

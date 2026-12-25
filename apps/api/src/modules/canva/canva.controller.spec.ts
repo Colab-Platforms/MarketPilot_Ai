@@ -14,6 +14,7 @@ import { CanvaEditSessionService } from './canva-edit-session.service';
 import { CanvaFlowSigner } from './canva-flow';
 import { CanvaImportService } from './canva-import.service';
 import { CanvaSaveService } from './canva-save.service';
+import { CanvaReturnService } from './canva-return.service';
 
 const SESSION = 'a0000000-0000-4000-8000-000000000001';
 const OTHER_SESSION = 'a0000000-0000-4000-8000-000000000002';
@@ -91,12 +92,14 @@ interface Harness {
   canva: { getDesignEditUrl: jest.Mock };
   connections: { accessToken: jest.Mock };
   imports: { createEditDesign: jest.Mock };
+  returns: { handle: jest.Mock };
 }
 
 async function start(rows: StoredCanvaSession[]): Promise<Harness> {
   const canva = { getDesignEditUrl: jest.fn().mockResolvedValue('https://www.canva.com/design/d1/edit?fresh=1') };
   const connections = { accessToken: jest.fn().mockResolvedValue(TOKEN) };
   const saves = { save: jest.fn().mockResolvedValue({ asset: { id: 'asset-saved', source: 'canva' } }) };
+  const returns = { handle: jest.fn().mockResolvedValue({ result: 'edited', sessionId: SESSION }) };
   const imports = {
     createEditDesign: jest.fn().mockResolvedValue({ sessionId: OTHER_SESSION, editUrl: 'https://www.canva.com/design/new/edit' }),
   };
@@ -107,6 +110,7 @@ async function start(rows: StoredCanvaSession[]): Promise<Harness> {
       { provide: CanvaFlowSigner, useValue: {} },
       { provide: CanvaImportService, useValue: imports },
       { provide: CanvaSaveService, useValue: saves },
+      { provide: CanvaReturnService, useValue: returns },
       { provide: CanvaEditSessionRepository, useValue: fakeRepository(rows) },
       { provide: CanvaApiClient, useValue: canva },
       { provide: ConfigService, useValue: { get: (key: string) => (key === 'NODE_ENV' ? 'test' : 'http://localhost:3000') } },
@@ -119,14 +123,14 @@ async function start(rows: StoredCanvaSession[]): Promise<Harness> {
   app.useGlobalFilters(new AllExceptionsFilter());
   await app.listen(0, '127.0.0.1');
   const { port } = app.getHttpServer().address() as AddressInfo;
-  return { app, url: `http://127.0.0.1:${port}/v1/integrations/canva`, rows, canva, connections, imports, saves };
+  return { app, url: `http://127.0.0.1:${port}/v1/integrations/canva`, rows, canva, connections, imports, saves, returns };
 }
 
 async function call(
   harness: Harness,
   method: string,
   path: string,
-  options: { auth?: string; body?: unknown; headers?: Record<string, string> } = {},
+  options: { auth?: string; body?: unknown; headers?: Record<string, string>; redirect?: 'manual' } = {},
 ) {
   const headers: Record<string, string> = { ...options.headers };
   if (options.auth) headers.authorization = options.auth;
@@ -134,10 +138,21 @@ async function call(
   const response = await fetch(`${harness.url}${path}`, {
     method,
     headers,
+    redirect: options.redirect ?? 'follow',
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   const text = await response.text();
-  return { status: response.status, headers: response.headers, body: text ? (JSON.parse(text) as unknown) : null, text };
+  return { status: response.status, headers: response.headers, body: parseBody(text), text };
+}
+
+// Redirects answer with plain text, so a body that is not JSON is kept as text and not parsed.
+function parseBody(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 const errorCodeOf = (body: unknown) => (body as { error?: { code?: string } })?.error?.code;
@@ -241,7 +256,7 @@ describe('Canva routes over HTTP', () => {
       harness = await start([session()]);
       const response = await call(harness, 'POST', `/sessions/${SESSION}/open`, { auth: 'Bearer owner' });
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ editUrl: 'https://www.canva.com/design/d1/edit?fresh=1' });
+      expect(response.body).toEqual({ editUrl: expect.stringMatching(/^https:\/\/www\.canva\.com\/design\/d1\/edit\?fresh=1&target_state=[A-Za-z0-9_-]+$/) });
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(harness.canva.getDesignEditUrl).toHaveBeenCalledWith(TOKEN, 'design-secret-id');
       expect(response.text).not.toContain(TOKEN);
@@ -323,6 +338,35 @@ describe('Canva routes over HTTP', () => {
       harness = await start([session()]);
       expect((await call(harness, 'DELETE', `/sessions/${SESSION}`, { auth: 'Bearer owner' })).status).toBe(204);
       expect((await call(harness, 'DELETE', `/sessions/${SESSION}`, { auth: 'Bearer owner' })).status).toBe(204);
+    });
+  });
+
+  describe('return from Canva (GET /return)', () => {
+    it('is public, sends the token to the return service, and redirects to the library with the session', async () => {
+      harness = await start([session()]);
+      const response = await call(harness, 'GET', '/return?correlation_jwt=signed-token', { redirect: 'manual' });
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe(`http://localhost:3000/library?canva=edited&session=${SESSION}`);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(harness.returns.handle).toHaveBeenCalledWith('signed-token');
+    });
+
+    it.each([
+      ['an expired token', { result: 'edit-expired' }, 'edit-expired'],
+      ['a refused or failed return', { result: 'edit-failed' }, 'edit-failed'],
+    ])('redirects %s with its result word and no session', async (_label, outcome, word) => {
+      harness = await start([session()]);
+      harness.returns.handle.mockResolvedValueOnce(outcome);
+      const response = await call(harness, 'GET', '/return?correlation_jwt=t', { redirect: 'manual' });
+      expect(response.headers.get('location')).toBe(`http://localhost:3000/library?canva=${word}`);
+    });
+
+    it('still redirects when the token is missing', async () => {
+      harness = await start([session()]);
+      harness.returns.handle.mockResolvedValueOnce({ result: 'edit-failed' });
+      const response = await call(harness, 'GET', '/return', { redirect: 'manual' });
+      expect(response.status).toBe(302);
+      expect(harness.returns.handle).toHaveBeenCalledWith(undefined);
     });
   });
 
