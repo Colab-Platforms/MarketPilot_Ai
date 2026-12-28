@@ -26,6 +26,7 @@ export function toAsset(row: AssetWithFeedback): Asset {
     durationSeconds: row.durationSeconds,
     createdAt: row.createdAt.toISOString(),
     styleReference: row.styleReferenceAt !== null,
+    editable: row.kind === 'image' && row.studioOutputId !== null,
     feedback: toFeedback(row.feedback?.[0]),
   };
 }

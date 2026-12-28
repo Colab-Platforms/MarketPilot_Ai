@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toLocale, type CopilotEvent, type CopilotMessage, type UiBlock } from '@marketpilot/contracts';
+import { assetsKey } from '@/features/library/library-api';
 import { ApiError } from '@/lib/api-client';
 import {
   conversationsKey,
@@ -13,6 +14,7 @@ import {
   useConversationMessages,
 } from './copilot-api';
 import { useCopilotStore } from './copilot-store';
+import { latestEditorReply } from './editor-reply';
 
 export interface ToolStep {
   callId: string;
@@ -30,6 +32,8 @@ export interface ChatTurn {
   error: string | null;
   // Reference images the owner added with this message; shown only while the chat is open.
   images?: string[];
+  // The editor session this reply was sent in. Replies from history, or sent outside the editor, have none.
+  session?: string | null;
 }
 
 const fromMessage = (m: CopilotMessage): ChatTurn => ({ ...m, steps: [], state: 'done', error: null });
@@ -97,9 +101,35 @@ export function useCopilotChat() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // The editor can offer the latest finished answer from its own session. Only finished answers count, and a
+  // reply is never offered to a different session: a reply belongs to the session it was sent in, even if it
+  // finishes after that editor has closed.
+  const setLastReply = useCopilotStore((s) => s.setLastReply);
+  const editorSession = useCopilotStore((s) => s.editorSession);
+  useEffect(() => {
+    setLastReply(latestEditorReply(turns, editorSession));
+  }, [turns, editorSession, setLastReply]);
+
+  // Each editing session gets its own conversation: starting one, or ending one, clears the panel. The
+  // conversation itself stays on the server, so it remains in Recent chats. Follow-up messages in the same
+  // session reuse the conversation the first message created.
+  const lastSession = useRef<string | null>(null);
+  useEffect(() => {
+    if (editorSession === lastSession.current) return;
+    lastSession.current = editorSession;
+    abortRef.current?.abort();
+    syncedFor.current = null;
+    setConversation(null);
+    setTurns([]);
+    setSuggestions([]);
+  }, [editorSession, setConversation]);
+
   const run = useCallback(
-    async (start: (signal: AbortSignal, onEvent: (event: CopilotEvent) => void) => Promise<void>) => {
-      const reply = newTurn('assistant', '', 'streaming');
+    async (
+      start: (signal: AbortSignal, onEvent: (event: CopilotEvent) => void) => Promise<void>,
+      session: string | null = null,
+    ) => {
+      const reply: ChatTurn = { ...newTurn('assistant', '', 'streaming'), session };
       setTurns((current) => [...current, reply]);
       setSuggestions([]);
       setStreaming(true);
@@ -129,6 +159,8 @@ export function useCopilotChat() {
         setStreaming(false);
         abortRef.current = null;
         void queryClient.invalidateQueries({ queryKey: conversationsKey });
+        // An image made in the copilot is saved to the Library, so the Library lists (and the calendar picker) refresh.
+        void queryClient.invalidateQueries({ queryKey: assetsKey });
       }
     },
     [queryClient],
@@ -139,6 +171,9 @@ export function useCopilotChat() {
       const trimmed = text.trim();
       if (!trimmed || streaming) return;
       const selected = useCopilotStore.getState().image;
+      // Taken now, so the reply stays with the editor it was asked in, whatever happens while it streams.
+      const session = useCopilotStore.getState().editorSession;
+      const editorCaption = useCopilotStore.getState().editorCaption;
       // Shown at once; the server saves its own copy with the message.
       const attached: UiBlock[] = selected
         ? [{ type: 'selected_image', imageId: selected.id, url: selected.url, label: selected.label.slice(0, 200), details: '' }]
@@ -164,11 +199,13 @@ export function useCopilotChat() {
             page: {
               route: pathname,
               locale,
+              ...(editorCaption && { editorCaption }),
               ...(selected && {
-                selection: { kind: 'generated_image', id: selected.id, label: selected.label.slice(0, 200) },
+                selection: { kind: selected.kind ?? 'generated_image', id: selected.id, label: selected.label.slice(0, 200) },
               }),
             },
           }, { signal, onEvent, idempotencyKey: crypto.randomUUID() }),
+        session,
       );
     },
     [conversationId, locale, pathname, run, setConversation, streaming],

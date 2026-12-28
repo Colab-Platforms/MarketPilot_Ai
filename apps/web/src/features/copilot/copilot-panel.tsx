@@ -58,6 +58,7 @@ export function CopilotPanel() {
   const setOpen = useCopilotStore((s) => s.setOpen);
   const conversationId = useCopilotStore((s) => s.conversationId);
   const setConversation = useCopilotStore((s) => s.setConversation);
+  const editorSession = useCopilotStore((s) => s.editorSession);
   const chat = useCopilotChat();
   const recent = useConversations(open);
   const [draft, setDraft] = useState('');
@@ -72,10 +73,15 @@ export function CopilotPanel() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const resumed = useRef(false);
+  // Once an editing session has happened, the latest chat is not resumed: it may be about another post.
+  const editingRef = useRef(false);
+  useEffect(() => {
+    if (editorSession) editingRef.current = true;
+  }, [editorSession]);
 
   // The first time the panel opens, carry on with the latest conversation.
   useEffect(() => {
-    if (!open || resumed.current || conversationId || !recent.data) return;
+    if (!open || resumed.current || conversationId || !recent.data || editingRef.current) return;
     resumed.current = true;
     const latest = recent.data[0];
     if (latest) setConversation(latest.id);

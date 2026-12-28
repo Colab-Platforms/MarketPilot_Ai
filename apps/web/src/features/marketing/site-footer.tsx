@@ -27,7 +27,7 @@ const columns = [
     heading: 'Company',
     links: [
       { href: '/about', label: 'About us' },
-      { href: '/pricing#plan-agency', label: 'For agencies' },
+      { href: '/enterprise', label: 'Enterprise' },
       { href: '/contact', label: 'Contact' },
     ],
   },

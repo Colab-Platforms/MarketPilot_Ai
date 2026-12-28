@@ -6,6 +6,8 @@ enum AssetKind {
 enum AssetSource {
   upload
   generated
+  // A design edited in Canva and exported back to the Library. The original picture is kept unchanged.
+  canva
 }
 
 // One file in the library (ADR 0009): uploaded by the owner, or produced by the studio.
@@ -37,6 +39,8 @@ model Asset {
   brand    Brand           @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   feedback AssetFeedback[]
   posts    PostMedia[]
+  canvaEditSessions   CanvaEditSession[] @relation("CanvaSource")
+  canvaResultSessions CanvaEditSession[] @relation("CanvaResult")
 
   // Saving the same uploaded file twice keeps one entry.
   @@unique([workspaceId, url])

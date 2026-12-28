@@ -1,0 +1,53 @@
+# API tests. The repository integration suites run against a dedicated PostgreSQL 16 service that exists only for this job.
+# Its database is never Neon or any shared environment: the suites refuse any host other than localhost.
+name: API tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: marketpilot_test
+          POSTGRES_PASSWORD: marketpilot_test
+          POSTGRES_DB: marketpilot_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U marketpilot_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://marketpilot_test:marketpilot_test@127.0.0.1:5433/marketpilot_test
+      DIRECT_URL: postgresql://marketpilot_test:marketpilot_test@127.0.0.1:5433/marketpilot_test
+      TEST_DATABASE_URL: postgresql://marketpilot_test:marketpilot_test@127.0.0.1:5433/marketpilot_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate the Prisma client
+        run: pnpm --filter @marketpilot/api prisma generate
+
+      - name: Apply migrations to the test database
+        run: pnpm --filter @marketpilot/api prisma migrate deploy
+
+      - name: Run API tests, including the repository integration suites
+        run: pnpm --filter @marketpilot/api test

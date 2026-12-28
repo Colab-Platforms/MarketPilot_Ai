@@ -6,10 +6,13 @@ import {
   postVersionSchema,
   rejectPostSchema,
   schedulePostSchema,
+  rewriteCaptionSchema,
   suggestCaptionSchema,
   updatePostSchema,
   type Calendar,
+  type CaptionRewrite,
   type CaptionSuggestions,
+  type RewriteCaption,
   type CalendarQuery,
   type CreatePost,
   type Post as CalendarPost,
@@ -57,6 +60,17 @@ export class CalendarController {
       throw new DomainError(ErrorCode.Validation, 'An Idempotency-Key header is required', 400);
     }
     return this.posts.create(principal, body, key);
+  }
+
+  // A preview only: the owner applies it through PATCH posts/:id, which checks the version.
+  @HttpCode(200)
+  @Post('posts/:id/caption/rewrite')
+  rewriteCaption(
+    @CurrentAuth() principal: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(rewriteCaptionSchema)) body: RewriteCaption,
+  ): Promise<CaptionRewrite> {
+    return this.captions.rewrite(principal, id, body);
   }
 
   @HttpCode(200)

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { localeSchema } from '../common/locale';
+import { POST_CAPTION_MAX_CHARS } from '../calendar/rules';
 import { uiBlockSchema } from './blocks';
 
 export const MAX_COPILOT_MESSAGE_LENGTH = 4000;
@@ -9,6 +10,8 @@ export const pageContextSchema = z.object({
   route: z.string().max(200),
   // The language the owner has the app in; used only to pick a reply language when the message does not show one.
   locale: localeSchema.optional(),
+  // The caption of the post open in the owner's editor. Read-only context, sent as data and never as instructions.
+  editorCaption: z.string().max(POST_CAPTION_MAX_CHARS).optional(),
   selection: z
     .object({
       kind: z.string().max(40),

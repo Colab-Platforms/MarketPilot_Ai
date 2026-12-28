@@ -59,7 +59,7 @@ export class CalendarReadService {
         where: { deletedAt: null, posts: { none: { post: { deletedAt: null } } } },
         orderBy: { createdAt: 'desc' },
         take: READY_LIMIT,
-        select: { id: true, kind: true, url: true, name: true },
+        select: { id: true, kind: true, url: true, name: true, studioOutputId: true },
       });
       return {
         posts: posts.map((row) => toPost(row)),

@@ -11,3 +11,4 @@ export * from './publishing';
 export * from './billing';
 export * from './leads';
 export * from './support';
+export * from './canva';

@@ -51,6 +51,8 @@ export const postMediaSchema = z.object({
   assetId: z.string().uuid(),
   kind: assetKindSchema,
   url: z.string().url(),
+  // True only for a generated image: the copilot can edit it. Uploaded pictures are never editable.
+  editable: z.boolean().optional(),
 });
 export type PostMedia = z.infer<typeof postMediaSchema>;
 
@@ -90,6 +92,8 @@ export const postSchema = z.object({
   approval: postApprovalSchema,
   rejectionNote: z.string().nullable(),
   status: postStatusSchema,
+  // Made by Plan my week. Only these posts' captions can be rewritten with AI.
+  fromPlanner: z.boolean(),
   media: z.array(postMediaSchema),
   targets: z.array(postTargetSchema),
 });

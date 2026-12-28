@@ -86,3 +86,58 @@ describe('CloudinaryAdapter.uploadImage', () => {
     await expect(adapter.uploadImage(Buffer.from('x'), 'image/png', generated)).rejects.toThrow('status 401');
   });
 });
+
+describe('CloudinaryAdapter.downloadImage', () => {
+  const adapter = new CloudinaryAdapter(URL_ENV, () => 1_700_000_000_000);
+  const owned = `https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/${folder}/abc.jpg`;
+  const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 1, 2, 3]);
+  const MAX = 10 * 1024 * 1024;
+  afterEach(() => jest.restoreAllMocks());
+
+  const reply = (body: string | Uint8Array, init?: ResponseInit) =>
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(body, init));
+
+  it('returns the bytes with the media type read from them, and refuses redirects', async () => {
+    const fetchMock = reply(jpegBytes);
+    await expect(adapter.downloadImage(owned, folder, MAX)).resolves.toEqual({ bytes: jpegBytes, mediaType: 'image/jpeg' });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(owned);
+    expect(init).toMatchObject({ redirect: 'error' });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('refuses a URL outside the folder without fetching anything', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch');
+    const other = `https://res.cloudinary.com/demo-cloud/image/upload/v1/marketpilot_library/w2/abc.jpg`;
+    await expect(adapter.downloadImage(other, folder, MAX)).rejects.toMatchObject({ reason: 'not_owned' });
+    await expect(adapter.downloadImage('https://example.com/a.jpg', folder, MAX)).rejects.toMatchObject({ reason: 'not_owned' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a picture whose declared size is over the limit before reading it', async () => {
+    reply(jpegBytes, { headers: { 'content-length': String(MAX + 1) } });
+    await expect(adapter.downloadImage(owned, folder, MAX)).rejects.toMatchObject({ reason: 'too_large' });
+  });
+
+  it('refuses a picture whose actual size is over the limit even when no length was declared', async () => {
+    reply(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(64)]));
+    await expect(adapter.downloadImage(owned, folder, 32)).rejects.toMatchObject({ reason: 'too_large' });
+  });
+
+  it('refuses bytes that are not a supported picture, whatever the URL says', async () => {
+    reply(Buffer.from('GIF89a-not-allowed'));
+    await expect(adapter.downloadImage(owned, folder, MAX)).rejects.toMatchObject({
+      reason: 'unsupported_format',
+    });
+  });
+
+  it('reports a provider error status without the body', async () => {
+    reply('secret-body', { status: 404 });
+    await expect(adapter.downloadImage(owned, folder, MAX)).rejects.toMatchObject({ reason: 'rejected', status: 404 });
+  });
+
+  it('reports an unreachable provider as unreachable', async () => {
+    jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+    await expect(adapter.downloadImage(owned, folder, MAX)).rejects.toMatchObject({ reason: 'unreachable' });
+  });
+});

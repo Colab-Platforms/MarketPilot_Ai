@@ -115,6 +115,8 @@ module.exports = {
       '2xl': '1536px',
     },
     extend: {
+      // Offset for a dialog that sits beside the Copilot panel: the same width as the panel itself.
+      inset: { panel: '400px' },
       transitionTimingFunction: { standard: 'var(--ease-standard)' },
       transitionDuration: {
         fast: 'var(--duration-fast)',
