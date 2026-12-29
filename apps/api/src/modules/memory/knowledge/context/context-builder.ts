@@ -4,6 +4,7 @@ import type { ProfileResponse } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { BrandProfileService } from '@/modules/brand';
 import { appliedGuidance } from '../../learning/learned-preferences';
+import { readActiveStrategy, strategyFacts } from '../../strategy/strategy-context';
 import { Retriever } from '../retrieval/retriever';
 import { assembleContext, type AssembledContext, type ContextFact, type Offering } from './assemble';
 import { confirmedFacts, fieldsOf } from './profile-facts';
@@ -49,6 +50,8 @@ export interface ContextRequest {
   withCatalogue?: boolean;
   // Narrows the catalogue to the products the task is about.
   productIds?: string[];
+  // False only when a new strategy is being written, so the old one does not steer it.
+  withStrategy?: boolean;
   // Correlates retrieval embedding calls triggered during an agent run.
   runId?: string;
 }
@@ -122,13 +125,14 @@ export class ContextBuilder {
     const [records, retrieval] = await Promise.all([
       this.prisma.withTenant(workspaceId, async (tx) => {
         const where = { brandId, status: 'verified' as const };
-        const [profile, products, services, guidance] = await Promise.all([
+        const [profile, products, services, guidance, strategy] = await Promise.all([
           this.profiles.read(tx, workspaceId),
           tx.brandProduct.findMany({ where, take: MAX_OFFERINGS }),
           tx.brandService.findMany({ where, take: MAX_OFFERINGS }),
           appliedGuidance(tx, brandId, 'text'),
+          request.withStrategy === false ? null : readActiveStrategy(tx, brandId),
         ]);
-        return { profile, products, services, guidance };
+        return { profile, products, services, guidance, strategy };
       }),
       this.retriever.retrieve(workspaceId, brandId, request.objective, {
         limit: PASSAGES_TO_CONSIDER,
@@ -139,7 +143,7 @@ export class ContextBuilder {
     const assembled = assembleContext(
       {
         brandName: records.profile.brand.name,
-        facts: [...coreFacts(records.profile), ...learnedFacts(records.guidance)],
+        facts: [...coreFacts(records.profile), ...learnedFacts(records.guidance), ...strategyFacts(records.strategy)],
         offerings:
           request.withCatalogue === false
             ? []

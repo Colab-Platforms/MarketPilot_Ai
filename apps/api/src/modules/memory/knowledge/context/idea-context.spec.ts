@@ -21,6 +21,7 @@ function reader(productRows: ReturnType<typeof product>[]) {
     brandProduct: { findMany: jest.fn().mockResolvedValue(productRows) },
     brandService: { findMany: jest.fn().mockResolvedValue([]) },
     brandCompetitor: { findMany: jest.fn().mockResolvedValue([]) },
+    brandStrategy: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const prisma = { withTenant: jest.fn(async (_w: string, work: (t: unknown) => unknown) => work(tx)) };
   const profiles = { read: jest.fn().mockResolvedValue({ brand: { name: 'Bloom' }, sections: [] }) };

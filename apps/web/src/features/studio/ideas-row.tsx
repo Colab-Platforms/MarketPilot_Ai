@@ -79,6 +79,8 @@ function IdeaCard({ idea, picked, canUse, onUse, onDetails }: IdeaCardProps) {
       <div className="flex flex-wrap items-center gap-2">
         <ReasonTag idea={idea} />
         <Badge className="font-medium">{idea.format}</Badge>
+        {idea.pillar ? <Badge tone="accent">{idea.pillar}</Badge> : null}
+        {idea.planned ? <Badge tone="success">{t('planned')}</Badge> : null}
       </div>
       <h3 className="text-heading">{idea.title}</h3>
       <p className="line-clamp-3 text-body text-ink-secondary">{idea.hook}</p>

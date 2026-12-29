@@ -1,0 +1,161 @@
+{
+  "page": {
+    "title": "Content strategy",
+    "description": "What you post about, how often and in what voice. Ideas, captions and chat follow it once approved.",
+    "loading": "Loading your strategy",
+    "loadFailed": "Your strategy could not be loaded",
+    "retry": "Try again",
+    "actionFailed": "That did not work. Try again.",
+    "unavailable": "Content strategy is not available for this account yet.",
+    "askOwner": "There is no content strategy yet. An owner or admin can create one.",
+    "generating": "Writing your strategy. This takes a minute or two; you can leave this page and come back.",
+    "draftNotice": "This is a draft. Nothing follows it until you approve it.",
+    "draftBesideApproved": "You are editing a new version. The approved strategy stays in use until you approve this one.",
+    "reviewDue": "This strategy is over 30 days old. Check that it still fits.",
+    "download": "Download PDF",
+    "savePdf": "Save as PDF",
+    "back": "Back",
+    "change": "Change strategy",
+    "rebuild": "Answer the questions again",
+    "notApproved": "Approve your strategy first, then you can download it."
+  },
+  "prompt": {
+    "title": "Build your content strategy",
+    "body": "Answer a few questions and get a plan for what to post each week: your content pillars, formats and schedule. Most of it is filled in already.",
+    "later": "Later",
+    "action": {
+      "none": "Build my strategy",
+      "draft": "Review draft",
+      "approved": "View strategy"
+    },
+    "card": {
+      "none": "Get a weekly plan made for your business.",
+      "draft": "Your content strategy is waiting for your approval.",
+      "approved": "Today’s ideas follow your content strategy."
+    }
+  },
+  "form": {
+    "goals": "Your goals",
+    "today": "Where you are today",
+    "capacity": "What you can do",
+    "choose": "Choose",
+    "cancel": "Cancel",
+    "submit": "Build my strategy",
+    "checkFields": "Check the highlighted fields.",
+    "commas": "Separate with commas.",
+    "primaryObjective": "Main goal of your content",
+    "secondaryObjectives": "Other goals",
+    "audience": "Who do you want to reach?",
+    "reach": "Where are your customers?",
+    "tone": "How should your posts sound?",
+    "avoid": "Anything we should never post about?",
+    "channels": "Where do you post?",
+    "instagramUrl": "Instagram profile link",
+    "facebookUrl": "Facebook page link",
+    "instagramFollowers": "Instagram followers",
+    "facebookFollowers": "Facebook followers",
+    "frequency": "How often do you post now?",
+    "frequencies": {
+      "rarely": "Rarely or never",
+      "weekly_1_2": "1 or 2 times a week",
+      "weekly_3_5": "3 to 5 times a week",
+      "daily": "Every day"
+    },
+    "whatWorked": "What has worked for you so far?",
+    "canProvide": "What can you give us?",
+    "provide": {
+      "product_photos": "Photos of my products",
+      "on_camera": "Someone who can appear on camera",
+      "behind_the_scenes": "Photos of my shop or behind the scenes"
+    },
+    "reviews": "Real customer reviews",
+    "reviewsHelper": "Paste what customers actually said. We never make up reviews.",
+    "postsPerWeek": "How many posts a week can you check and approve?",
+    "postingDays": "Posting days",
+    "days": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "errors": {
+      "primaryObjective": "Choose your main goal",
+      "audienceSummary": "Keep this under 400 characters",
+      "topicsToAvoid": "Use up to 30 short topics",
+      "preferredChannels": "Choose at least one",
+      "instagramFollowers": "Enter a whole number",
+      "facebookFollowers": "Enter a whole number",
+      "postsPerWeek": "Enter a number from 1 to 14",
+      "postingDays": "Choose at least one day"
+    }
+  },
+  "editor": {
+    "title": "Adjust and approve",
+    "help": "Change the pillars, how much of each to post and on which days.",
+    "name": "Pillar name",
+    "type": "Content type",
+    "themes": "Themes",
+    "images": "Image posts a week",
+    "reels": "Reels a month",
+    "noReels": "Not in your plan",
+    "active": "Use this pillar",
+    "remove": "Remove",
+    "removeAria": "Remove {name}",
+    "add": "Add a pillar",
+    "paused": "Paused until you provide what it needs. Answer the questions again to add it.",
+    "overCredits": "This is more than the {count} credits your plan gives each month.",
+    "save": "Save changes",
+    "approve": "Approve strategy",
+    "saveFirst": "Save your changes before approving."
+  },
+  "document": {
+    "standing": "Where you stand",
+    "stage": {
+      "new": "New brand",
+      "growing": "Growing brand",
+      "established": "Established brand"
+    },
+    "followers": "{platform, select, instagram {Instagram} other {Facebook}}: {count, number} followers",
+    "typed": "Follower numbers are as you entered them.",
+    "positioning": "Positioning",
+    "competitors": "Competitors",
+    "noCompetitors": "No confirmed competitors yet. Add them in your brand profile.",
+    "mix": "Content mix",
+    "credits": "About {count} credits a month",
+    "pillars": "Content pillars",
+    "type": {
+      "educational": "Educational",
+      "promotional": "Promotional",
+      "entertaining": "Entertaining",
+      "community": "Community"
+    },
+    "paused": "Paused",
+    "perWeek": "Image posts a week: {images} · Reels a month: {reels}",
+    "themes": "Themes",
+    "messaging": "Messaging",
+    "look": "Look",
+    "why": "Why",
+    "needs": "Needs: {list}",
+    "need": {
+      "product_photos": "product photos",
+      "customer_reviews": "real customer reviews",
+      "on_camera": "someone on camera",
+      "behind_the_scenes": "behind-the-scenes photos"
+    },
+    "schedule": "Four-week schedule",
+    "week": "Week {number}",
+    "format": {
+      "image": "Image post",
+      "reel": "Reel"
+    },
+    "voice": "Voice and look",
+    "tone": "Voice",
+    "storytelling": "Storytelling",
+    "cta": "Call to action",
+    "boosting": "Worth boosting",
+    "todo": "What you should do"
+  }
+}

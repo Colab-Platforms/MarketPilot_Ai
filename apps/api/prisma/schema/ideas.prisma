@@ -72,6 +72,10 @@ model DailyIdea {
   format        String
   // The Create settings this idea fills: image or reel brief fields.
   prefill       Json
+  // From the approved content strategy (docs/CONTENT_STRATEGY.md); null without one.
+  pillarKey     String?         @map("pillar_key")
+  pillarName    String?         @map("pillar_name")
+  planned       Boolean         @default(false)
   status        DailyIdeaStatus @default(new)
   usedAt        DateTime?       @map("used_at")
   // What the idea became, for learning which ideas owners act on.

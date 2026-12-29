@@ -3,6 +3,7 @@ import { contentLanguageFromCode, type ReelLanguage } from '@marketpilot/contrac
 import { PrismaService } from '@/infra/prisma';
 import { marketOf, type Market } from '@/modules/ai';
 import { BrandProfileService } from '@/modules/brand';
+import { readActiveStrategy, type ActiveStrategy } from '../../strategy/strategy-context';
 import { ContextBuilder } from './context-builder';
 import { listOfferings, type Offering } from './offering';
 import { confirmedFacts, confirmedList, confirmedText, fieldsOf } from './profile-facts';
@@ -35,6 +36,8 @@ export interface IdeaContext {
   defaultLanguage: ReelLanguage;
   offerings: IdeaOffering[];
   competitors: IdeaCompetitor[];
+  // Null until a content strategy is approved.
+  strategy: ActiveStrategy | null;
 }
 
 // The Business Brain as the daily ideas job sees it: who the brand is, every live product and
@@ -50,7 +53,7 @@ export class IdeaContextReader {
   // `productIds` limits the ideas to those products; the objective names them so retrieval stays on them.
   async read(workspaceId: string, brandId: string, options: IdeaContextOptions = {}): Promise<IdeaContext> {
     const records = await this.prisma.withTenant(workspaceId, async (tx) => {
-      const [profile, offerings, competitors] = await Promise.all([
+      const [profile, offerings, competitors, strategy] = await Promise.all([
         this.profiles.read(tx, workspaceId),
         listOfferings(tx, brandId),
         tx.brandCompetitor.findMany({
@@ -58,8 +61,9 @@ export class IdeaContextReader {
           orderBy: { updatedAt: 'desc' },
           take: MAX_COMPETITORS,
         }),
+        readActiveStrategy(tx, brandId),
       ]);
-      return { profile, offerings, competitors };
+      return { profile, offerings, competitors, strategy };
     });
     const chosen = options.productIds?.length ? records.offerings.filter((o) => options.productIds!.includes(o.id)) : records.offerings;
     const objective = chosen.length && options.productIds?.length
@@ -76,6 +80,7 @@ export class IdeaContextReader {
       .map((f) => f.value)
       .join(', ');
     return {
+      strategy: records.strategy,
       brandName: records.profile.brand.name,
       contextText: context.text,
       category: category || null,

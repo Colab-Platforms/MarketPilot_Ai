@@ -35,5 +35,10 @@ export const CAPTION_TASKS = {
   'caption.generate': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
+// Written rarely and steers everything after it, so it gets the strongest tier.
+export const STRATEGY_TASKS = {
+  'strategy.generate': 'reasoning',
+} as const satisfies Record<string, ModelTier>;
+
 export type ConverseTask = keyof typeof CONVERSE_TASKS;
 export type StructuredTask = keyof typeof STRUCTURED_TASKS;

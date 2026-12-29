@@ -16,6 +16,7 @@ import { IdeaContextReader } from './context/idea-context';
 import { ReelContextReader } from './context/reel-context';
 import { VisualContextReader } from './context/visual-context';
 import { Retriever } from './retrieval/retriever';
+import { StrategyStore } from '../strategy/strategy.store';
 import { ProfileSuggester } from './profile-suggester';
 import { ScanReviewService } from './scan-review.service';
 import { ScanService } from './scan.service';
@@ -41,6 +42,7 @@ import { WebsiteScanner } from './website-scanner';
     CompetitorService,
     CompetitorDiscoveryService,
     CompetitorResearchService,
+    StrategyStore,
   ],
   exports: [
     ScanService,
@@ -56,6 +58,7 @@ import { WebsiteScanner } from './website-scanner';
     VisualContextReader,
     ReelContextReader,
     IdeaContextReader,
+    StrategyStore,
   ],
 })
 export class KnowledgeModule {}

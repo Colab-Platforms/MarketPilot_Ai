@@ -9,6 +9,7 @@ import { dateAsDay, dayAsDate, daysAgo } from './idea-day';
 import { buildSignals } from './idea-signals';
 import { isPlanScope } from './idea-scope';
 import { pickOfferings, type OfferingHistory } from './slot-picker';
+import { pillarSlots, type PillarSlot } from './strategy-slots';
 
 const HISTORY_DAYS = 14;
 const FAILED = 'We could not write today’s ideas. They will be back tomorrow.';
@@ -38,13 +39,17 @@ export class IdeaBatchRunner {
       const scoped = batch.productIds.length > 0;
       const context = await this.memory.ideaContext(batch.workspaceId, batch.brandId, { productIds: batch.productIds });
       const history = await this.history(batch, today);
-      const offerings = pickOfferings(context.offerings, history, today, DAILY_IDEAS_PER_KIND);
+      const picked = pickOfferings(context.offerings, history, today, DAILY_IDEAS_PER_KIND);
+      // With an approved strategy each slot has a pillar, and only product pillars take a product.
+      const planned = !scoped && context.strategy ? pillarSlots(context.strategy, batch.kind, today, DAILY_IDEAS_PER_KIND) : null;
+      const offerings = planned ? offeringsFor(planned, picked, batch.kind) : picked;
       // A selection of products gets ideas only for those products, never brand-wide ones to fill the gap.
       if (scoped && offerings.length === 0) throw new Error('None of the selected products is in stock');
       const slotCount = scoped ? offerings.length : DAILY_IDEAS_PER_KIND;
       const slots: IdeaSlot[] = Array.from({ length: slotCount }, (_, i) => ({
         position: i + 1,
         offering: offerings[i] ? offeringFacts(offerings[i]) : null,
+        ...(planned?.[i] && { pillar: pillarFacts(planned[i]) }),
       }));
       const trends = await this.trends.trendsFor(context);
       const signals = buildSignals({ today, trends, competitors: context.competitors });
@@ -59,6 +64,7 @@ export class IdeaBatchRunner {
         signals,
         recentTitles: history.recentTitles,
         usedTitles: history.usedTitles,
+        ...(planned && { reviews: context.strategy!.reviews }),
       };
 
       // One retry when the model drops ideas (an invented reason, a missing slot).
@@ -73,7 +79,8 @@ export class IdeaBatchRunner {
 
       await this.save(batch, context, (idea) => offerings[idea.position - 1] ?? null, result.ideas, {
         inputs: {
-          offerings: offerings.map((o) => o.id),
+          ...(planned && { strategyVersion: context.strategy!.version }),
+          offerings: offerings.flatMap((o) => (o ? [o.id] : [])),
           signals: signals.map((s) => s.id),
           trendCount: trends.length,
         },
@@ -82,7 +89,7 @@ export class IdeaBatchRunner {
         promptTokens: usage.reduce((sum, u) => sum + u.promptTokens, 0),
         completionTokens: usage.reduce((sum, u) => sum + u.completionTokens, 0),
         costUsd: usage.every((u) => u.costUsd === null) ? null : usage.reduce((sum, u) => sum + (u.costUsd ?? 0), 0),
-      });
+      }, planned);
     } catch (error) {
       this.logger.warn(`Ideas batch ${batch.id} failed (${error instanceof Error ? error.message : 'unknown'})`);
       await this.prisma.withTenant(batch.workspaceId, (tx) =>
@@ -279,11 +286,18 @@ export class IdeaBatchRunner {
     offeringOf: (idea: DailyIdeaDraft) => IdeaOffering | null,
     ideas: DailyIdeaDraft[],
     record: Omit<Prisma.IdeaBatchUpdateInput, 'status'>,
+    planned: PillarSlot[] | null = null,
   ): Promise<void> {
     await this.prisma.withTenant(batch.workspaceId, async (tx) => {
       await tx.dailyIdea.deleteMany({ where: { batchId: batch.id } });
       await tx.dailyIdea.createMany({
-        data: ideas.map((idea) => rowOf(batch, context, idea, idea.position, offeringOf(idea))),
+        data: ideas.map((idea) => {
+          const slot = planned?.[idea.position - 1];
+          return {
+            ...rowOf(batch, context, idea, idea.position, offeringOf(idea)),
+            ...(slot && { pillarKey: slot.pillar.key, pillarName: slot.pillar.name, planned: slot.planned }),
+          };
+        }),
       });
       await tx.ideaBatch.update({
         where: { id: batch.id },
@@ -355,6 +369,23 @@ function rowOf(batch: BatchRow, context: IdeaContext, idea: DailyIdeaDraft, posi
     format: idea.format,
     prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context) as Prisma.InputJsonValue,
   };
+}
+
+// Products go, in order, to the slots whose pillar shows one. A reel is always about a product, so
+// reel slots share them when there are fewer than there are slots.
+function offeringsFor(slots: PillarSlot[], picked: IdeaOffering[], kind: IdeaKind): (IdeaOffering | null)[] {
+  let next = 0;
+  return slots.map(({ pillar }) => {
+    if (kind === 'post' && !pillar.usesProduct) return null;
+    const offering = kind === 'reel' && picked.length ? picked[next % picked.length]! : (picked[next] ?? null);
+    next += 1;
+    return offering;
+  });
+}
+
+function pillarFacts({ pillar }: PillarSlot): NonNullable<IdeaSlot['pillar']> {
+  const { name, type, themes, messaging, creativeDirection } = pillar;
+  return { name, type, themes, messaging, creativeDirection };
 }
 
 function offeringFacts({ kind, name, category, description, price }: IdeaOffering): IdeaSlot['offering'] {

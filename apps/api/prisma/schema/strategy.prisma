@@ -1,0 +1,44 @@
+// Content strategy (docs/CONTENT_STRATEGY.md): one row per version. Pillars live in `document`,
+// which is validated against strategyDocumentSchema.
+
+enum StrategyStatus {
+  generating
+  failed
+  draft
+  approved
+  superseded
+}
+
+model BrandStrategy {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  workspaceId      String         @map("workspace_id") @db.Uuid
+  brandId          String         @map("brand_id") @db.Uuid
+  version          Int
+  revision         Int            @default(1)
+  status           StrategyStatus @default(generating)
+  // The answers the version was built from, including follower counts.
+  intake           Json
+  document         Json?
+  estimatedCredits Int            @default(0) @map("estimated_credits")
+  // Held while a server builds the draft; a lapsed lease means its holder died.
+  leaseUntil       DateTime?      @map("lease_until")
+  attempts         Int            @default(0)
+  message          String?
+  idempotencyKey   String         @map("idempotency_key")
+  createdByUserId  String         @map("created_by_user_id") @db.Uuid
+  approvedByUserId String?        @map("approved_by_user_id") @db.Uuid
+  approvedAt       DateTime?      @map("approved_at")
+  model            String?
+  promptVersion    String?        @map("prompt_version")
+  costUsd          Float?         @map("cost_usd")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  brand Brand @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([brandId, version])
+  @@unique([workspaceId, idempotencyKey])
+  @@index([status, leaseUntil])
+  @@index([workspaceId])
+  @@map("brand_strategy")
+}

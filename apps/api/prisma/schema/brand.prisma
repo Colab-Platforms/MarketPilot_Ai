@@ -55,6 +55,7 @@ model Brand {
   assets             Asset[]
   reelProjects       ReelProject[]
   ideaBatches        IdeaBatch[]
+  strategies         BrandStrategy[]
   posts              Post[]
   plannerSetting     PlannerSetting?
   postPlans          PostPlan[]

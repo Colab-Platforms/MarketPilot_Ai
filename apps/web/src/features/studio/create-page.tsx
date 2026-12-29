@@ -18,6 +18,7 @@ import { useOfferings } from './use-offerings';
 import { ImageForm } from './image-form';
 import { LatestBatch, RecentImages } from './image-results';
 import { useCreateImageGeneration, useImageGenerations } from './studio-api';
+import { StrategyPrompt } from '@/features/strategy/strategy-prompt';
 
 const GENERATE_ROLES = new Set(['owner', 'admin', 'manager', 'creator']);
 
@@ -118,6 +119,8 @@ export function CreatePage() {
   return (
     <div className="mx-auto flex w-full max-w-wide flex-col gap-6">
       <CreateHeader description={t('header.imagesDescription')} />
+
+      <StrategyPrompt />
 
       <IdeasRow
         kind="post"

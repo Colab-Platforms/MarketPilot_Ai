@@ -63,6 +63,9 @@ export const dailyIdeaSchema = z.object({
   format: z.string(),
   prefill: ideaPrefillSchema,
   status: dailyIdeaStatusSchema,
+  // The content strategy pillar this idea belongs to, and whether today's schedule asks for it.
+  pillar: z.string().nullable(),
+  planned: z.boolean(),
 });
 export type DailyIdea = z.infer<typeof dailyIdeaSchema>;
 

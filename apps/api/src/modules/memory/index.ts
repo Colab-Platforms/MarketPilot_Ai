@@ -16,3 +16,5 @@ export * from './ports/memory-store.port';
 export { CONTENT_KINDS } from './learning/learning.service';
 export type { ContentKind, ContentReviewInput, ImageRatingInput, ReelIdeaChoice } from './learning/learning.service';
 export type { IdeaCompetitor, IdeaContext, IdeaContextOptions, IdeaOffering } from './knowledge/context/idea-context';
+export { StrategyStore, type BuiltStrategy, type StrategyRow } from './strategy/strategy.store';
+export type { ActiveStrategy } from './strategy/strategy-context';

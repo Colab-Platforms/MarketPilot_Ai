@@ -1,23 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Alert, Button, Skeleton } from '@marketpilot/ui';
+import { useLightTheme } from '@/lib/use-light-theme';
 import { useInvoice } from './invoice-api';
 import { InvoiceDocument } from './invoice-document';
-
-// Dark colours print badly, so the invoice is always shown light without changing the saved choice.
-function useLightTheme() {
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.getAttribute('data-theme');
-    root.setAttribute('data-theme', 'light');
-    return () => {
-      if (previous) root.setAttribute('data-theme', previous);
-    };
-  }, []);
-}
 
 export function InvoiceView({ id }: { id: string }) {
   const t = useTranslations('billing.invoices');

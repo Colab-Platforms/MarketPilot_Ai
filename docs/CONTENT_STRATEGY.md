@@ -1,6 +1,6 @@
 # Content strategy
 
-Status: proposed, 2026-12-25. Nothing here is built. Section 14 lists the decisions still to confirm.
+Status: phase 1 built, 2026-12-28 (proposed 2026-12-25). Section 13 says what is left; section 14 records the decisions.
 
 Read this before building `modules/strategy` or changing how ideas, captions, hashtags, chat or the planner choose what to make.
 
@@ -24,7 +24,7 @@ A content strategy says, for one brand: which pillars to post about, in which fo
 1. **Popup on Create**, the first time: "Build your content strategy", with "Later". After "Later", a card on Create keeps the entry point.
 2. **Short form**, mostly pre-filled from onboarding and the profile.
 3. **Generating** (a background job, with loading and failure states).
-4. **Review the draft.** Change pillar names, themes, weekly counts and posting days. Counts and days save at once without AI. Changing the goal builds a new draft.
+4. **Review the draft.** Change pillar names, themes, counts and posting days, then save. No AI is used. Changing the goal builds a new draft.
 5. **Approve** (owner or admin). The platform follows it from then on.
 6. **View or download** as a PDF.
 7. **Update** at any time. A review reminder appears after 30 days.
@@ -47,7 +47,7 @@ Show each known answer filled in for the owner to confirm. Changes are saved to 
 | What has worked for you (optional) | | yes |
 | What you can provide: product photos, customer reviews, someone on camera, shop or behind-the-scenes photos, none | partly from products and library | yes |
 | How many posts a week you can review | | yes |
-| Languages and tone | `brand.language`, `toneOfVoice` | |
+| Tone (language comes from the profile) | `toneOfVoice` | |
 | Topics to avoid | `topicsToAvoid` | |
 
 Each follower count is stored with its source (`connected` or `typed`) and date. Reading the count from a connected account is not built yet; check current Meta documentation for the fields and permissions first.
@@ -71,7 +71,7 @@ A strategy has 3 to 5 pillars, named for the business. Each has:
 | Name | For example Education, Product, Lifestyle, Social proof, Engagement |
 | Content type | One of `educational`, `promotional`, `entertaining`, `community` |
 | Themes | 2 to 5 subjects to post about |
-| Formats and weekly counts | Single image, carousel, reel (product or brand) |
+| Formats and counts | Image posts by the week, reels by the month |
 | Messaging | Angle, storytelling approach, typical call to action |
 | Creative direction | Look, composition, references from the brand's own colours, recent posts and liked images |
 | Needs | What the owner must provide before the pillar can run |
@@ -95,6 +95,8 @@ Format (image, carousel, reel) and purpose (pillar) are separate. Any pillar can
 
 Approximate cost, from `docs/PRICING_COSTS.md`: single image 1 credit, carousel 1 credit a picture, product reel about 32 credits (measured range about 16 to 50). A month is 4.3 weeks.
 
+Images are planned by the week and **reels by the month**: one reel a week costs about 138 credits a month, so weekly whole numbers would allow Starter either none or too many.
+
 The example above is about 170 credits a month, which is over Starter's 150. With 3 reels a month and an image in the fourth week it is about 130, leaving a little for chat and retakes.
 
 Code must:
@@ -113,7 +115,7 @@ Code must:
 4. Competitors' positioning, from verified `brand_competitor` rows. Their follower counts and posting mix appear only when we actually have them.
 5. Pillars and themes.
 6. Content mix across educational, promotional, entertaining and community.
-7. Recommended formats and the weekly schedule (day, pillar, format).
+7. Recommended formats and a four-week schedule (day, pillar, format).
 8. Messaging and storytelling approach.
 9. Creative direction and visual references.
 10. Which pieces suit boosting as ads (the platform does not run ads yet).
@@ -132,7 +134,7 @@ Code must:
 | Captions and hashtags | Receive the pillar's messaging and the brand's voice |
 | Chat | Receives a short strategy summary in its brand context; can explain it and suggest changes |
 | Plan my week | Fills the week from the schedule |
-| Calendar | Posts keep their pillar; manual posts may pick one or none |
+| Calendar | Phase 4: posts keep their pillar; manual posts may pick one or none |
 
 All reads go through `MemoryService`. Keep the context summary short (about 200 tokens) because chat input is most of its cost. Check during implementation that each caption, hashtag and chat path goes through brand context.
 
@@ -152,9 +154,9 @@ This changes the Brand Brain, so it needs approval before building (`CLAUDE.md`,
 - `estimated_credits`, `approved_by_user_id`, `approved_at`, model, cost, idempotency key
 - At most one `approved` and one open draft per brand
 
-**`content_pillar`**: belongs to a strategy version. A `key` stays the same across versions so results can be compared. Holds the parts listed in section 6.
+Pillars are stored inside `document` rather than in a table of their own. Each has a `key` that stays the same across versions so results can be compared.
 
-**Added columns:** `pillar_key` (nullable) on `daily_idea` and `post`.
+**Added columns:** `pillar_key`, `pillar_name` and `planned` on `daily_idea`. A pillar on `post` comes with phase 4.
 
 Approved versions are never edited. A change makes a new version that applies to new content only; existing drafts and scheduled posts stay as they are.
 
@@ -167,10 +169,11 @@ Approved versions are never edited. A change makes a new version that applies to
 | `POST /strategy` (`Idempotency-Key`) | Saves answers and builds a draft |
 | `PATCH /strategy/:id` | Edits a draft (with `version`) |
 | `POST /strategy/:id/approve` | Approves it |
+| `POST /strategy/revise` | Makes an editable copy of the approved version |
 
 - Contracts: `packages/contracts/src/strategy`.
 - AI: task `strategy.generate` in `modules/ai/tasks/strategy`, one structured call; output validated, then checked by code against the ranges.
-- API: `modules/strategy` for the form, job and approval; storage is reached through `MemoryService`. The planned strategist agent (`docs/COPILOT_AGENT.md`) uses this service rather than adding a second one.
+- API: `modules/strategy` for the form, job and approval; the table is read and written only by `StrategyStore` in `modules/memory`. The rules code enforces are in `modules/strategy/plan-content.ts`, and the choice of pillar for each idea in `modules/studio/ideas/strategy-slots.ts`. The planned strategist agent (`docs/COPILOT_AGENT.md`) uses this service rather than adding a second one.
 - Web: `features/strategy`, including the popup, form, review screen and print page. All screens need loading, empty, error and success states and a 360 px layout.
 
 **Cost to the owner:** the first strategy is free. Rebuilds are limited (proposed: 3 a month).
@@ -205,9 +208,9 @@ Done when:
 
 **Phase 4: learning.** Planned against published per pillar, suggested changes from results, and uploading the owner's own strategy.
 
-## 14. Decisions to confirm
+## 14. Decisions (2026-12-28)
 
-| Question | Proposed |
+| Question | Decision |
 |---|---|
 | Daily ideas once a strategy exists? | Keep 4 and 4; scheduled ideas first |
 | Free plan? | Gets a strategy, without reels |

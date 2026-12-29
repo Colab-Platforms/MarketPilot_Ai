@@ -17,6 +17,7 @@
   "status": { "creating": "Creating", "ready": "Ready", "failed": "Failed" },
   "seed": { "from": "From idea:", "stop": "Stop using this idea" },
   "ideas": {
+    "planned": "Planned today",
     "titlePost": "Post ideas for today",
     "titleReel": "Reel ideas for today",
     "everyMorning": "· new ideas every morning",

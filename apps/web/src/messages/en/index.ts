@@ -14,7 +14,8 @@ import onboarding from './onboarding.json';
 import reels from './reels.json';
 import settings from './settings.json';
 import shell from './shell.json';
+import strategy from './strategy.json';
 import support from './support.json';
 
-const messages = { analytics, auth, billing, brand, calendar, canva, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell, support };
+const messages = { analytics, auth, billing, brand, calendar, canva, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell, strategy, support };
 export default messages;

@@ -4,6 +4,8 @@ Every brand gets 4 new post ideas and 4 new reel ideas each day, shown at the to
 
 Read this before touching `modules/studio/ideas`, the `ideas.*` AI tasks or the ideas row on Create.
 
+With an approved content strategy, each idea belongs to a pillar and today's scheduled ones come first (`docs/CONTENT_STRATEGY.md` section 9). The rules below still apply.
+
 ## Decisions (2026-12-02)
 
 | Question | Decision |

@@ -54,8 +54,10 @@ import { loadStoryboardDirectorGuidance } from './tasks/reel/video-director-prom
 import { writeDailyIdeas, type DailyIdeasResult } from './tasks/ideas/daily-ideas.task';
 import type { DailyIdeasInput } from './tasks/ideas/daily-ideas-prompt';
 import { writeCaptions, type CaptionInput, type CaptionResult } from './tasks/caption/caption.task';
+import { writeStrategy, type StrategyResult } from './tasks/strategy/strategy.task';
+import type { StrategyInput } from './tasks/strategy/strategy-prompt';
 import type { ModelTier } from './tasks/task-definition';
-import { CAPTION_TASKS, CONVERSE_TASKS, IDEA_TASKS, IMAGE_TASKS, REEL_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
+import { CAPTION_TASKS, CONVERSE_TASKS, IDEA_TASKS, IMAGE_TASKS, REEL_TASKS, STRATEGY_TASKS, STRUCTURED_TASKS, type ConverseTask, type StructuredTask } from './tasks/task-routing';
 
 // ADR 0002: vectors are halfvec(1024).
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -251,6 +253,13 @@ export class AiService {
     const tier = IDEA_TASKS['ideas.daily'];
     return this.timed('ideas.daily', this.tierModels[tier] ?? 'unconfigured', () =>
       writeDailyIdeas(this.llm, this.modelFor(tier), input),
+    );
+  }
+
+  writeStrategy(input: StrategyInput): Promise<StrategyResult> {
+    const tier = STRATEGY_TASKS['strategy.generate'];
+    return this.timed('strategy.generate', this.tierModels[tier] ?? 'unconfigured', () =>
+      writeStrategy(this.llm, this.modelFor(tier), input),
     );
   }
 

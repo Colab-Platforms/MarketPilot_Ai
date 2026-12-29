@@ -65,3 +65,6 @@ export {
 } from '@/infra/llm-providers';
 export type { DailyIdeasInput, IdeaSignal, IdeaSlot } from './tasks/ideas/daily-ideas-prompt';
 export type { DailyIdeaDraft, DailyIdeasResult } from './tasks/ideas/daily-ideas.task';
+export type { StrategyInput } from './tasks/strategy/strategy-prompt';
+export type { StrategyAnswer } from './tasks/strategy/strategy-prompt';
+export type { StrategyResult } from './tasks/strategy/strategy.task';

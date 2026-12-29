@@ -262,6 +262,25 @@ export class IdeasService {
     );
   }
 
+  // After a new content strategy is approved, today's ideas are made again, unless the owner has
+  // already acted on them or a plan holds one.
+  async refreshToday(workspaceId: string): Promise<void> {
+    const { count } = await this.prisma.withTenant(workspaceId, async (tx) => {
+      const brandId = await this.profiles.brandIdOf(tx, workspaceId);
+      return tx.ideaBatch.updateMany({
+        where: {
+          brandId,
+          day: dayAsDate(localDay()),
+          scope: ALL_PRODUCTS_SCOPE,
+          status: { in: ['ready', 'failed'] },
+          ideas: { none: { OR: [{ status: 'used' }, { claimedByPlanId: { not: null } }] } },
+        },
+        data: { status: 'queued', attempts: 0, leaseUntil: null, message: null, finishedAt: null },
+      });
+    });
+    if (count > 0) this.scanner.wake();
+  }
+
   // Puts today's failed batches back in the queue. Ready batches are left alone so used ideas stay.
   async rebuildFailed(principal: AuthPrincipal, kind: IdeaKind): Promise<{ requeued: number }> {
     if (!REBUILD_ROLES.has(principal.role)) throw new DomainError(ErrorCode.Forbidden, 'Only an owner or admin can rebuild ideas', 403);
@@ -363,5 +382,7 @@ function presentIdea(row: IdeaRow): DailyIdea | null {
     format: row.format,
     prefill: prefill.data,
     status: row.status,
+    pillar: row.pillarName,
+    planned: row.planned,
   };
 }
