@@ -48,10 +48,12 @@ export function pickRecipes(input: PickRecipesInput): DesignRecipe[] {
   const recent = new Set(input.recentRecipeIds.slice(0, RECENT_HELD_BACK));
   const count = Math.max(MIN_CANDIDATES, input.variants + 2);
 
-  const subject: OfferingKind = input.offeringKind ?? 'product';
+  const subject = input.offeringKind ?? 'brand';
+  // Brand directions never mention an item; the others all assume one, even without `only`.
+  const suits = (r: DesignRecipe) => (subject === 'brand' ? r.only === 'brand' : !r.only || r.only === subject);
 
   return input.recipes
-    .filter((r) => r.designs.includes(input.design) && (!r.only || r.only === subject))
+    .filter((r) => r.designs.includes(input.design) && suits(r))
     .map((recipe) => {
       const fits = recipe.fits.length === 0 ? 0.5 : recipe.fits.some((k) => mentions(categoryWords, k)) ? 2 : categoryWords.length > 0 ? -1 : 0;
       const occasion = recipe.occasions.some((k) => mentions(requestWords, k)) ? 2 : 0;

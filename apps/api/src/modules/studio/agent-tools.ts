@@ -3,6 +3,9 @@ import { z } from 'zod';
 import {
   BRIEF_MAX_CHARS,
   BRIEF_MIN_CHARS,
+  CAROUSEL_DEFAULT_SLIDES,
+  CAROUSEL_MAX_SLIDES,
+  CAROUSEL_MIN_SLIDES,
   ErrorCode,
   BUTTON_TEXT_MAX_CHARS,
   HEADLINE_MAX_CHARS,
@@ -101,6 +104,17 @@ const generateArgs = z
       .max(MAX_IMAGE_VARIANTS)
       .default(1)
       .describe('Number of different options. Leave at 1 unless the owner asks for options or choices.'),
+    slides: z
+      .number()
+      .int()
+      .min(CAROUSEL_MIN_SLIDES)
+      .max(CAROUSEL_MAX_SLIDES)
+      .nullable()
+      .default(null)
+      .describe(
+        `Only when the owner asks for a carousel or swipe post: the number of slides (${CAROUSEL_DEFAULT_SLIDES} unless they say). ` +
+          'The brief is then the story the slides tell, and headline is the cover headline. Null for ordinary images.',
+      ),
   })
   .strict();
 
@@ -180,7 +194,7 @@ export class StudioAgentTools implements AgentToolSource {
       description:
         'Create post images in the brand\'s style as drafts. Use only when the owner asks ' +
         'for an image, picture, photo, creative or visual. Takes about a minute; images then appear in this chat ' +
-        'and on the Create page. Not for captions or text-only ideas. ' +
+        'and on the Create page. Also makes carousels (set slides). Not for captions or text-only ideas. ' +
         'For a designed ad, also give a headline, a subheading and button text that fit the idea.',
       args: generateArgs,
       roles: GENERATE_ROLES,
@@ -189,8 +203,8 @@ export class StudioAgentTools implements AgentToolSource {
       summarize: (g) =>
         g.status === 'failed'
           ? `The images could not be started: ${g.message ?? 'unknown reason'}`
-          : `Started creating ${g.variants === 1 ? 'one image' : `${g.variants} different options`}. Not ready yet: ` +
-            'tell the owner they will appear below in this chat in about a minute, and also on the Create page. ' +
+          : `Started creating ${g.slides ? `a carousel of ${g.slides} slides` : g.variants === 1 ? 'one image' : `${g.variants} different options`}. Not ready yet: ` +
+            `tell the owner they will appear below in this chat in ${g.slides ? 'a few minutes' : 'about a minute'}, and also on the Create page. ` +
             'Do not describe them as if you had seen them.',
       render: (g): ImageGenerationBlock => ({
         type: 'image_generation',
@@ -250,6 +264,7 @@ export class StudioAgentTools implements AgentToolSource {
         showLogo: from.showLogo,
         variants: args.variants,
         sourceImageId: args.imageId,
+        slides: null,
       },
       ctx.idempotencyKey,
     );
@@ -274,6 +289,7 @@ export class StudioAgentTools implements AgentToolSource {
         subheadingFontName: args.subheadingFontName || null,
         sourceImageId: null,
         variants: args.variants,
+        slides: args.slides,
       },
       ctx.idempotencyKey,
     );

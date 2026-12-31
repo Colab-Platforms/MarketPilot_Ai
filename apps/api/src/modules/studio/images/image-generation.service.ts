@@ -13,13 +13,14 @@ import { DomainError } from '@/common';
 import type { Env } from '@/config';
 import { PrismaService, type TenantTx } from '@/infra/prisma';
 import { MediaStoragePort } from '@/infra/storage';
-import { AiService, DESIGN_RECIPES, type DesignRecipe } from '@/modules/ai';
+import { AiService, DESIGN_RECIPES, type CarouselPlanInput, type DesignRecipe } from '@/modules/ai';
 import { CreditService } from '@/modules/billing';
 import { AssetFeedbackService, type OutputAssetState } from '@/modules/assets';
 import { BrandProfileService } from '@/modules/brand';
 import type { AuthPrincipal } from '@/modules/identity';
-import { MemoryService } from '@/modules/memory';
-import { resolveInput, toImageBrief } from './image-brief';
+import { MemoryService, type VisualContext } from '@/modules/memory';
+import { CarouselJobRunner } from './carousel-job.runner';
+import { resolveInput, toImageBrief, type ResolvedImageInput } from './image-brief';
 import { toImageGeneration, type GenerationRow } from './image-generation.mapper';
 import { ImageJobRunner } from './image-job.runner';
 import { RecipeHistoryReader } from './recipe-history.reader';
@@ -60,6 +61,7 @@ export class ImageGenerationService {
     private readonly profiles: BrandProfileService,
     private readonly memory: MemoryService,
     private readonly runner: ImageJobRunner,
+    private readonly carousels: CarouselJobRunner,
     private readonly references: StyleReferenceReader,
     private readonly feedback: AssetFeedbackService,
     private readonly credits: CreditService,
@@ -94,20 +96,23 @@ export class ImageGenerationService {
       });
     }
     const resolved = resolveInput(input, context);
+    // An edit changes one picture, so it is never a carousel.
+    if (input.sourceImageId) resolved.slides = null;
+    const requested = resolved.slides ?? input.variants;
     const editImageUrl = input.sourceImageId ? (await this.source(workspaceId, input.sourceImageId)).url : null;
 
     let created: GenerationRow;
     let candidates: DesignRecipe[] = [];
     try {
       created = await this.prisma.withTenant(workspaceId, async (tx) => {
-        await this.assertWithinLimits(tx, workspaceId, input.variants, idempotencyKey.startsWith(PLANNED_KEY_PREFIX));
+        await this.assertWithinLimits(tx, workspaceId, requested, idempotencyKey.startsWith(PLANNED_KEY_PREFIX));
         const styleReferenceUrls = await this.references.pick(tx, brandId, context.recentPostUrls, {
           design: resolved.design,
           productId: context.product?.id ?? null,
         });
         const history = await this.recipes.read(tx, brandId);
         // An edit keeps the source's design, so there is no new concept to choose.
-        candidates = editImageUrl ? [] : pickRecipes({
+        candidates = editImageUrl || resolved.slides ? [] : pickRecipes({
           recipes: DESIGN_RECIPES,
           design: resolved.design,
           category: context.facts.filter((f) => f.key === 'category' || f.key === 'subcategory').map((f) => f.value).join(', '),
@@ -128,7 +133,7 @@ export class ImageGenerationService {
             input: resolved,
             productId: context.product?.id ?? null,
             productName: context.product?.name ?? null,
-            requested: input.variants,
+            requested,
             styleReferenceUrls,
           },
           include: { outputs: true },
@@ -143,9 +148,34 @@ export class ImageGenerationService {
     }
 
     const brief = { ...toImageBrief(resolved, context, created.styleReferenceUrls, editImageUrl), layoutSeed: randomInt(LAYOUT_SEEDS) };
-    const job = { generationId: created.id, workspaceId, brief, variants: input.variants, candidates };
-    void this.runner.run(job).catch((error: unknown) => this.runner.fail(workspaceId, created.id, error));
+    const fail = (error: unknown) => this.runner.fail(workspaceId, created.id, error);
+    if (resolved.slides) {
+      const plan = await this.carouselPlan(workspaceId, brandId, resolved, context);
+      void this.carousels.run({ generationId: created.id, workspaceId, brief, plan }).catch(fail);
+    } else {
+      void this.runner.run({ generationId: created.id, workspaceId, brief, variants: input.variants, candidates }).catch(fail);
+    }
     return toImageGeneration(created);
+  }
+
+  // What the slide writer is told: the Business Brain, and the approved strategy's voice and look.
+  private async carouselPlan(workspaceId: string, brandId: string, input: ResolvedImageInput, context: VisualContext): Promise<CarouselPlanInput> {
+    const brand = await this.memory.ideaContext(workspaceId, brandId);
+    const { strategy } = brand;
+    const business = [
+      brand.contextText,
+      brand.offerings.length ? `Products and services: ${brand.offerings.slice(0, 12).map((o) => o.name).join(', ')}` : '',
+      strategy ? `Approved voice: ${strategy.messaging.voice} Storytelling: ${strategy.messaging.storytelling} Call to action: ${strategy.messaging.callToAction}` : '',
+      strategy ? `Approved creative direction: ${strategy.creativeDirection}` : '',
+    ];
+    return {
+      brandName: context.brandName,
+      business: business.filter(Boolean).join('\n'),
+      request: input.brief,
+      slides: input.slides!,
+      headline: input.headline,
+      product: context.product ? { name: context.product.name, description: context.product.description } : null,
+    };
   }
 
   // One generated image with the settings it was made with. RLS keeps it to this workspace.

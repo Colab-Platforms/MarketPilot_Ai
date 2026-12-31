@@ -17,6 +17,7 @@
   "status": { "creating": "Creating", "ready": "Ready", "failed": "Failed" },
   "seed": { "from": "From idea:", "stop": "Stop using this idea" },
   "ideas": {
+    "carousel": "Carousel · {count} slides",
     "planned": "Planned today",
     "titlePost": "Post ideas for today",
     "titleReel": "Reel ideas for today",
@@ -74,6 +75,16 @@
     "other": { "label": "Other", "hint": "Type a font name" }
   },
   "form": {
+    "postType": "Post type",
+    "postTypeSingle": "Single image",
+    "postTypeCarousel": "Carousel",
+    "slideCount": "Slides",
+    "slidesValue": "{count} slides",
+    "eachSlide": "One story told over these slides, in one matching style.",
+    "generateCarousel": "Generate carousel",
+    "carouselNote": "Makes {count} slides that post together. Takes a few minutes.",
+    "coverHeadline": "Cover headline",
+    "carouselWords": "We write the words for every slide. A cover headline you type is printed as it is.",
     "title": "Image settings",
     "description": "Describe the image. Everything else is optional and follows your brand profile.",
     "note": "Makes {count, plural, one {# option} other {# options}} to choose from. Usually under a minute.",
@@ -120,6 +131,10 @@
     "eachOption": "Each option is a separate image to choose from."
   },
   "results": {
+    "makingCarousel": "Writing and drawing {count} slides. This takes a few minutes.",
+    "slides": "Carousel slides",
+    "slide": "Slide {n}",
+    "onePost": "Schedule as one post",
     "firstTitle": "Your first images will show up here",
     "firstBody": "Describe what the image should show, pick a product or service if you like, then press Generate.",
     "latest": "Latest",

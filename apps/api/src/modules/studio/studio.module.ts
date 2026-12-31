@@ -6,6 +6,7 @@ import { BrandModule } from '@/modules/brand';
 import { MemoryModule } from '@/modules/memory';
 import { StudioAgentTools } from './agent-tools';
 import { ImageGenerationService } from './images/image-generation.service';
+import { CarouselJobRunner } from './images/carousel-job.runner';
 import { ImageJobRunner } from './images/image-job.runner';
 import { RecipeHistoryReader } from './images/recipe-history.reader';
 import { StyleReferenceReader } from './images/style-reference.reader';
@@ -33,6 +34,7 @@ import { IdeasService } from './ideas/ideas.service';
   providers: [
     ImageGenerationService,
     ImageJobRunner,
+    CarouselJobRunner,
     StyleReferenceReader,
     RecipeHistoryReader,
     StudioAgentTools,

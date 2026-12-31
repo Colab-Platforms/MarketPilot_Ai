@@ -64,32 +64,41 @@ Calculated in code from the intake, not by AI. Starting thresholds, to tune with
 
 ## 6. Pillars
 
-A strategy has 3 to 5 pillars, named for the business. Each has:
+A strategy has 3 to 5 pillars. Each takes a different category and together they cover at least three of the four groups. The catalogue the model is given is `packages/contracts/src/strategy/categories.ts`.
+
+| Group | Category | Id |
+|---|---|---|
+| Brand building | Brand storytelling | `brand_story` |
+| Brand building | Lifestyle and brand identity | `lifestyle` |
+| Brand building | Culture and behind the scenes | `behind_the_scenes` |
+| Educational | Educational and informative | `educational` |
+| Educational | Industry insights and thought leadership | `insights` |
+| Educational | Tips and problem solving | `tips` |
+| Product and sales | Product and service showcase | `showcase` |
+| Product and sales | Promotion and conversion | `promotion` |
+| Product and sales | Social proof and testimonials | `social_proof` |
+| Engagement and community | Interactive and engagement | `interactive` |
+| Engagement and community | Community and user-generated content | `community` |
+| Engagement and community | Entertainment and trending | `entertainment` |
 
 | Part | Meaning |
 |---|---|
-| Name | For example Education, Product, Lifestyle, Social proof, Engagement |
-| Content type | One of `educational`, `promotional`, `entertaining`, `community` |
-| Themes | 2 to 5 subjects to post about |
+| Name | A name of its own for this business, not the category name |
+| Category | One of the twelve above |
+| Themes | 3 to 5 narrow subjects naming real products, questions or occasions |
+| Examples | 3 posts the business could publish next week |
 | Formats and counts | Image posts by the week, reels by the month |
-| Messaging | Angle, storytelling approach, typical call to action |
-| Creative direction | Look, composition, references from the brand's own colours, recent posts and liked images |
+| Messaging and creative direction | Angle, call to action and look |
 | Needs | What the owner must provide before the pillar can run |
 | State | `active` or `paused` |
 
-A pillar whose needs are not met is paused and says what is missing. Social proof stays paused without real reviews.
+Code adds needs whatever the model says: `social_proof` and `community` need real customer reviews, `behind_the_scenes` needs real photos. A pillar whose needs are not met is paused and says what is missing.
+
+Selling categories (`showcase`, `promotion`) are capped at 40% of the week for a new brand and 50% otherwise.
 
 Format (image, carousel, reel) and purpose (pillar) are separate. Any pillar can use any format that suits it.
 
-### Example: fitness supplement brand
-
-| Pillar | Type | Themes | Format | Per week | Needs |
-|---|---|---|---|---|---|
-| Education | Educational | Protein, nutrition, fitness knowledge | Carousel | 1 | Nothing |
-| Product | Promotional | Benefits, ingredients | Product reel | 1 | Product photos, true claims |
-| Lifestyle | Entertaining | Gym routines, fitness habits | Image | 1 | Nothing |
-| Social proof | Community | Customer experiences | Image | 1 | Real reviews |
-| Engagement | Community | Challenges, questions | Image | 1 | Nothing |
+Strategies written with the earlier four types are mapped to categories when read.
 
 ## 7. Volume and credits
 
@@ -114,7 +123,7 @@ Code must:
 3. Positioning: the brand's.
 4. Competitors' positioning, from verified `brand_competitor` rows. Their follower counts and posting mix appear only when we actually have them.
 5. Pillars and themes.
-6. Content mix across educational, promotional, entertaining and community.
+6. Content mix across the four groups.
 7. Recommended formats and a four-week schedule (day, pillar, format).
 8. Messaging and storytelling approach.
 9. Creative direction and visual references.
@@ -183,7 +192,7 @@ Approved versions are never edited. A change makes a new version that applies to
 | Format | Today | Work |
 |---|---|---|
 | Single image with a product | Works | None |
-| Single image without a product | Accepted by image creation | Better layouts for quotes, tips and questions |
+| Single image without a product | Works. Product-free instructions and brand creative recipes; a pillar's `usesProduct` covers its pictures only, so a brand pillar with reels keeps brand pictures | Better layouts for quotes, tips and questions |
 | Carousel | Can be published, not generated | New flow: slide plan (cover, points, closing), then 3 to 5 pictures in one consistent style; review and redo per slide |
 | Product reel | Works | None |
 | Brand reel (no product) | Not possible: creating a reel requires a product | New brief and storyboard path without a product |
@@ -201,6 +210,8 @@ Done when:
 - A Free workspace is never recommended reels.
 - With no approved strategy, behaviour is unchanged.
 - Cross-tenant tests cover the new tables.
+
+**Carousels (built, ahead of phase 2).** Create > Images > Carousel makes 3 to 7 slides: `carousel.plan` writes them, the cover is drawn, and the other slides are drawn with the cover as their reference. It is one `studio_generation` with `input.slides` set; output order is `created_at`. A pillar has `carouselsPerMonth` (counted in credits as 5 images each). On a scheduled carousel day one daily post idea carries `prefill.slides`, so Use, Plan my week and the planner all make a carousel from it; the copilot's `image.generate` takes `slides` when the owner asks. Plan my week also gives each of its posts a pillar.
 
 **Phase 2: new formats.** Carousel generation, better no-product images, brand reels. Each one becomes recommendable when it ships, and owners are offered an updated strategy.
 

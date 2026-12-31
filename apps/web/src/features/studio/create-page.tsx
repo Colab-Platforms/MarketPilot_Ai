@@ -29,6 +29,7 @@ const retryInput = (g: ImageGeneration): CreateImageGenerationInput => ({
   headline: g.headline,
   subheading: g.subheading,
   buttonText: g.buttonText,
+  slides: g.slides,
   design: g.design,
   showLogo: g.showLogo,
   variants: g.variants,

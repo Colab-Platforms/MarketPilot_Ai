@@ -49,6 +49,8 @@ export const planItemSchema = z.object({
   message: z.string().nullable(),
   // The idea was made for a different product than the post now has; it must be made again before confirmation.
   needsRegenerate: z.boolean().default(false),
+  // Set when this post is a carousel, which costs as much as its pictures.
+  slides: z.number().int().nullable().default(null),
 });
 export type PlanItem = z.infer<typeof planItemSchema>;
 

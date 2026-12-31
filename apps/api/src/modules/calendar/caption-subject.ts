@@ -19,6 +19,9 @@ interface Concept {
   recipeId?: unknown;
   scene?: unknown;
   headline?: unknown;
+  // Set for carousel slides, which are told apart by their picture.
+  url?: unknown;
+  body?: unknown;
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, MAX_TEXT_CHARS) : null);
@@ -57,10 +60,14 @@ export async function captionSubject(tx: TenantTx, brandId: string, assetIds: st
     const made = output?.generation ?? renders.find((r) => r.id === asset.reelRenderId)?.project;
     if (made?.productId) productIds.add(made.productId);
     const input = output?.generation.input as { brief?: unknown; headline?: unknown } | undefined;
-    const concept = (output?.generation.concepts as Concept[] | undefined)?.find((c) => c.recipeId === output?.recipeId);
+    const concepts = output?.generation.concepts as Concept[] | undefined;
+    const slide = concepts?.find((c) => c.url === asset.url);
+    const concept = slide ?? concepts?.find((c) => c.recipeId === output?.recipeId);
     const brief = text(input?.brief);
     const scene = text(concept?.scene);
-    const headline = text(input?.headline) ?? text(concept?.headline);
+    // The owner's headline is the cover's alone; every other slide has its own.
+    const headline = slide ? text(slide.headline) : (text(input?.headline) ?? text(concept?.headline));
+    const body = text(slide?.body);
     return [
       asset.kind === 'video' ? 'A video' : 'A picture',
       asset.name ? `file name: ${asset.name}` : null,
@@ -68,6 +75,7 @@ export async function captionSubject(tx: TenantTx, brandId: string, assetIds: st
       brief ? `asked for: ${brief}` : null,
       scene ? `scene: ${scene}` : null,
       headline ? `text on it: ${headline}` : null,
+      body ? `smaller text: ${body}` : null,
     ]
       .filter(Boolean)
       .join('; ');

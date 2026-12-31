@@ -31,6 +31,7 @@ export { domainOf } from './tasks/competitors-discover/verify-competitors';
 export * from './tasks/competitor-profile/competitor-profile';
 export { marketOf, type Market, type MarketSignals } from './tasks/competitors-discover/market';
 export type { ImageBrief, ImageBriefConcept } from './tasks/image-generate/image-prompt';
+export type { CarouselPlanInput } from './tasks/carousel/carousel-plan.task';
 export { DESIGN_RECIPES, recipeById, type DesignRecipe } from './tasks/image-concept/recipes';
 export {
   IMAGE_CONCEPT_PROMPT_VERSION,

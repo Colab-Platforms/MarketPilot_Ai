@@ -27,7 +27,7 @@ export interface ReviewSource {
 
 export function toReview(
   plan: ReviewSource,
-  ideas: { id: string; title: string; hook: string; productId: string | null }[],
+  ideas: { id: string; title: string; hook: string; productId: string | null; prefill?: Prisma.JsonValue }[],
   // Names of the products and services the posts are about.
   productNames: ReadonlyMap<string, string>,
 ): PlanReview {
@@ -57,6 +57,7 @@ export function toReview(
         productName: item.productId ? (productNames.get(item.productId) ?? null) : null,
         // The idea was written for another product: it must be made again before the plan is confirmed.
         needsRegenerate: (idea?.productId ?? null) !== (item.productId ?? null),
+        slides: (idea?.prefill as { slides?: number | null } | null)?.slides ?? null,
         platforms: item.platforms as PostPlatform[],
         status: item.status as PlanReview['items'][number]['status'],
         message: item.message,

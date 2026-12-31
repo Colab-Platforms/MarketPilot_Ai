@@ -26,7 +26,7 @@ export class ImagePlanHandler implements PlanFormatHandler {
   async start({ actor, item, timeZone }: PlanStepContext): Promise<PlanItemPatch> {
     if (hasPassed(item, timeZone)) return { status: 'failed', message: SLOT_PASSED };
     const idea = await this.ideaOf(actor.workspaceId, item);
-    const { brief, format, productId, headline, design } = idea.prefill;
+    const { brief, format, productId, headline, design, slides } = idea.prefill;
     const input = createImageGenerationSchema.parse({
       brief: brief.length >= 10 ? brief : `${idea.title}. ${idea.hook}`,
       format,
@@ -34,6 +34,7 @@ export class ImagePlanHandler implements PlanFormatHandler {
       headline,
       design,
       variants: 1,
+      slides,
     });
     const generation = await this.images.create(actor, input, `${PLANNED_KEY_PREFIX}${item.id}`);
     await this.ideas.markDrafted(actor.workspaceId, idea.id, generation.id);
@@ -44,15 +45,17 @@ export class ImagePlanHandler implements PlanFormatHandler {
     if (hasPassed(item, timeZone)) return { status: 'failed', message: SLOT_PASSED };
     const generation = await this.images.get(actor, item.generationId!);
     if (generation.status === 'queued' || generation.status === 'running') return null;
-    const assetId = generation.images[0]?.assetId;
-    if (!assetId) return { status: 'failed', message: generation.message ?? GENERIC };
+    // A carousel posts all its slides in order; anything else posts its one picture.
+    const pictures = generation.slides ? generation.images : generation.images.slice(0, 1);
+    const assetIds = pictures.flatMap((picture) => (picture.assetId ? [picture.assetId] : []));
+    if (assetIds.length === 0) return { status: 'failed', message: generation.message ?? GENERIC };
 
     const idea = await this.ideaOf(actor.workspaceId, item);
-    const { caption, hashtags } = await this.captionFor(actor, idea, assetId, platforms);
+    const { caption, hashtags } = await this.captionFor(actor, idea, assetIds, platforms);
     const post = await this.posts.create(
       actor,
       createPostSchema.parse({
-        assetIds: [assetId],
+        assetIds,
         platforms,
         title: idea.title.slice(0, 120),
         caption,
@@ -66,10 +69,10 @@ export class ImagePlanHandler implements PlanFormatHandler {
   }
 
   // A draft without a written caption is still worth showing: the owner approves or edits it.
-  private async captionFor(actor: PlanStepContext['actor'], idea: PlanIdea, assetId: string, platforms: PostPlatform[]) {
+  private async captionFor(actor: PlanStepContext['actor'], idea: PlanIdea, assetIds: string[], platforms: PostPlatform[]) {
     try {
       const note = `${idea.title}. ${idea.hook} ${idea.reason}`.slice(0, 500);
-      const { options } = await this.captions.suggest(actor, { assetIds: [assetId], platforms, note });
+      const { options } = await this.captions.suggest(actor, { assetIds, platforms, note });
       if (options[0]) return options[0];
     } catch (error) {
       this.logger.warn(`Caption for a planned post failed (${error instanceof Error ? error.message : 'unknown'})`);

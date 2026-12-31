@@ -1,5 +1,6 @@
 import {
   MAX_PIECES_PER_WEEK,
+  MAX_CAROUSELS_PER_MONTH,
   MAX_PILLARS,
   MAX_REELS_PER_MONTH,
   MAX_THEMES,
@@ -11,6 +12,7 @@ import {
   type BrandStage,
   type EditStrategy,
   type Pillar,
+  type PillarCategory,
   type PillarNeed,
   type StrategyDocument,
   type StrategyIntake,
@@ -58,6 +60,21 @@ export function planLimits(input: {
   };
 }
 
+// What a category cannot run without, whatever the model says: nothing about customers is invented.
+const CATEGORY_NEEDS: Partial<Record<PillarCategory, PillarNeed>> = {
+  social_proof: 'customer_reviews',
+  community: 'customer_reviews',
+  behind_the_scenes: 'behind_the_scenes',
+};
+const needsOf = (category: PillarCategory, needs: readonly PillarNeed[]): PillarNeed[] => {
+  const required = CATEGORY_NEEDS[category];
+  return [...new Set(required ? [...needs, required] : needs)];
+};
+const SELLING = new Set<PillarCategory>(['showcase', 'promotion']);
+// About pictures only: a reel is always about a product, whatever its pillar.
+const picturesProduct = (category: PillarCategory, proposed: boolean, limits: PlanLimits) =>
+  limits.hasProducts && (proposed || category === 'showcase');
+
 export function missingNeeds(needs: readonly PillarNeed[], intake: Pick<StrategyIntake, 'canProvide' | 'reviews'>): PillarNeed[] {
   return needs.filter((need) => (need === 'customer_reviews' ? !intake.reviews.trim() : !intake.canProvide.includes(need)));
 }
@@ -74,13 +91,15 @@ function uniqueKey(name: string, taken: Set<string>): string {
   return key;
 }
 
-const sumOf = (pillars: Pillar[], count: 'imagesPerWeek' | 'reelsPerMonth') => pillars.reduce((sum, p) => sum + p[count], 0);
-const largest = (pillars: Pillar[], count: 'imagesPerWeek' | 'reelsPerMonth') =>
+type Count = 'imagesPerWeek' | 'reelsPerMonth' | 'carouselsPerMonth';
+const sumOf = (pillars: Pillar[], count: Count) => pillars.reduce((sum, p) => sum + p[count], 0);
+const largest = (pillars: Pillar[], count: Count) =>
   // Later pillars give way first: the model lists the most important ones first.
   [...pillars].reverse().reduce<Pillar | null>((best, p) => (p[count] > (best?.[count] ?? 0) ? p : best), null);
-const piecesPerWeek = (pillars: Pillar[]) => sumOf(pillars, 'imagesPerWeek') + Math.ceil(sumOf(pillars, 'reelsPerMonth') / SCHEDULE_WEEKS);
+const piecesPerWeek = (pillars: Pillar[]) =>
+  sumOf(pillars, 'imagesPerWeek') + Math.ceil((sumOf(pillars, 'reelsPerMonth') + sumOf(pillars, 'carouselsPerMonth')) / SCHEDULE_WEEKS);
 
-function takeOne(pillars: Pillar[], count: 'imagesPerWeek' | 'reelsPerMonth'): boolean {
+function takeOne(pillars: Pillar[], count: Count): boolean {
   const from = largest(pillars, count);
   if (!from) return false;
   from[count] -= 1;
@@ -91,29 +110,29 @@ function takeOne(pillars: Pillar[], count: 'imagesPerWeek' | 'reelsPerMonth'): b
 function fit(pillars: Pillar[], limits: PlanLimits, stage: BrandStage): void {
   const running = pillars.filter(isPillarRunning);
   for (const pillar of pillars) {
-    if (pillar.reelsPerMonth > 0 && (!pillar.usesProduct || limits.reelsPerMonth === 0)) {
+    if (pillar.reelsPerMonth > 0 && limits.reelsPerMonth === 0) {
       pillar.reelsPerMonth = 0;
       pillar.imagesPerWeek = Math.max(1, pillar.imagesPerWeek);
     }
   }
   while (sumOf(running, 'reelsPerMonth') > limits.reelsPerMonth && takeOne(running, 'reelsPerMonth'));
 
-  const promotional = running.filter((p) => p.type === 'promotional');
+  const promotional = running.filter((p) => SELLING.has(p.category));
   const maxPromotional = Math.max(1, Math.floor(limits.piecesPerWeek * PROMOTIONAL_SHARE[stage]));
   while (sumOf(promotional, 'imagesPerWeek') > maxPromotional && takeOne(promotional, 'imagesPerWeek'));
 
   while (piecesPerWeek(running) > limits.piecesPerWeek) {
-    if (!takeOne(running, 'imagesPerWeek') && !takeOne(running, 'reelsPerMonth')) break;
+    if (!takeOne(running, 'imagesPerWeek') && !takeOne(running, 'carouselsPerMonth') && !takeOne(running, 'reelsPerMonth')) break;
   }
   for (const pillar of running) {
-    if (pillar.imagesPerWeek + pillar.reelsPerMonth === 0 && piecesPerWeek(running) < limits.piecesPerWeek) pillar.imagesPerWeek = 1;
+    if (pillar.imagesPerWeek + pillar.reelsPerMonth + pillar.carouselsPerMonth === 0 && piecesPerWeek(running) < limits.piecesPerWeek) pillar.imagesPerWeek = 1;
   }
 
   if (limits.monthlyCredits === null) return;
   const budget = limits.monthlyCredits * (1 - HEADROOM);
   const counts = () => running.map((p) => ({ ...p, running: true }));
   while (estimateMonthlyCredits(counts()) > budget) {
-    if (!takeOne(running, 'reelsPerMonth') && !takeOne(running, 'imagesPerWeek')) break;
+    if (!takeOne(running, 'reelsPerMonth') && !takeOne(running, 'carouselsPerMonth') && !takeOne(running, 'imagesPerWeek')) break;
   }
 }
 
@@ -130,19 +149,21 @@ export function buildDocument(
   const pillars: Pillar[] = answer.pillars.slice(0, MAX_PILLARS).map((proposed) => {
     const name = clip(proposed.name, 40) || 'Pillar';
     const reelsPerMonth = whole(proposed.reelsPerMonth, MAX_REELS_PER_MONTH);
-    const needs = [...new Set(proposed.needs)];
+    const needs = needsOf(proposed.category, proposed.needs);
     return {
       key: uniqueKey(name, taken),
       name,
-      type: proposed.type,
+      category: proposed.category,
       themes: clipAll(proposed.themes, MAX_THEMES, 80),
-      usesProduct: limits.hasProducts && (proposed.usesProduct || reelsPerMonth > 0),
+      examples: clipAll(proposed.examples, 3, 220),
+      usesProduct: picturesProduct(proposed.category, proposed.usesProduct, limits),
       needs,
       messaging: clip(proposed.messaging, 400),
       creativeDirection: clip(proposed.creativeDirection, 400),
       why: clip(proposed.why, 300),
       imagesPerWeek: whole(proposed.imagesPerWeek, MAX_PIECES_PER_WEEK),
       reelsPerMonth,
+      carouselsPerMonth: whole(proposed.carouselsPerMonth, MAX_CAROUSELS_PER_MONTH),
       active: true,
       missing: missingNeeds(needs, intake),
     };
@@ -185,11 +206,14 @@ export function applyEdit(document: StrategyDocument, edit: EditStrategy, intake
     if (change.reelsPerMonth > 0 && limits.reelsPerMonth === 0) {
       throw new StrategyRuleError(limits.hasProducts ? 'Reels are not included in your plan' : 'Add a product before planning reels');
     }
-    const needs = before?.needs ?? [];
+    // A pillar moved to another category drops the old category's needs and ideas.
+    const kept = before?.category === change.category ? before : undefined;
+    const needs = needsOf(change.category, kept?.needs ?? []);
     return {
       key: before?.key ?? uniqueKey(change.name, taken),
-      usesProduct: (before?.usesProduct ?? false) || change.reelsPerMonth > 0,
+      usesProduct: kept?.usesProduct ?? picturesProduct(change.category, false, limits),
       needs,
+      examples: kept?.examples ?? [],
       messaging: before?.messaging ?? '',
       creativeDirection: before?.creativeDirection ?? '',
       why: before?.why ?? '',

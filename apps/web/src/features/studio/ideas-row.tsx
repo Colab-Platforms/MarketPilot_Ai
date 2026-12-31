@@ -80,6 +80,9 @@ function IdeaCard({ idea, picked, canUse, onUse, onDetails }: IdeaCardProps) {
         <ReasonTag idea={idea} />
         <Badge className="font-medium">{idea.format}</Badge>
         {idea.pillar ? <Badge tone="accent">{idea.pillar}</Badge> : null}
+        {idea.prefill.kind === 'post' && idea.prefill.slides ? (
+          <Badge tone="accent">{t('carousel', { count: idea.prefill.slides })}</Badge>
+        ) : null}
         {idea.planned ? <Badge tone="success">{t('planned')}</Badge> : null}
       </div>
       <h3 className="text-heading">{idea.title}</h3>

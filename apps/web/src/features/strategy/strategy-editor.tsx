@@ -4,16 +4,19 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Trash2 } from 'lucide-react';
 import {
+  MAX_CAROUSELS_PER_MONTH,
   MAX_PIECES_PER_WEEK,
   MAX_PILLARS,
   MAX_REELS_PER_MONTH,
   MAX_THEMES,
   MIN_PILLARS,
-  PILLAR_TYPES,
+  PILLAR_CATEGORIES,
+  PILLAR_CATEGORY_INFO,
+  PILLAR_GROUPS,
   estimateMonthlyCredits,
   type BrandStrategy,
   type EditStrategy,
-  type PillarType,
+  type PillarCategory,
   type StrategyDocument,
 } from '@marketpilot/contracts';
 import { Alert, Button, Card, Checkbox, Field, FieldGroup, Input, Select } from '@marketpilot/ui';
@@ -25,10 +28,11 @@ interface Row {
   id: string;
   key?: string;
   name: string;
-  type: PillarType;
+  category: PillarCategory;
   themes: string;
   imagesPerWeek: number;
   reelsPerMonth: number;
+  carouselsPerMonth: number;
   active: boolean;
   paused: boolean;
 }
@@ -38,10 +42,11 @@ const rowsOf = (document: StrategyDocument): Row[] =>
     id: p.key,
     key: p.key,
     name: p.name,
-    type: p.type,
+    category: p.category,
     themes: p.themes.join(', '),
     imagesPerWeek: p.imagesPerWeek,
     reelsPerMonth: p.reelsPerMonth,
+    carouselsPerMonth: p.carouselsPerMonth,
     active: p.active,
     paused: p.missing.length > 0,
   }));
@@ -75,10 +80,10 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
   const edit = (): EditStrategy => ({
     revision: strategy.revision,
     postingDays: days,
-    pillars: rows.map(({ key, name, type, themes, imagesPerWeek, reelsPerMonth, active }) => ({
+    pillars: rows.map(({ key, name, category, themes, imagesPerWeek, reelsPerMonth, carouselsPerMonth, active }) => ({
       ...(key && { key }),
       name: name.trim(),
-      type,
+      category,
       themes: themes
         .split(',')
         .map((theme) => theme.trim().slice(0, 80))
@@ -86,6 +91,7 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
         .slice(0, MAX_THEMES),
       imagesPerWeek,
       reelsPerMonth,
+      carouselsPerMonth,
       active,
     })),
   });
@@ -105,11 +111,15 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
                 <Input value={row.name} maxLength={40} onChange={(e) => change(row.id, { name: e.target.value })} />
               </Field>
               <Field label={t('editor.type')}>
-                <Select value={row.type} onChange={(e) => change(row.id, { type: e.target.value as PillarType })}>
-                  {PILLAR_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {t(`document.type.${type}`)}
-                    </option>
+                <Select value={row.category} onChange={(e) => change(row.id, { category: e.target.value as PillarCategory })}>
+                  {PILLAR_GROUPS.map((group) => (
+                    <optgroup key={group} label={t(`document.group.${group}`)}>
+                      {PILLAR_CATEGORIES.filter((id) => PILLAR_CATEGORY_INFO[id].group === group).map((id) => (
+                        <option key={id} value={id}>
+                          {t(`document.category.${id}`)}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </Select>
               </Field>
@@ -117,7 +127,7 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
             <Field label={t('editor.themes')} helper={t('form.commas')}>
               <Input value={row.themes} onChange={(e) => change(row.id, { themes: e.target.value })} />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               <Field label={t('editor.images')}>
                 <Input
                   type="number"
@@ -126,6 +136,16 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
                   max={MAX_PIECES_PER_WEEK}
                   value={row.imagesPerWeek}
                   onChange={(e) => change(row.id, { imagesPerWeek: whole(e.target.value, MAX_PIECES_PER_WEEK) })}
+                />
+              </Field>
+              <Field label={t('editor.carousels')}>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={MAX_CAROUSELS_PER_MONTH}
+                  value={row.carouselsPerMonth}
+                  onChange={(e) => change(row.id, { carouselsPerMonth: whole(e.target.value, MAX_CAROUSELS_PER_MONTH) })}
                 />
               </Field>
               <Field label={t('editor.reels')} helper={reelsIncluded ? undefined : t('editor.noReels')}>
@@ -171,7 +191,7 @@ export function StrategyEditor({ strategy, document, monthlyCredits, reelsInclud
         onClick={() => {
           setRows((current) => [
             ...current,
-            { id: crypto.randomUUID(), name: '', type: 'educational', themes: '', imagesPerWeek: 1, reelsPerMonth: 0, active: true, paused: false },
+            { id: crypto.randomUUID(), name: '', category: 'educational', themes: '', imagesPerWeek: 1, reelsPerMonth: 0, carouselsPerMonth: 0, active: true, paused: false },
           ]);
           setDirty(true);
         }}

@@ -28,7 +28,7 @@ export function ComposerDialog({ seed, today, onClose }: { seed: ComposerSeed; t
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const command = usePostCommand();
-  const startedWithFiles = Boolean(seed.post) || Boolean(seed.assetId);
+  const startedWithFiles = Boolean(seed.post) || Boolean(seed.assetId) || Boolean(seed.assetIds);
   const set = (patch: Partial<ComposerValues>) => setValues((current) => ({ ...current, ...patch }));
   const serverFields = command.error instanceof ApiError ? command.error.fields : {};
   const error = (name: string) => errors[name] ?? serverFields[name];

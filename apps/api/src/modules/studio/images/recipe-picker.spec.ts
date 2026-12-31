@@ -19,6 +19,7 @@ const base = (extra: Partial<PickRecipesInput> = {}): PickRecipesInput => ({
   recentRecipeIds: [],
   stats: new Map(),
   variants: 1,
+  offeringKind: 'product',
   random: () => 0,
   ...extra,
 });
@@ -68,12 +69,17 @@ describe('pickRecipes', () => {
     const recipes = [recipe('both'), recipe('object', { only: 'product' }), recipe('visit', { only: 'service' })];
     expect(ids(pickRecipes(base({ recipes, offeringKind: 'service' }))).sort()).toEqual(['both', 'visit']);
     expect(ids(pickRecipes(base({ recipes, offeringKind: 'product' }))).sort()).toEqual(['both', 'object']);
-    expect(ids(pickRecipes(base({ recipes }))).sort()).toEqual(['both', 'object']);
+  });
+
+  it('offers only brand directions for a post about the business itself', () => {
+    const recipes = [recipe('both'), recipe('object', { only: 'product' }), recipe('story', { only: 'brand' })];
+    expect(ids(pickRecipes(base({ recipes, offeringKind: null })))).toEqual(['story']);
+    expect(ids(pickRecipes(base({ recipes, offeringKind: 'product' }))).sort()).toEqual(['both', 'object']);
   });
 
   it('has enough recipes for a service in every design style', () => {
     for (const design of ['designed', 'minimal', 'photo'] as const) {
-      expect(DESIGN_RECIPES.filter((r) => r.designs.includes(design) && r.only !== 'product').length).toBeGreaterThanOrEqual(5);
+      expect(DESIGN_RECIPES.filter((r) => r.designs.includes(design) && (!r.only || r.only === 'service')).length).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -84,7 +90,7 @@ describe('pickRecipes', () => {
 
   it('has enough recipes for four different options in every design style', () => {
     for (const design of ['designed', 'minimal', 'photo'] as const) {
-      expect(DESIGN_RECIPES.filter((r) => r.designs.includes(design)).length).toBeGreaterThanOrEqual(6);
+      expect(DESIGN_RECIPES.filter((r) => r.designs.includes(design) && r.only === 'brand').length).toBeGreaterThanOrEqual(6);
     }
     expect(new Set(DESIGN_RECIPES.map((r) => r.id)).size).toBe(DESIGN_RECIPES.length);
   });

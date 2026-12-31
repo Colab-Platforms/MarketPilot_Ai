@@ -37,6 +37,9 @@ export type ImageFontStyle = z.infer<typeof imageFontStyleSchema>;
 
 export const FONT_NAME_MAX_CHARS = 60;
 export const MAX_IMAGE_VARIANTS = 4;
+export const CAROUSEL_MIN_SLIDES = 3;
+export const CAROUSEL_MAX_SLIDES = 7;
+export const CAROUSEL_DEFAULT_SLIDES = 5;
 export const SUBHEADING_MAX_CHARS = 100;
 export const BUTTON_TEXT_MAX_CHARS = 24;
 export const BRIEF_MIN_CHARS = 10;
@@ -75,6 +78,8 @@ export const createImageGenerationSchema = z
     subheadingFontName: optionalText(FONT_NAME_MAX_CHARS),
     // Set to change an existing generated image instead of making a new one.
     sourceImageId: z.string().uuid().nullable().default(null),
+    // Set for a carousel: one story told over this many slides. `variants` is then ignored.
+    slides: z.number().int().min(CAROUSEL_MIN_SLIDES).max(CAROUSEL_MAX_SLIDES).nullable().default(null),
   })
   .strict();
 export type CreateImageGenerationInput = z.input<typeof createImageGenerationSchema>;
@@ -114,6 +119,8 @@ export const imageGenerationSchema = z.object({
   design: imageDesignSchema,
   showLogo: z.boolean(),
   variants: z.number().int(),
+  // The slide count of a carousel, whose images are in slide order. Null for separate options.
+  slides: z.number().int().nullable(),
   images: z.array(generatedImageSchema),
   // Set when the job failed, or when it finished with fewer images than asked for.
   message: z.string().nullable(),

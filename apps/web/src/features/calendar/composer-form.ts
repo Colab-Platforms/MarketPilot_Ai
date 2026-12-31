@@ -10,6 +10,8 @@ export interface ComposerSeed {
   post?: Post;
   day?: string;
   assetId?: string;
+  // Several pictures at once, in slide order.
+  assetIds?: string[];
 }
 
 export interface ComposerValues {
@@ -24,9 +26,9 @@ export interface ComposerValues {
   time: string;
 }
 
-export function initialValues({ post, day, assetId }: ComposerSeed): ComposerValues {
+export function initialValues({ post, day, assetId, assetIds }: ComposerSeed): ComposerValues {
   return {
-    assetIds: post?.media.map((m) => m.assetId) ?? (assetId ? [assetId] : []),
+    assetIds: post?.media.map((m) => m.assetId) ?? assetIds ?? (assetId ? [assetId] : []),
     platforms: post?.targets.map((t) => t.platform) ?? ['instagram'],
     title: post?.title ?? '',
     caption: post?.caption ?? '',

@@ -8,7 +8,7 @@ Read this before touching `modules/planner` or the Home approval cards.
 
 "Plan my week" opens a popup. The owner chooses the settings, reviews the plan, and only then drafts are made.
 
-- **Content format.** Image posts only. Reels are registered in the contract but switched off, and there is no reel handler. A format is offered only when its handler is registered on the server and its flag is on (`PLAN_FORMATS`).
+- **Content format.** Picture posts: single images, and carousels where an idea has `prefill.slides` (the approved strategy schedules them; the review shows the slide count before anything is made).  Reels are registered in the contract but switched off, and there is no reel handler. A format is offered only when its handler is registered on the server and its flag is on (`PLAN_FORMATS`).
 - **Period.** Week is offered. Month is accepted by the server and switched on in the contract (`PLAN_PERIODS`) when the popup is ready for it.
 - **Posts per day** (1 to 4, one day's ideas batch) and **posting days** (Monday to Sunday, several allowed).
 - **Products**: the owner either lets AI pick each post's product from the brand's products (AI mode), or chooses a product, or none, for every post (manual mode). In AI mode the model answers with the id of the product it chose, which must be one of the brand's. A plan keeps one idea batch per day, keyed by the plan, with one idea per post about that post's product. Changing a post's product makes its idea stale until it is made again, and confirmation waits for that. Plans saved before this use the earlier shared daily batches.

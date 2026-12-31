@@ -15,7 +15,8 @@ function formatOf(format: ImageFormat): { aspectRatio: ImageAspectRatio; placeme
 export type ResolvedImageInput = CreateImageGeneration & { design: ImageDesign; showLogo: boolean };
 
 export function resolveInput(input: CreateImageGeneration, context: VisualContext): ResolvedImageInput {
-  const design = input.design ?? context.designStyle;
+  // A carousel is a designed set whatever the brand's default for single posts is.
+  const design = input.slides ? 'designed' : (input.design ?? context.designStyle);
   const wantsLogo = input.showLogo ?? design !== 'photo';
   return { ...input, design, showLogo: wantsLogo && context.logoUrl !== null };
 }

@@ -65,6 +65,7 @@ export function PlanReview({ review }: { review: Review }) {
                     <div className="flex min-w-0 flex-col gap-1">
                       <p className={cn('text-body font-semibold', removed && 'line-through')}>{item.title || item.hook}</p>
                       {item.title && item.hook ? <p className="line-clamp-2 text-caption text-ink-secondary">{item.hook}</p> : null}
+                      {item.slides ? <p className="text-caption text-ink-secondary">{t('carousel', { count: item.slides })}</p> : null}
                       <p className="text-caption text-ink-tertiary">{item.platforms.map(platformLabel).join(' · ')}</p>
                       {item.needsRegenerate && !removed ? <p className="text-caption text-danger">{t('needsRegenerate')}</p> : null}
                     </div>

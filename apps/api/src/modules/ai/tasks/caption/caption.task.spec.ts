@@ -20,6 +20,12 @@ describe('caption task', () => {
     expect(composeCaptionPrompt({ ...base, language: 'hinglish' }).user).toContain('Latin script');
   });
 
+  it('tells the writer a carousel is one story, and only for a carousel', () => {
+    const base = { contextText: '', platforms: ['instagram'], media: [], note: '', wordsToAvoid: [], language: 'english' as const };
+    expect(composeCaptionPrompt({ ...base, format: 'carousel' }).user).toContain('slides, in order, telling one story');
+    expect(composeCaptionPrompt({ ...base, format: 'image' }).user).not.toContain('carousel');
+  });
+
   it('does not let the note close its block', () => {
     const { user } = composeCaptionPrompt({
       contextText: '',

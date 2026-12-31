@@ -1,4 +1,5 @@
 import {
+  PILLAR_CATEGORY_INFO,
   isPillarRunning,
   strategyDocumentSchema,
   strategyIntakeSchema,
@@ -40,7 +41,7 @@ export async function readActiveStrategy(tx: TenantTx, brandId: string): Promise
 // chat input is most of its cost.
 export function strategyFacts(strategy: ActiveStrategy | null): ContextFact[] {
   if (!strategy) return [];
-  const pillars = strategy.pillars.map((p) => `${p.name} (${p.type}: ${p.themes.slice(0, 3).join(', ')})`).join('; ');
+  const pillars = strategy.pillars.map((p) => `${p.name} (${PILLAR_CATEGORY_INFO[p.category].label}: ${p.themes.slice(0, 3).join(', ')})`).join('; ');
   return [
     {
       key: 'strategy.pillars',

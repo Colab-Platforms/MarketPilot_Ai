@@ -12,7 +12,8 @@ export interface DesignRecipe {
   // Words in the owner's request that make this a strong pick (festivals, offers, launches).
   occasions: readonly string[];
   // Set when the direction only works for one: a physical object cannot be shown for a service.
-  only?: OfferingKind;
+  // `brand` directions are for posts about the business itself, and are the only ones those get.
+  only?: OfferingKind | 'brand';
   direction: string;
 }
 
@@ -285,6 +286,86 @@ export const DESIGN_RECIPES: readonly DesignRecipe[] = [
     only: 'service',
     direction:
       'A helpful advice post: one real object from the trade photographed large on a plain brand-colour surface, with the headline set clearly beside it like a note from an expert. Calm and informative, plenty of space.',
+  },
+  {
+    id: 'brand-moment',
+    only: 'brand',
+    name: 'Everyday moment with us',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: [],
+    direction:
+      'A real everyday Indian moment connected to what the business does or why customers come to it: a morning routine, a family table, a street corner, a festive evening. People partly in frame, natural and unposed. Any text is short, in a calm part of the picture.',
+  },
+  {
+    id: 'brand-people',
+    only: 'brand',
+    name: 'The people behind it',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: ['team', 'founder', 'story', 'meet', 'behind'],
+    direction:
+      'The owner or staff at their real work, seen from behind, from the side or by their hands, mid-task and not posing for the camera. Honest workplace detail, warm natural light. A headline, if any, like a caption in a family album.',
+  },
+  {
+    id: 'brand-place',
+    only: 'brand',
+    name: 'Our place',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: ['visit', 'open', 'store', 'shop', 'location'],
+    direction:
+      'The shop, studio or neighbourhood as a regular customer would see it: the doorway, the counter, the signboard light, the street outside. Quiet, real and specific to this kind of business. Any text small and settled into the scene.',
+  },
+  {
+    id: 'brand-craft',
+    only: 'brand',
+    name: 'Craft in detail',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: ['how', 'process', 'quality', 'made'],
+    direction:
+      'An extreme close view of one tool, material or gesture of the trade, directional light showing its texture, the rest falling away softly. It stands for the care behind the work. A small elegant line of text in the empty space, if any.',
+  },
+  {
+    id: 'brand-occasion',
+    only: 'brand',
+    name: 'Occasion from our corner',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: FESTIVE,
+    direction:
+      "The occasion named in the request told through real objects and light in the business's own setting: diyas, flowers, rangoli, colours or lamps as fits, not clip art. Warm and generous, with room for a greeting.",
+  },
+  {
+    id: 'brand-detail',
+    only: 'brand',
+    name: 'One telling object',
+    designs: ['photo', 'minimal', 'designed'],
+    fits: [],
+    occasions: ['tip', 'tips', 'know', 'question', 'myth'],
+    direction:
+      'One ordinary object that captures the idea of the post, photographed large on a real surface or plain brand-colour ground with a long soft shadow. Witty and clear. The headline set beside it with plenty of space.',
+  },
+  {
+    id: 'brand-note',
+    only: 'brand',
+    name: 'Note from us',
+    designs: ['minimal', 'designed'],
+    fits: [],
+    occasions: ['thank', 'thanks', 'message', 'promise', 'why'],
+    direction:
+      'A handwritten or typed note on real paper pinned, taped or propped in the workplace, carrying the headline as if the owner wrote it to customers. Slightly imperfect, personal, lit by a window. No invented quotes or names.',
+  },
+  {
+    id: 'brand-type',
+    only: 'brand',
+    name: 'Statement poster',
+    designs: ['designed', 'minimal'],
+    fits: [],
+    occasions: ['value', 'belief', 'announcement', 'new', 'celebrating'],
+    direction:
+      'The headline set very large in a characterful typeface on one strong brand colour, with a single small photographed or hand-drawn element tucked into the letters. Graphic, confident, screen-printed feel with slight ink texture.',
   },
 ];
 

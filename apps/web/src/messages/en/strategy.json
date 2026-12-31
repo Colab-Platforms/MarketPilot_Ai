@@ -93,10 +93,11 @@
     }
   },
   "editor": {
+    "carousels": "Carousels a month",
     "title": "Adjust and approve",
     "help": "Change the pillars, how much of each to post and on which days.",
     "name": "Pillar name",
-    "type": "Content type",
+    "type": "Content category",
     "themes": "Themes",
     "images": "Image posts a week",
     "reels": "Reels a month",
@@ -126,14 +127,8 @@
     "mix": "Content mix",
     "credits": "About {count} credits a month",
     "pillars": "Content pillars",
-    "type": {
-      "educational": "Educational",
-      "promotional": "Promotional",
-      "entertaining": "Entertaining",
-      "community": "Community"
-    },
     "paused": "Paused",
-    "perWeek": "Image posts a week: {images} · Reels a month: {reels}",
+    "perWeek": "Image posts a week: {images} · Carousels a month: {carousels} · Reels a month: {reels}",
     "themes": "Themes",
     "messaging": "Messaging",
     "look": "Look",
@@ -148,6 +143,7 @@
     "schedule": "Four-week schedule",
     "week": "Week {number}",
     "format": {
+      "carousel": "Carousel",
       "image": "Image post",
       "reel": "Reel"
     },
@@ -156,6 +152,27 @@
     "storytelling": "Storytelling",
     "cta": "Call to action",
     "boosting": "Worth boosting",
-    "todo": "What you should do"
+    "todo": "What you should do",
+    "examples": "Posts you could make",
+    "group": {
+      "brand": "Brand building",
+      "education": "Educational",
+      "sales": "Product and sales",
+      "engagement": "Engagement and community"
+    },
+    "category": {
+      "brand_story": "Brand storytelling",
+      "lifestyle": "Lifestyle and identity",
+      "behind_the_scenes": "Behind the scenes",
+      "educational": "Educational",
+      "insights": "Industry insights",
+      "tips": "Tips and problem solving",
+      "showcase": "Product showcase",
+      "promotion": "Offers and conversion",
+      "social_proof": "Social proof",
+      "interactive": "Interactive",
+      "community": "Community and customers",
+      "entertainment": "Entertainment and trends"
+    }
   }
 }

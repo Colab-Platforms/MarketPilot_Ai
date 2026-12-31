@@ -186,16 +186,16 @@ export function withConcept(brief: ImageBrief, concept: ImageConcept | null, rec
   };
 }
 
-function totalCost(usages: LlmUsage[]): number | null {
+export function totalCost(usages: LlmUsage[]): number | null {
   const known = usages.flatMap((u) => (u.costUsd === null ? [] : [u.costUsd]));
   return known.length > 0 ? known.reduce((sum, c) => sum + c, 0) : null;
 }
 
-function failureCode(error: unknown): string {
+export function failureCode(error: unknown): string {
   return error instanceof LlmError ? error.reason : 'storage';
 }
 
-function messageFor(error: unknown): string {
+export function messageFor(error: unknown): string {
   if (!(error instanceof LlmError)) return GENERIC_FAILURE;
   if (ACCOUNT_FAILURES.has(error.reason)) return SERVICE_DOWN;
   return FAILURE_MESSAGES[error.reason] ?? GENERIC_FAILURE;

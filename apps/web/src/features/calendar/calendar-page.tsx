@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, Columns3, Inbox, LayoutGrid, List, Plus } from 'lucide-react';
-import { upcomingOccasions, type Occasion, type Post } from '@marketpilot/contracts';
+import { POST_MEDIA_MAX, upcomingOccasions, type Occasion, type Post } from '@marketpilot/contracts';
 import { Alert, Button, SegmentedControl, Skeleton, cn } from '@marketpilot/ui';
 import { PageHeader } from '@/components/page-header';
 import { useAuthStore } from '@/lib/auth-store';
@@ -63,6 +63,13 @@ export function CalendarPage() {
       setView('month');
     }
   }, [requestedFrom]);
+  // A finished carousel links here to be scheduled as one post. The link is read once.
+  const requestedAssets = useSearchParams().get('assets');
+  useEffect(() => {
+    if (!requestedAssets || !canEdit) return;
+    setPanel({ kind: 'compose', seed: { assetIds: requestedAssets.split(',').slice(0, POST_MEDIA_MAX) } });
+    window.history.replaceState(null, '', '/calendar');
+  }, [requestedAssets, canEdit]);
 
   const month = anchor.slice(0, 7);
   const grid = view === 'week' ? daysFrom(mondayOf(anchor), 7) : monthGrid(anchor);

@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, ImageIcon, RotateCcw } from 'lucide-react';
+import { CalendarPlus, ExternalLink, ImageIcon, RotateCcw } from 'lucide-react';
 import type { ImageGeneration } from '@marketpilot/contracts';
 import { Alert, Badge, Button, Skeleton, cn } from '@marketpilot/ui';
 import { EditInCopilotButton } from '@/features/copilot/edit-in-copilot-button';
@@ -48,6 +49,8 @@ export function LatestBatch({ generation, isNewest, retrying, canEdit, onRetry }
   }
 
   const active = isActive(generation);
+  const carousel = generation.slides !== null;
+  const slideAssets = generation.images.flatMap((image) => (image.assetId ? [image.assetId] : []));
   const aspect = ASPECT[generation.format];
   const meta = [
     t(`designs.${generation.design}.label`),
@@ -81,7 +84,7 @@ export function LatestBatch({ generation, isNewest, retrying, canEdit, onRetry }
       {active ? (
         <div role="status" className="flex flex-col gap-3">
           <span className="text-body text-ink-secondary">
-            {t('results.making', { count: generation.variants })}
+            {carousel ? t('results.makingCarousel', { count: generation.variants }) : t('results.making', { count: generation.variants })}
           </span>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             {Array.from({ length: generation.variants }, (_, i) => (
@@ -94,7 +97,7 @@ export function LatestBatch({ generation, isNewest, retrying, canEdit, onRetry }
       {generation.images.length > 0 ? (
         <ul
           className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3"
-          aria-label={t('results.generated')}
+          aria-label={carousel ? t('results.slides') : t('results.generated')}
         >
           {generation.images.map((image, i) => (
             <li key={image.id} className="flex flex-col gap-2">
@@ -115,6 +118,7 @@ export function LatestBatch({ generation, isNewest, retrying, canEdit, onRetry }
                   className="object-cover"
                 />
                 <Badge className="absolute left-2 top-2 font-semibold">{t('results.aiDraft')}</Badge>
+                {carousel ? <Badge className="absolute right-2 top-2 font-semibold">{t('results.slide', { n: i + 1 })}</Badge> : null}
                 <span className="absolute bottom-2 right-2 flex h-control w-control items-center justify-center rounded-md bg-surface text-ink shadow-1">
                   <ExternalLink className="size-4" strokeWidth={2} aria-hidden="true" />
                 </span>
@@ -135,6 +139,15 @@ export function LatestBatch({ generation, isNewest, retrying, canEdit, onRetry }
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {carousel && canEdit && !active && slideAssets.length > 1 ? (
+        <Button asChild variant="secondary" className="min-h-touch self-start">
+          <Link href={`/calendar?assets=${slideAssets.join(',')}`}>
+            <CalendarPlus className="size-4" strokeWidth={2} aria-hidden="true" />
+            {t('results.onePost')}
+          </Link>
+        </Button>
       ) : null}
 
       {!active && generation.message ? (

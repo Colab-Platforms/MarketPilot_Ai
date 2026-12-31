@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { PILLAR_CATEGORIES, type PillarCategory } from './categories';
 
 // Content strategy (docs/CONTENT_STRATEGY.md): what one brand posts about, how often and in what voice.
 export * from './plan';
+export * from './categories';
 
-export const PILLAR_TYPES = ['educational', 'promotional', 'entertaining', 'community'] as const;
-export const pillarTypeSchema = z.enum(PILLAR_TYPES);
-export type PillarType = z.infer<typeof pillarTypeSchema>;
+export const pillarCategorySchema = z.enum(PILLAR_CATEGORIES);
 
 // What a pillar may need from the owner before it can run.
 export const PILLAR_NEEDS = ['product_photos', 'customer_reviews', 'on_camera', 'behind_the_scenes'] as const;
@@ -22,6 +22,7 @@ export const MIN_PILLARS = 3;
 export const MAX_PILLARS = 5;
 export const MAX_PIECES_PER_WEEK = 14;
 export const MAX_REELS_PER_MONTH = 12;
+export const MAX_CAROUSELS_PER_MONTH = 12;
 export const MAX_THEMES = 5;
 
 const weekdaySchema = z.number().int().min(1).max(7);
@@ -53,12 +54,26 @@ export const strategyIntakeSchema = z
   .strict();
 export type StrategyIntake = z.infer<typeof strategyIntakeSchema>;
 
-export const pillarSchema = z.object({
+// Strategies written before the twelve categories carried one of four types.
+const CATEGORY_OF_TYPE: Record<string, PillarCategory> = {
+  educational: 'educational',
+  promotional: 'showcase',
+  entertaining: 'entertainment',
+  community: 'community',
+};
+const upgradePillar = (value: unknown) => {
+  const old = value as { type?: string; category?: string } | null;
+  return old?.type && !old.category ? { ...old, category: CATEGORY_OF_TYPE[old.type] } : value;
+};
+
+const pillarShape = z.object({
   // Stable across versions of a strategy, so results can be compared later.
   key: z.string().min(1).max(40),
   name: z.string().min(1).max(40),
-  type: pillarTypeSchema,
+  category: pillarCategorySchema,
   themes: z.array(z.string().min(1).max(80)).max(MAX_THEMES),
+  // Concrete posts this business could make, so the owner can judge the pillar.
+  examples: z.array(z.string()).default([]),
   usesProduct: z.boolean(),
   needs: z.array(pillarNeedSchema),
   messaging: z.string().max(400),
@@ -66,11 +81,14 @@ export const pillarSchema = z.object({
   why: z.string().max(300),
   imagesPerWeek: z.number().int().min(0).max(MAX_PIECES_PER_WEEK),
   reelsPerMonth: z.number().int().min(0).max(MAX_REELS_PER_MONTH),
+  // Zero for strategies written before carousels.
+  carouselsPerMonth: z.number().int().min(0).max(MAX_CAROUSELS_PER_MONTH).default(0),
   active: z.boolean(),
   // Needs the owner has not met yet; the pillar is paused while any remain.
   missing: z.array(pillarNeedSchema),
 });
-export type Pillar = z.infer<typeof pillarSchema>;
+export const pillarSchema = z.preprocess(upgradePillar, pillarShape);
+export type Pillar = z.infer<typeof pillarShape>;
 
 export const isPillarRunning = (pillar: Pick<Pillar, 'active' | 'missing'>) => pillar.active && pillar.missing.length === 0;
 
@@ -86,7 +104,7 @@ export const strategyDocumentSchema = z.object({
   creativeDirection: z.string(),
   boostingNote: z.string(),
   ownerTodo: z.array(z.string()),
-  pillars: z.array(pillarSchema),
+  pillars: z.array(pillarSchema as z.ZodType<Pillar, z.ZodTypeDef, unknown>),
   postingDays: z.array(weekdaySchema),
 });
 export type StrategyDocument = z.infer<typeof strategyDocumentSchema>;
@@ -132,10 +150,11 @@ export const pillarEditSchema = z
     // Absent for a pillar the owner adds.
     key: z.string().min(1).max(40).optional(),
     name: text(40).min(1),
-    type: pillarTypeSchema,
+    category: pillarCategorySchema,
     themes: z.array(text(80).min(1)).max(MAX_THEMES),
     imagesPerWeek: z.number().int().min(0).max(MAX_PIECES_PER_WEEK),
     reelsPerMonth: z.number().int().min(0).max(MAX_REELS_PER_MONTH),
+    carouselsPerMonth: z.number().int().min(0).max(MAX_CAROUSELS_PER_MONTH),
     active: z.boolean(),
   })
   .strict();

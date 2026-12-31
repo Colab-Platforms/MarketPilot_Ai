@@ -5,8 +5,9 @@ import { pillarSlots } from './strategy-slots';
 const pillar = (key: string, imagesPerWeek: number, reelsPerMonth = 0): Pillar => ({
   key,
   name: key,
-  type: 'educational',
+  category: 'educational',
   themes: [],
+  examples: [],
   usesProduct: reelsPerMonth > 0,
   needs: [],
   messaging: '',
@@ -14,6 +15,7 @@ const pillar = (key: string, imagesPerWeek: number, reelsPerMonth = 0): Pillar =
   why: '',
   imagesPerWeek,
   reelsPerMonth,
+  carouselsPerMonth: 0,
   active: true,
   missing: [],
 });
@@ -50,5 +52,17 @@ describe('pillar slots for today’s ideas', () => {
 
   it('leaves a kind the strategy never plans to the usual ideas', () => {
     expect(pillarSlots({ ...strategy, pillars: [pillar('education', 1)] }, 'reel', MONDAY, 4)).toBeNull();
+  });
+});
+
+describe('scheduled carousels', () => {
+  const withCarousel: ActiveStrategy = { ...strategy, pillars: [{ ...pillar('tips', 1), carouselsPerMonth: 4 }, pillar('product', 1), pillar('lifestyle', 1)] };
+  const week = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+
+  it('marks one post idea as a carousel on its day, and never a filler idea or a reel', () => {
+    const posts = week.flatMap((day) => pillarSlots(withCarousel, 'post', day, 4)!);
+    const carousels = posts.filter((slot) => slot.carousel);
+    expect(carousels).toHaveLength(1);
+    expect(carousels[0]).toMatchObject({ planned: true, pillar: { key: 'tips' } });
   });
 });

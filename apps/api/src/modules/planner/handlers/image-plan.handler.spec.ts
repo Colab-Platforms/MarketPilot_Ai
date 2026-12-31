@@ -30,3 +30,23 @@ describe('ImagePlanHandler: posting times that have passed', () => {
     expect(patch).toEqual({ status: 'failed', message: expect.stringContaining('passed') });
   });
 });
+
+describe('ImagePlanHandler: carousels', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2027-01-01T00:00:00Z') }));
+  afterEach(() => jest.useRealTimers());
+
+  it('posts every slide of a carousel, in order, as one post', async () => {
+    const images = { get: jest.fn(async () => ({ status: 'succeeded', slides: 3, images: [1, 2, 3].map((n) => ({ assetId: `a${n}` })) })) };
+    const ideas = { postIdea: jest.fn(async () => ({ id: 'd1', title: 'Read the label', hook: 'Before you buy', reason: '' })) };
+    const captions = { suggest: jest.fn(async () => ({ options: [{ caption: 'Swipe', hashtags: [] }] })) };
+    const posts = { create: jest.fn(async () => ({ id: 'post1' })) };
+    const handler = new ImagePlanHandler(ideas as never, images as never, captions as never, posts as never);
+    const ids = [1, 2, 3].map((n) => `0193a000-0000-7000-8000-00000000000${n}`);
+    images.get.mockResolvedValue({ status: 'succeeded', slides: 3, images: ids.map((assetId) => ({ assetId })) } as never);
+
+    await handler.complete(context({ plan: { id: '0193a000-0000-7000-8000-00000000000a' } as PlanStepContext['plan'] }));
+
+    expect(captions.suggest).toHaveBeenCalledWith(actor, expect.objectContaining({ assetIds: ids }));
+    expect(posts.create).toHaveBeenCalledWith(actor, expect.objectContaining({ assetIds: ids }), expect.any(String), expect.anything());
+  });
+});

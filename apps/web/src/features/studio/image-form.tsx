@@ -18,6 +18,9 @@ import {
   BRIEF_MAX_CHARS,
   BRIEF_MIN_CHARS,
   BUTTON_TEXT_MAX_CHARS,
+  CAROUSEL_DEFAULT_SLIDES,
+  CAROUSEL_MAX_SLIDES,
+  CAROUSEL_MIN_SLIDES,
   HEADLINE_MAX_CHARS,
   IMAGE_DESIGNS,
   IMAGE_FONT_STYLES,
@@ -48,6 +51,12 @@ const VARIANT_OPTIONS = Array.from({ length: MAX_IMAGE_VARIANTS }, (_, i) => ({
   value: String(i + 1),
   label: String(i + 1),
 }));
+
+const SLIDE_OPTIONS = Array.from({ length: CAROUSEL_MAX_SLIDES - CAROUSEL_MIN_SLIDES + 1 }, (_, i) => ({
+  value: String(CAROUSEL_MIN_SLIDES + i),
+  label: String(CAROUSEL_MIN_SLIDES + i),
+}));
+type PostKind = 'single' | 'carousel';
 
 const AUTO_FONT = 'auto';
 const OTHER_FONT = 'other';
@@ -103,6 +112,9 @@ export function ImageForm({
   const [buttonText, setButtonText] = useState('');
   const [showLogo, setShowLogo] = useState(defaults.design !== 'photo');
   const [variants, setVariants] = useState('2');
+  const [kind, setKind] = useState<PostKind>('single');
+  const [slides, setSlides] = useState(String(CAROUSEL_DEFAULT_SLIDES));
+  const carousel = kind === 'carousel';
   const [headlineFont, setHeadlineFont] = useState<FontChoice>(AUTO_FONT);
   const [subheadingFont, setSubheadingFont] = useState<FontChoice>(AUTO_FONT);
   const [headlineFontName, setHeadlineFontName] = useState('');
@@ -151,6 +163,8 @@ export function ImageForm({
       setShowLogo(idea.design !== 'photo');
     }
     setFormat(idea.format);
+    setKind(idea.slides ? 'carousel' : 'single');
+    if (idea.slides) setSlides(String(idea.slides));
     setProductId(
       idea.productId && offeringIds.split(',').includes(idea.productId)
         ? idea.productId
@@ -159,6 +173,12 @@ export function ImageForm({
     setBriefTouched(false);
     setOpen('brief');
   }, [seed?.id]);
+
+  function chooseKind(next: PostKind) {
+    setKind(next);
+    // Instagram crops every slide to the first one's shape, and 4:5 takes the most screen.
+    if (next === 'carousel') setFormat('portrait');
+  }
 
   function chooseDesign(next: ImageDesign) {
     setDesign(next);
@@ -174,6 +194,8 @@ export function ImageForm({
     setSubheading('');
     setButtonText('');
     setVariants('2');
+    setKind('single');
+    setSlides(String(CAROUSEL_DEFAULT_SLIDES));
     setHeadlineFont(AUTO_FONT);
     setSubheadingFont(AUTO_FONT);
     setHeadlineFontName('');
@@ -192,13 +214,14 @@ export function ImageForm({
     onSubmit({
       brief: brief.trim(),
       format,
-      design,
+      design: carousel ? 'designed' : design,
       productId: productId || null,
       headline: headline.trim() || null,
-      subheading: design !== 'photo' ? subheading.trim() || null : null,
-      buttonText: design === 'designed' ? buttonText.trim() || null : null,
+      subheading: !carousel && design !== 'photo' ? subheading.trim() || null : null,
+      buttonText: !carousel && design === 'designed' ? buttonText.trim() || null : null,
       showLogo: defaults.hasLogo && showLogo,
-      variants: Number(variants),
+      variants: carousel ? 1 : Number(variants),
+      slides: carousel ? Number(slides) : null,
       headlineFont: listedFont(headlineFont),
       subheadingFont: design === 'photo' ? null : listedFont(subheadingFont),
       headlineFontName: namedFont(headlineFont, headlineFontName),
@@ -212,19 +235,28 @@ export function ImageForm({
       description={t('description')}
       onReset={reset}
       onSubmit={submit}
-      note={t('note', { count: Number(variants) })}
+      note={carousel ? t('carouselNote', { count: Number(slides) }) : t('note', { count: Number(variants) })}
       action={
         <>
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <Button type="submit" size="lg" loading={submitting} className="w-full">
             <Sparkles className="size-5" strokeWidth={2} aria-hidden="true" />
-            {t('generate', { count: Number(variants) })}
+            {carousel ? t('generateCarousel') : t('generate', { count: Number(variants) })}
           </Button>
         </>
       }
     >
       {seed ? <IdeaSeedNote title={seed.title} onClear={onClearSeed} /> : null}
       <SettingsGroup label={t('groups.content')}>
+        <SegmentedControl
+          label={t('postType')}
+          options={[
+            { value: 'single', label: t('postTypeSingle') },
+            { value: 'carousel', label: t('postTypeCarousel') },
+          ]}
+          value={kind}
+          onChange={chooseKind}
+        />
         <SettingRow
           icon={MessageSquareText}
           label={t('shows')}
@@ -289,7 +321,7 @@ export function ImageForm({
           value={
             headline.trim()
               ? `“${headline.trim()}”`
-              : design === 'photo'
+              : !carousel && design === 'photo'
                 ? t('wordsNoText')
                 : t('wordsWeWrite')
           }
@@ -298,14 +330,14 @@ export function ImageForm({
           open={open === 'words'}
           onToggle={() => toggle('words')}
         >
-          <Field label={t('headline')} optional error={fieldErrors.headline}>
+          <Field label={carousel ? t('coverHeadline') : t('headline')} optional error={fieldErrors.headline}>
             <Input
               value={headline}
               maxLength={HEADLINE_MAX_CHARS}
               onChange={(e) => setHeadline(e.target.value)}
             />
           </Field>
-          {design !== 'photo' ? (
+          {!carousel && design !== 'photo' ? (
             <Field
               label={t('subheading')}
               optional
@@ -319,7 +351,7 @@ export function ImageForm({
               />
             </Field>
           ) : null}
-          {design === 'designed' ? (
+          {!carousel && design === 'designed' ? (
             <Field
               label={t('buttonText')}
               optional
@@ -334,60 +366,64 @@ export function ImageForm({
             </Field>
           ) : null}
           <span className="text-caption text-ink-secondary">
-            {t('printedExactly')} {design === 'photo' ? t('leaveEmptyPhoto') : t('leaveEmptyWrite')}
+            {carousel ? t('carouselWords') : `${t('printedExactly')} ${design === 'photo' ? t('leaveEmptyPhoto') : t('leaveEmptyWrite')}`}
           </span>
         </SettingRow>
       </SettingsGroup>
 
       <SettingsGroup label={t('groups.look')}>
-        <SettingRow
-          icon={ImageIcon}
-          label={t('style')}
-          value={tc(`designs.${design}.label`)}
-          open={open === 'design'}
-          onToggle={() => toggle('design')}
-        >
-          <ChoiceList label={t('style')} items={designItems} value={design} onChange={chooseDesign} />
-        </SettingRow>
-        <SettingRow
-          icon={CaseSensitive}
-          label={t('fontStyle')}
-          value={
-            design === 'photo'
-              ? fontLabel(headlineFont, headlineFontName)
-              : t('fontSummary', {
-                  heading: fontLabel(headlineFont, headlineFontName),
-                  subheading: fontLabel(subheadingFont, subheadingFontName),
-                })
-          }
-          open={open === 'font'}
-          onToggle={() => toggle('font')}
-        >
-          <span className="text-label text-ink-secondary">{t('heading')}</span>
-          <ChoiceList
-            label={t('headingFontStyle')}
-            items={fontItems}
-            value={headlineFont}
-            onChange={setHeadlineFont}
-          />
-          {headlineFont === OTHER_FONT ? (
-            <FontNameField label={t('headingFontName')} value={headlineFontName} onChange={setHeadlineFontName} />
-          ) : null}
-          {design !== 'photo' ? (
-            <>
-              <span className="text-label text-ink-secondary">{t('subheading')}</span>
+        {carousel ? null : (
+          <>
+            <SettingRow
+              icon={ImageIcon}
+              label={t('style')}
+              value={tc(`designs.${design}.label`)}
+              open={open === 'design'}
+              onToggle={() => toggle('design')}
+            >
+              <ChoiceList label={t('style')} items={designItems} value={design} onChange={chooseDesign} />
+            </SettingRow>
+            <SettingRow
+              icon={CaseSensitive}
+              label={t('fontStyle')}
+              value={
+                design === 'photo'
+                  ? fontLabel(headlineFont, headlineFontName)
+                  : t('fontSummary', {
+                      heading: fontLabel(headlineFont, headlineFontName),
+                      subheading: fontLabel(subheadingFont, subheadingFontName),
+                    })
+              }
+              open={open === 'font'}
+              onToggle={() => toggle('font')}
+            >
+              <span className="text-label text-ink-secondary">{t('heading')}</span>
               <ChoiceList
-                label={t('subheadingFontStyle')}
+                label={t('headingFontStyle')}
                 items={fontItems}
-                value={subheadingFont}
-                onChange={setSubheadingFont}
+                value={headlineFont}
+                onChange={setHeadlineFont}
               />
-              {subheadingFont === OTHER_FONT ? (
-                <FontNameField label={t('subheadingFontName')} value={subheadingFontName} onChange={setSubheadingFontName} />
+              {headlineFont === OTHER_FONT ? (
+                <FontNameField label={t('headingFontName')} value={headlineFontName} onChange={setHeadlineFontName} />
               ) : null}
-            </>
-          ) : null}
-        </SettingRow>
+              {design !== 'photo' ? (
+                <>
+                  <span className="text-label text-ink-secondary">{t('subheading')}</span>
+                  <ChoiceList
+                    label={t('subheadingFontStyle')}
+                    items={fontItems}
+                    value={subheadingFont}
+                    onChange={setSubheadingFont}
+                  />
+                  {subheadingFont === OTHER_FONT ? (
+                    <FontNameField label={t('subheadingFontName')} value={subheadingFontName} onChange={setSubheadingFontName} />
+                  ) : null}
+                </>
+              ) : null}
+            </SettingRow>
+          </>
+        )}
         <SettingRow
           icon={Frame}
           label={t('format')}
@@ -421,19 +457,19 @@ export function ImageForm({
       <SettingsGroup label={t('groups.output')}>
         <SettingRow
           icon={Copy}
-          label={t('howMany')}
-          value={t('countValue', { count: Number(variants) })}
+          label={carousel ? t('slideCount') : t('howMany')}
+          value={carousel ? t('slidesValue', { count: Number(slides) }) : t('countValue', { count: Number(variants) })}
           open={open === 'count'}
           onToggle={() => toggle('count')}
         >
           <SegmentedControl
-            label={t('howMany')}
-            options={VARIANT_OPTIONS}
-            value={variants}
-            onChange={setVariants}
+            label={carousel ? t('slideCount') : t('howMany')}
+            options={carousel ? SLIDE_OPTIONS : VARIANT_OPTIONS}
+            value={carousel ? slides : variants}
+            onChange={carousel ? setSlides : setVariants}
           />
           <span className="text-caption text-ink-secondary">
-            {t('eachOption')}
+            {carousel ? t('eachSlide') : t('eachOption')}
           </span>
         </SettingRow>
       </SettingsGroup>

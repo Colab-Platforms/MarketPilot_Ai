@@ -424,7 +424,7 @@ export class PlannerService {
   private async reviewOf(tx: TenantTx, plan: ReviewSource): Promise<PlanReview> {
     const ideas = await tx.dailyIdea.findMany({
       where: { id: { in: plan.items.map((i) => i.ideaId) } },
-      select: { id: true, title: true, hook: true, productId: true },
+      select: { id: true, title: true, hook: true, productId: true, prefill: true },
     });
     const productIds = [...new Set(plan.items.flatMap((item) => (item.productId ? [item.productId] : [])))];
     const [products, services] = await Promise.all([

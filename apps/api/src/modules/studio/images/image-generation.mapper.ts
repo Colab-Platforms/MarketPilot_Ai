@@ -19,6 +19,7 @@ const FALLBACK_INPUT: CreateImageGeneration = {
   subheadingFontName: null,
   sourceImageId: null,
   variants: 1,
+  slides: null,
 };
 
 // `assets` maps each output to its library entry; missing means it was removed from the library.
@@ -45,6 +46,7 @@ export function toImageGeneration(row: GenerationRow, assets: ReadonlyMap<string
     design: input.design ?? 'photo',
     showLogo: input.showLogo ?? false,
     variants: row.requested,
+    slides: input.slides,
     images: [...row.outputs]
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .map((o) => {

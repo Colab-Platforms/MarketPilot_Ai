@@ -1,7 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { SCHEDULE_WEEKS, buildSchedule, isPillarRunning, type BrandStrategy, type StrategyDocument } from '@marketpilot/contracts';
+import {
+  PILLAR_CATEGORY_INFO,
+  SCHEDULE_WEEKS,
+  buildSchedule,
+  isPillarRunning,
+  type BrandStrategy,
+  type PillarGroup,
+  type StrategyDocument,
+} from '@marketpilot/contracts';
 import { Badge, Card } from '@marketpilot/ui';
 import type { Weekday } from './strategy-text';
 
@@ -83,11 +91,17 @@ export function PillarSummary({ document }: { document: StrategyDocument }) {
           <li key={pillar.key} className="flex break-inside-avoid flex-col gap-1 border-l-2 border-accent pl-3">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-label">{pillar.name}</h3>
-              <Badge>{t(`type.${pillar.type}`)}</Badge>
+              <Badge>{t(`category.${pillar.category}`)}</Badge>
               {isPillarRunning(pillar) ? null : <Badge tone="warning">{t('paused')}</Badge>}
             </div>
-            <p className="text-body text-ink-secondary">{t('perWeek', { images: pillar.imagesPerWeek, reels: pillar.reelsPerMonth })}</p>
+            <p className="text-body text-ink-secondary">{t('perWeek', { images: pillar.imagesPerWeek, carousels: pillar.carouselsPerMonth, reels: pillar.reelsPerMonth })}</p>
             <Labelled label={t('themes')} value={pillar.themes.join(', ')} />
+            {pillar.examples.length ? (
+              <>
+                <p className="text-label">{t('examples')}</p>
+                <Bullets items={pillar.examples} />
+              </>
+            ) : null}
             <Labelled label={t('messaging')} value={pillar.messaging} />
             <Labelled label={t('look')} value={pillar.creativeDirection} />
             <Labelled label={t('why')} value={pillar.why} />
@@ -135,8 +149,9 @@ export function StrategyDocumentView({ strategy }: { strategy: BrandStrategy }) 
   const t = useTranslations('strategy.document');
   const document = strategy.document;
   if (!document) return null;
-  const mix = document.pillars.filter(isPillarRunning).reduce<Record<string, number>>((totals, p) => {
-    totals[p.type] = (totals[p.type] ?? 0) + p.imagesPerWeek * SCHEDULE_WEEKS + p.reelsPerMonth;
+  const mix = document.pillars.filter(isPillarRunning).reduce<Partial<Record<PillarGroup, number>>>((totals, p) => {
+    const { group } = PILLAR_CATEGORY_INFO[p.category];
+    totals[group] = (totals[group] ?? 0) + p.imagesPerWeek * SCHEDULE_WEEKS + p.carouselsPerMonth + p.reelsPerMonth;
     return totals;
   }, {});
   const pieces = Object.values(mix).reduce((a, b) => a + b, 0) || 1;
@@ -146,10 +161,10 @@ export function StrategyDocumentView({ strategy }: { strategy: BrandStrategy }) 
       <Positioning document={document} />
       <Section title={t('mix')}>
         <ul className="flex flex-wrap gap-2">
-          {Object.entries(mix).map(([type, total]) => (
-            <li key={type}>
+          {Object.entries(mix).map(([group, total]) => (
+            <li key={group}>
               <Badge>
-                {t(`type.${type as 'community'}`)} {Math.round((total / pieces) * 100)}%
+                {t(`group.${group as PillarGroup}`)} {Math.round((total / pieces) * 100)}%
               </Badge>
             </li>
           ))}

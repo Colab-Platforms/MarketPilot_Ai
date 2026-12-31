@@ -38,6 +38,8 @@ import {
   type ReelKeyframeBrief,
   type ReelPortraitBrief,
 } from './tasks/reel/reel-image-prompt';
+import { planCarousel, type CarouselPlanInput, type CarouselPlanResult } from './tasks/carousel/carousel-plan.task';
+import { CAROUSEL_SLIDE_PROMPT_VERSION, composeSlidePrompt, type CarouselSlideRequest } from './tasks/carousel/carousel-slide-prompt';
 import type { ImageBrief } from './tasks/image-generate/image-prompt';
 import { conceptImages, type ImageConceptInput, type ImageConceptResult } from './tasks/image-concept/image-concept.task';
 import { extractProducts, type ProductExtractResult } from './tasks/products-extract/products-extract.task';
@@ -210,6 +212,20 @@ export class AiService {
   // One image for a brief, from the first configured model that succeeds.
   generateImage(brief: ImageBrief): Promise<ImageGenerateResult> {
     return this.logged('image.generate', () => generateImage(this.images, this.imageModels, brief));
+  }
+
+  planCarousel(input: CarouselPlanInput): Promise<CarouselPlanResult> {
+    const tier = IMAGE_TASKS['carousel.plan'];
+    return this.timed('carousel.plan', this.tierModels[tier] ?? 'unconfigured', () => planCarousel(this.llm, this.modelFor(tier), input));
+  }
+
+  generateCarouselSlide(request: CarouselSlideRequest): Promise<ImageGenerateResult> {
+    return this.drawWithFallback({
+      task: 'image.carousel',
+      ...composeSlidePrompt(request),
+      aspectRatio: request.brief.aspectRatio,
+      promptVersion: CAROUSEL_SLIDE_PROMPT_VERSION,
+    });
   }
 
   // The creative director step (ADR 0015): one concept per image, each from a different recipe.

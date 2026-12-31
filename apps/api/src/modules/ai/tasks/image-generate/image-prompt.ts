@@ -1,7 +1,7 @@
 import type { ImageDesign, ImageFontStyle, OfferingKind } from '@marketpilot/contracts';
 import type { ImageAspectRatio } from '@/infra/llm-providers';
 
-export const IMAGE_PROMPT_VERSION = 'image.generate@10';
+export const IMAGE_PROMPT_VERSION = 'image.generate@11';
 
 // Image models handle a few references well; more mostly adds cost and confusion.
 export const MAX_PRODUCT_REFERENCES = 3;
@@ -10,6 +10,10 @@ export const MAX_STYLE_REFERENCES = 2;
 // The other directions speak of "the product", so a service has to say what that means for it.
 export const SERVICE_RULE =
   'This is a service, not a physical object. Wherever these directions say "the product", show the service instead: it being done, the place it happens, or the tools of the work. Never invent a box, bottle, pack or label for it, and never show a result it cannot honestly promise.';
+
+// A post about the business itself: without this an image model fills the frame with a made-up item.
+export const NO_PRODUCT_RULE =
+  "No product or service is selected: this post is about the business itself. Build the picture around what the owner asks for: its people, place, craft, customers, occasion or message. Do not invent a product, pack, bottle, box or label, and show a particular item only if the owner's request names it.";
 
 const MAX_FACT_CHARS = 240;
 
@@ -75,6 +79,16 @@ const LAYOUTS = [
   'Panel: the text in a solid or textured band or panel on one side or across one end, the picture filling the rest.',
 ] as const;
 
+const BRAND_LAYOUTS = [
+  'Centred: the main subject in the middle with space around it, the headline above it and the other text below.',
+  'Split: the picture fills one side of the frame, the text is stacked on the other side.',
+  'Full scene: one wide real setting, and the text sits on a calm area of that picture.',
+  'Headline first: a bold headline across the top third, the picture large in the lower part of the frame.',
+  'Close up: one telling detail large, cropped close and off-centre, the text along one edge or in one corner.',
+  'Open space: a small subject low in the frame, the headline large in the calm space above it.',
+  'Panel: the text in a solid or textured band or panel on one side or across one end, the picture filling the rest.',
+] as const;
+
 // Same product, text and logo; a different picture. Option 1 follows the description as given.
 const OPTION_DIRECTIONS = [
   'Follow the description closely.',
@@ -82,6 +96,9 @@ const OPTION_DIRECTIONS = [
   'Take a bolder direction: a different colour mood and lighting (for example warm golden light instead of cool daylight, or a rich dark background instead of a light one) and a more dramatic arrangement.',
   'Take a lifestyle direction: show the product in a real everyday moment, in use or in someone\'s hands, while the text stays clear.',
 ] as const;
+
+const BRAND_LIFESTYLE_DIRECTION =
+  'Take a lifestyle direction: show a real everyday moment with people, natural and unposed, while the text stays clear.';
 
 const FONT_DIRECTIONS: Record<ImageFontStyle, string> = {
   serif: 'an elegant serif typeface',
@@ -106,10 +123,13 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 const imagesLabel = (first: number, count: number) =>
   count === 1 ? `Reference image ${first} is` : `Reference images ${first} to ${first + count - 1} are`;
 
+const PRODUCT_HERO = 'Make the product or subject the hero, with rich real detail: props, ingredients, textures and lighting that fit the brand, the product and the occasion.';
+const BRAND_HERO = 'Make one clear subject the hero, with rich real detail: setting, textures and lighting that fit the brand and the occasion.';
+
 const DESIGN_DIRECTION: Record<ImageDesign, string> = {
   designed: [
     'Design style: a finished, designed post, as a talented designer would make it by hand for an Indian brand.',
-    '- Make the product or subject the hero, with rich real detail: props, ingredients, textures and lighting that fit the brand, the product and the occasion.',
+    `- ${PRODUCT_HERO}`,
     '- Typography that suits the idea (for example an elegant serif for a premium product, handwriting for a personal note, rounded type for a fun one), with a clear headline.',
     '- Decoration only where the idea calls for it. No stock badges, starbursts or template frames. Easy to read on a phone.',
   ].join('\n'),
@@ -141,18 +161,19 @@ export function composeImagePrompt(brief: ImageBrief): ComposedImagePrompt {
   const sections = [
     `Create one finished social media image for ${brief.brand.name}, for ${brief.placement} (aspect ratio ${brief.aspectRatio}).`,
     `What the owner wants:\n${brief.request}`,
-    DESIGN_DIRECTION[brief.design],
-    ...(brief.concept ? [conceptSection(brief.concept)] : [optionSection(brief.option), layoutSection(brief)]),
+    brief.product ? DESIGN_DIRECTION[brief.design] : DESIGN_DIRECTION[brief.design].replace(PRODUCT_HERO, BRAND_HERO),
+    brief.product ? '' : NO_PRODUCT_RULE,
+    ...(brief.concept ? [conceptSection(brief.concept)] : [optionSection(brief), layoutSection(brief)]),
     brandSection(brief),
     productSection(brief, slots),
-    logoSection(slots),
+    logoSection(brief, slots),
     styleSection(slots),
     textSection(brief),
     fontSection(brief),
     learnedSection(brief),
     [
       'Rules:',
-      '- The product and scene look photorealistic, well lit and professional.',
+      `- ${brief.product ? 'The product and scene look' : 'The scene looks'} photorealistic, well lit and professional.`,
       '- No prices, discounts, phone numbers, web addresses or health claims unless they are in the text to print.',
       '- No logos or brand names of other companies. No watermarks and no mock phone frames.',
       '- Keep people, clothing and settings natural and appropriate for an Indian audience unless the owner says otherwise.',
@@ -205,15 +226,18 @@ function fontSection(brief: ImageBrief): string {
   return `Lettering the owner chose (this overrides any other direction about type):\n${lines.join('\n')}`;
 }
 
-function optionSection(option: ImageBrief['option']): string {
+function optionSection({ option, product }: ImageBrief): string {
   if (!option || option.of < 2) return '';
-  const direction = OPTION_DIRECTIONS[option.index % OPTION_DIRECTIONS.length];
-  return `This is option ${option.index + 1} of ${option.of} for the owner to choose from. ${direction} Keep the product, the text to print and the logo the same.`;
+  const turn = option.index % OPTION_DIRECTIONS.length;
+  const direction = !product && turn === 3 ? BRAND_LIFESTYLE_DIRECTION : OPTION_DIRECTIONS[turn];
+  const same = product ? 'the product, the text to print' : 'the message, the text to print';
+  return `This is option ${option.index + 1} of ${option.of} for the owner to choose from. ${direction} Keep ${same} and the logo the same.`;
 }
 
 function layoutSection(brief: ImageBrief): string {
   if (brief.design === 'photo' || brief.layoutSeed === undefined) return '';
-  const layout = LAYOUTS[(brief.layoutSeed + (brief.option?.index ?? 0)) % LAYOUTS.length];
+  const layouts = brief.product ? LAYOUTS : BRAND_LAYOUTS;
+  const layout = layouts[(brief.layoutSeed + (brief.option?.index ?? 0)) % layouts.length];
   return `Layout: ${layout} Place the logo and any button where they fit this layout. If the owner describes a layout, follow theirs instead.`;
 }
 
@@ -240,8 +264,11 @@ function productSection(brief: ImageBrief, slots: ReferenceSlots): string {
   ].join('\n');
 }
 
-function logoSection(slots: ReferenceSlots): string {
-  if (slots.logo === null) return 'Do not add any logo apart from what is printed on the product itself.';
+// Text already on a real product is allowed; with no product there is nothing to except.
+const exceptProductPrint = (brief: ImageBrief) => (brief.product ? ', apart from what is printed on the product itself' : '');
+
+function logoSection(brief: ImageBrief, slots: ReferenceSlots): string {
+  if (slots.logo === null) return `Do not add any logo${brief.product ? ' apart from what is printed on the product itself' : ''}.`;
   return `Reference image ${slots.logo} is the brand's logo. Place it once, small and clear. Copy it exactly: the same shapes, letters and colours. Do not redraw, restyle or invent a logo.`;
 }
 
@@ -282,13 +309,13 @@ function textSection(brief: ImageBrief): string {
 
   if (lines.length === 0) {
     // The creative director already decided this image carries no text.
-    if (brief.concept) return 'Do not put any text, letters or numbers in the image, apart from what is printed on the product itself.';
+    if (brief.concept) return `Do not put any text, letters or numbers in the image${exceptProductPrint(brief)}.`;
     return brief.design === 'designed'
       ? 'Write one short headline of at most six words that fits the request, in English. No prices, offers or health claims. Add no other text.'
-      : 'Do not put any text, letters or numbers in the image, apart from what is printed on the product itself.';
+      : `Do not put any text, letters or numbers in the image${exceptProductPrint(brief)}.`;
   }
   return [
     `Print this text on the image:\n${lines.join('\n')}`,
-    'Print each line exactly as written, spelled correctly, in its own script. Make it easy to read on a phone. Add no other words, apart from what is printed on the product itself.',
+    `Print each line exactly as written, spelled correctly, in its own script. Make it easy to read on a phone. Add no other words${exceptProductPrint(brief)}.`,
   ].join('\n');
 }

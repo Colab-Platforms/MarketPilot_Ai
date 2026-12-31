@@ -109,7 +109,7 @@ describe('composeImagePrompt', () => {
     expect(prompts[0]).toContain('option 1 of 3');
     expect(prompts[0]).toContain('Follow the description closely');
     expect(prompts[1]).toContain('change the camera angle');
-    expect(prompts[2]).toContain('Keep the product, the text to print and the logo the same');
+    expect(prompts[2]).toContain('Keep the message, the text to print and the logo the same');
   });
 
   it('adds no option note to a single image', () => {
@@ -144,6 +144,17 @@ describe('composeImagePrompt', () => {
     const { prompt } = composeImagePrompt({ ...base, product: product(1) });
     expect(prompt).toContain('Photograph it fresh inside the new scene');
     expect(prompt).toContain('Do not paste or cut out the reference photo');
+  });
+
+  it('never asks for “the product” when none is selected', () => {
+    for (const layoutSeed of [0, 1, 2, 3, 4, 5, 6]) {
+      for (const index of [0, 1, 2, 3]) {
+        const { prompt } = composeImagePrompt({ ...base, design: 'designed', layoutSeed, option: { index, of: 4 } });
+        expect(prompt).not.toMatch(/\bthe product\b/i);
+        expect(prompt).toContain('No product or service is selected');
+      }
+    }
+    expect(composeImagePrompt({ ...base, product: product(1) }).prompt).not.toContain('No product or service is selected');
   });
 
   it('names a product without photos but claims no reference image for it', () => {

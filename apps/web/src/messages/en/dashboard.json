@@ -160,6 +160,7 @@
     "people": "{count} people"
   },
   "planner": {
+    "carousel": "Carousel of {count} slides",
     "title": "Your week, planned",
     "off": "We turn today's ideas into {count} picture posts with captions over the next 7 days, then keep doing it every week until you turn it off. Nothing goes out until you approve.",
     "on": "We plan each new week from your daily ideas. Nothing goes out until you approve.",

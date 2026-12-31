@@ -23,6 +23,7 @@ export const REEL_TASKS = {
 // The creative director writes a short concept per image; good writing matters, deep reasoning does not.
 export const IMAGE_TASKS = {
   'image.concept': 'writing',
+  'carousel.plan': 'writing',
 } as const satisfies Record<string, ModelTier>;
 
 // Daily ideas run for every active brand each morning, so they use the writing tier: good copy

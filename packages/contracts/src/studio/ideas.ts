@@ -35,6 +35,8 @@ export const postPrefillSchema = z.object({
   design: imageDesignSchema.nullable(),
   format: imageFormatSchema,
   productId: z.string().uuid().nullable(),
+  // Set when the idea is a carousel of this many slides.
+  slides: z.number().int().nullable().default(null),
 });
 export const reelPrefillSchema = z.object({
   kind: z.literal('reel'),

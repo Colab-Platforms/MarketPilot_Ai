@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { IdeaBatch as BatchRow, Prisma } from '@prisma/client';
-import { DAILY_IDEAS_PER_KIND, DEFAULT_LOCALE, toLocale, type IdeaKind, type IdeaPrefill, type Locale } from '@marketpilot/contracts';
+import { CAROUSEL_DEFAULT_SLIDES, DAILY_IDEAS_PER_KIND, DEFAULT_LOCALE, PILLAR_CATEGORY_INFO, toLocale, type IdeaKind, type IdeaPrefill, type Locale } from '@marketpilot/contracts';
 import { PrismaService } from '@/infra/prisma';
 import { AiService, type DailyIdeaDraft, type IdeaSlot } from '@/modules/ai';
 import { MemoryService, type IdeaContext, type IdeaOffering } from '@/modules/memory';
@@ -50,6 +50,7 @@ export class IdeaBatchRunner {
         position: i + 1,
         offering: offerings[i] ? offeringFacts(offerings[i]) : null,
         ...(planned?.[i] && { pillar: pillarFacts(planned[i]) }),
+        ...(planned?.[i]?.carousel && { slides: CAROUSEL_DEFAULT_SLIDES }),
       }));
       const trends = await this.trends.trendsFor(context);
       const signals = buildSignals({ today, trends, competitors: context.competitors });
@@ -89,7 +90,7 @@ export class IdeaBatchRunner {
         promptTokens: usage.reduce((sum, u) => sum + u.promptTokens, 0),
         completionTokens: usage.reduce((sum, u) => sum + u.completionTokens, 0),
         costUsd: usage.every((u) => u.costUsd === null) ? null : usage.reduce((sum, u) => sum + (u.costUsd ?? 0), 0),
-      }, planned);
+      }, new Map(planned?.map((slot, i) => [i + 1, slot])));
     } catch (error) {
       this.logger.warn(`Ideas batch ${batch.id} failed (${error instanceof Error ? error.message : 'unknown'})`);
       await this.prisma.withTenant(batch.workspaceId, (tx) =>
@@ -116,12 +117,18 @@ export class IdeaBatchRunner {
       const offerings = new Map(context.offerings.map((offering) => [offering.id, offering]));
       // With no product to choose from, a post the model should have chosen for becomes a brand post.
       const choices = chooses ? context.offerings : [];
+      const planned = context.strategy ? pillarSlots(context.strategy, batch.kind, today, slots.length) : null;
+      const pillarAt = new Map(slots.map((slot, i) => [slot.position, planned?.[i]]));
+      // The AI picks a product only where the pillar's pictures show one; a product the owner picked stays.
+      const chosenByAi = (slot: PlanSlot) => slot.choose === true && choices.length > 0 && (pillarAt.get(slot.position)?.pillar.usesProduct ?? true);
       const aiSlots: IdeaSlot[] = slots.map((slot) => {
-        if (slot.choose) return { position: slot.position, offering: null, choose: choices.length > 0 };
-        if (!slot.productId) return { position: slot.position, offering: null };
+        const pillar = pillarAt.get(slot.position);
+        const strategyFields = pillar && { pillar: pillarFacts(pillar), ...(pillar.carousel && { slides: CAROUSEL_DEFAULT_SLIDES }) };
+        if (slot.choose) return { position: slot.position, offering: null, choose: chosenByAi(slot), ...strategyFields };
+        if (!slot.productId) return { position: slot.position, offering: null, ...strategyFields };
         const offering = offerings.get(slot.productId);
         if (!offering) throw new Error('A selected product is not in the catalogue');
-        return { position: slot.position, offering: offeringFacts(offering) };
+        return { position: slot.position, offering: offeringFacts(offering), ...strategyFields };
       });
       const history = await this.planHistory(batch);
       // The reused ideas are written already, so the new ones must not repeat them either.
@@ -141,12 +148,13 @@ export class IdeaBatchRunner {
         usedTitles: [],
         choices: choices.map(offeringChoice),
         avoidOfferingIds: chooses ? history.productIds : undefined,
+        ...(planned && { reviews: context.strategy!.reviews }),
       };
 
       const choiceIds = new Set(choices.map((choice) => choice.id));
       const acceptable = (ideas: DailyIdeaDraft[]) =>
         distinctAndComplete(ideas, aiSlots, exclusions) &&
-        ideas.every((idea) => !slots.find((slot) => slot.position === idea.position)?.choose || choiceIds.has(idea.offeringId ?? ''));
+        ideas.every((idea) => !aiSlots.find((slot) => slot.position === idea.position)?.choose || choiceIds.has(idea.offeringId ?? ''));
       let result = await this.ai.writeDailyIdeas(input);
       let usage = [result.usage];
       if (!acceptable(result.ideas)) {
@@ -159,7 +167,7 @@ export class IdeaBatchRunner {
       // A post that was given a product keeps it; a post the model chose for gets the product it named.
       await this.save(batch, context, (idea) => {
         const slot = slots.find((candidate) => candidate.position === idea.position);
-        if (slot?.choose) return idea.offeringId ? (offerings.get(idea.offeringId) ?? null) : null;
+        if (slot?.choose) return chosenByAi(slot) && idea.offeringId ? (offerings.get(idea.offeringId) ?? null) : null;
         const productId = slot?.productId ?? null;
         return productId ? (offerings.get(productId) ?? null) : null;
       }, result.ideas, {
@@ -169,7 +177,7 @@ export class IdeaBatchRunner {
         promptTokens: usage.reduce((sum, u) => sum + u.promptTokens, 0),
         completionTokens: usage.reduce((sum, u) => sum + u.completionTokens, 0),
         costUsd: usage.every((u) => u.costUsd === null) ? null : usage.reduce((sum, u) => sum + (u.costUsd ?? 0), 0),
-      });
+      }, pillarAt);
     } catch (error) {
       this.logger.warn(`Plan ideas batch ${batch.id} failed (${error instanceof Error ? error.message : 'unknown'})`);
       await this.prisma.withTenant(batch.workspaceId, (tx) =>
@@ -286,15 +294,16 @@ export class IdeaBatchRunner {
     offeringOf: (idea: DailyIdeaDraft) => IdeaOffering | null,
     ideas: DailyIdeaDraft[],
     record: Omit<Prisma.IdeaBatchUpdateInput, 'status'>,
-    planned: PillarSlot[] | null = null,
+    // By idea position.
+    planned: ReadonlyMap<number, PillarSlot | undefined> = new Map(),
   ): Promise<void> {
     await this.prisma.withTenant(batch.workspaceId, async (tx) => {
       await tx.dailyIdea.deleteMany({ where: { batchId: batch.id } });
       await tx.dailyIdea.createMany({
         data: ideas.map((idea) => {
-          const slot = planned?.[idea.position - 1];
+          const slot = planned.get(idea.position);
           return {
-            ...rowOf(batch, context, idea, idea.position, offeringOf(idea)),
+            ...rowOf(batch, context, idea, idea.position, offeringOf(idea), slot?.carousel ? CAROUSEL_DEFAULT_SLIDES : null),
             ...(slot && { pillarKey: slot.pillar.key, pillarName: slot.pillar.name, planned: slot.planned }),
           };
         }),
@@ -356,7 +365,7 @@ function distinctAndComplete(ideas: DailyIdeaDraft[], slots: IdeaSlot[], exclusi
 }
 
 // One stored idea. The product is the one the post was given; the idea's own prefill uses it too.
-function rowOf(batch: BatchRow, context: IdeaContext, idea: DailyIdeaDraft, position: number, offering: IdeaOffering | null) {
+function rowOf(batch: BatchRow, context: IdeaContext, idea: DailyIdeaDraft, position: number, offering: IdeaOffering | null, slides: number | null = null) {
   return {
     workspaceId: batch.workspaceId,
     batchId: batch.id,
@@ -367,7 +376,7 @@ function rowOf(batch: BatchRow, context: IdeaContext, idea: DailyIdeaDraft, posi
     hook: idea.hook,
     whyNow: { type: idea.reason.type, label: idea.reason.label, signalId: idea.reason.signalId },
     format: idea.format,
-    prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context) as Prisma.InputJsonValue,
+    prefill: prefillOf(batch.kind, idea, offering?.id ?? null, context, slides) as Prisma.InputJsonValue,
   };
 }
 
@@ -384,8 +393,9 @@ function offeringsFor(slots: PillarSlot[], picked: IdeaOffering[], kind: IdeaKin
 }
 
 function pillarFacts({ pillar }: PillarSlot): NonNullable<IdeaSlot['pillar']> {
-  const { name, type, themes, messaging, creativeDirection } = pillar;
-  return { name, type, themes, messaging, creativeDirection };
+  const { name, category, themes, messaging, creativeDirection } = pillar;
+  const { label, purpose } = PILLAR_CATEGORY_INFO[category];
+  return { name, category: `${label}: ${purpose}`, themes, messaging, creativeDirection };
 }
 
 function offeringFacts({ kind, name, category, description, price }: IdeaOffering): IdeaSlot['offering'] {
@@ -393,9 +403,10 @@ function offeringFacts({ kind, name, category, description, price }: IdeaOfferin
 }
 
 // What "Use" fills in the Create settings for this idea.
-function prefillOf(kind: IdeaKind, idea: DailyIdeaDraft, productId: string | null, context: IdeaContext): IdeaPrefill {
+function prefillOf(kind: IdeaKind, idea: DailyIdeaDraft, productId: string | null, context: IdeaContext, slides: number | null): IdeaPrefill {
   if (kind === 'post') {
-    return { kind, brief: idea.brief, headline: idea.headline, design: idea.design, format: idea.shape, productId };
+    // Carousel slides are all one shape, and 4:5 takes the most screen.
+    return { kind, brief: idea.brief, headline: idea.headline, design: idea.design, format: slides ? 'portrait' : idea.shape, productId, slides };
   }
   return {
     kind,

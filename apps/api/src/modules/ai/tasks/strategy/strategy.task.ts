@@ -1,7 +1,7 @@
 import { LlmError, type LlmPort, type LlmUsage } from '@/infra/llm-providers';
 import { STRATEGY_JSON_SCHEMA, composeStrategyPrompt, strategyAnswerSchema, type StrategyAnswer, type StrategyInput } from './strategy-prompt';
 
-export const STRATEGY_PROMPT_VERSION = 'strategy.generate@1';
+export const STRATEGY_PROMPT_VERSION = 'strategy.generate@4';
 
 export interface StrategyResult {
   answer: StrategyAnswer;
@@ -18,7 +18,7 @@ export async function writeStrategy(llm: LlmPort, model: string, input: Strategy
     user,
     schemaName: 'content_strategy',
     jsonSchema: STRATEGY_JSON_SCHEMA,
-    maxOutputTokens: 8_000,
+    maxOutputTokens: 10_000,
     timeoutMs: 180_000,
   });
   const parsed = strategyAnswerSchema.safeParse(response.data);

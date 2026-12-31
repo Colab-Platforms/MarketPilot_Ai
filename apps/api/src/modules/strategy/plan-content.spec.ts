@@ -1,4 +1,4 @@
-import { isPillarRunning, strategyIntakeSchema, type StrategyIntake } from '@marketpilot/contracts';
+import { isPillarRunning, pillarSchema, strategyIntakeSchema, type StrategyIntake } from '@marketpilot/contracts';
 import type { StrategyAnswer } from '@/modules/ai';
 import { StrategyRuleError, applyEdit, buildDocument, creditsOf, planLimits, stageOf } from './plan-content';
 
@@ -26,8 +26,9 @@ const intake = (over: Partial<StrategyIntake> = {}): StrategyIntake =>
 
 const pillar = (name: string, over: Partial<StrategyAnswer['pillars'][number]> = {}): StrategyAnswer['pillars'][number] => ({
   name,
-  type: 'educational',
+  category: 'educational',
   themes: ['one', 'two'],
+  examples: [],
   usesProduct: false,
   needs: [],
   messaging: '',
@@ -35,6 +36,7 @@ const pillar = (name: string, over: Partial<StrategyAnswer['pillars'][number]> =
   why: '',
   imagesPerWeek: 2,
   reelsPerMonth: 0,
+  carouselsPerMonth: 0,
   ...over,
 });
 
@@ -50,8 +52,8 @@ const answer: StrategyAnswer = {
   ownerTodo: [],
   pillars: [
     pillar('Education'),
-    pillar('Product', { type: 'promotional', usesProduct: true, needs: ['product_photos'], reelsPerMonth: 4 }),
-    pillar('Social proof', { type: 'community', needs: ['customer_reviews'] }),
+    pillar('Product', { category: 'showcase', usesProduct: true, needs: ['product_photos'], reelsPerMonth: 4 }),
+    pillar('Social proof', { category: 'social_proof' }),
   ],
 };
 
@@ -80,12 +82,33 @@ describe('content strategy rules', () => {
     expect(creditsOf(document.pillars)).toBeLessThanOrEqual(18);
   });
 
+  it('keeps a brand pillar’s pictures free of products even when it has reels', () => {
+    const limits = planLimits({ postsPerWeek: 5, monthlyCredits: 250, reelsIncluded: true, hasProducts: true });
+    const lifestyle = pillar('Lifestyle', { category: 'lifestyle', reelsPerMonth: 2 });
+    const document = buildDocument({ ...answer, pillars: [lifestyle, ...answer.pillars] }, { intake: intake(), limits, competitors: [] });
+    expect(document.pillars[0]).toMatchObject({ usesProduct: false });
+    expect(document.pillars[0]!.reelsPerMonth).toBeGreaterThan(0);
+  });
+
+  it('counts a carousel as its pictures, against the same credits', () => {
+    const limits = planLimits({ postsPerWeek: 14, monthlyCredits: 40, reelsIncluded: false, hasProducts: true });
+    const tips = pillar('Tips', { category: 'tips', carouselsPerMonth: 12 });
+    const document = buildDocument({ ...answer, pillars: [tips, ...answer.pillars] }, { intake: intake({ postsPerWeek: 14 }), limits, competitors: [] });
+    expect(creditsOf(document.pillars)).toBeLessThanOrEqual(36);
+    expect(document.pillars[0]!.carouselsPerMonth).toBeLessThan(12);
+  });
+
   it('pauses a pillar until the owner provides what it needs', () => {
     const paused = build(150, true).document.pillars.find((p) => p.key === 'social-proof')!;
     expect(paused.missing).toEqual(['customer_reviews']);
     expect(isPillarRunning(paused)).toBe(false);
     const running = build(150, true, { reviews: 'Loved it, said Asha' }).document.pillars.find((p) => p.key === 'social-proof')!;
     expect(isPillarRunning(running)).toBe(true);
+  });
+
+  it('reads a strategy written with the four older types', () => {
+    const old = { ...build(150, true).document.pillars[0]!, category: undefined, examples: undefined, type: 'promotional' };
+    expect(pillarSchema.parse(old)).toMatchObject({ category: 'showcase', examples: [] });
   });
 
   it('never plans more in a week than the owner can review', () => {
@@ -100,7 +123,7 @@ describe('content strategy rules', () => {
     const edit = {
       revision: 1,
       postingDays: [1],
-      pillars: document.pillars.map((p) => ({ key: p.key, name: p.name, type: p.type, themes: p.themes, imagesPerWeek: 1, reelsPerMonth: 1, active: true })),
+      pillars: document.pillars.map((p) => ({ key: p.key, name: p.name, category: p.category, themes: p.themes, imagesPerWeek: 1, reelsPerMonth: 1, carouselsPerMonth: 0, active: true })),
     };
     expect(() => applyEdit(document, edit, answers, limits)).toThrow(StrategyRuleError);
   });
