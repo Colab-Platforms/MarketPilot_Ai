@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { OnboardingLoading, OnboardingError } from '@/features/onboarding/step-screen';
 import { useOnboarding } from '@/features/onboarding/onboarding-api';
 
-// Entry point after sign-in: send the owner to wherever they left off.
+// Setup entry point: send the owner to wherever they left off.
 export default function OnboardingIndexPage() {
   const router = useRouter();
   const query = useOnboarding();

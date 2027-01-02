@@ -9,6 +9,7 @@ import { Alert, Button, Dialog, Skeleton, cn } from '@marketpilot/ui';
 import { formatRupees } from '@/features/fields/field-draft';
 import { useProducts, useServices, useUpdateProfile } from './profile-api';
 import { ProductEditor } from './product-editor';
+import { RemoveButton } from './remove-button';
 import { ServiceEditor } from './service-editor';
 
 const VISIBLE_AT_FIRST = 6;
@@ -139,38 +140,6 @@ function OfferingCard({
         </span>
       </div>
     </li>
-  );
-}
-
-function RemoveButton({
-  name,
-  removing,
-  onRemove,
-}: {
-  name: string;
-  removing: boolean;
-  onRemove: () => void;
-}) {
-  const t = useTranslations('brand.catalogue.remove');
-  const [confirming, setConfirming] = useState(false);
-  return confirming ? (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('ask', { name })}>
-      <span className="text-body text-ink-secondary">{t('ask', { name })}</span>
-      <Button variant="danger" className="min-h-touch" loading={removing} onClick={onRemove}>
-        {t('confirm')}
-      </Button>
-      <Button variant="ghost" className="min-h-touch" onClick={() => setConfirming(false)}>
-        {t('keep')}
-      </Button>
-    </div>
-  ) : (
-    <Button
-      variant="ghost"
-      className="min-h-touch self-start text-danger"
-      onClick={() => setConfirming(true)}
-    >
-      {t('button', { name })}
-    </Button>
   );
 }
 

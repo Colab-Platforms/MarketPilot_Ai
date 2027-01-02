@@ -1,4 +1,4 @@
-# ADR 0007: Competitor discovery with OpenRouter web search, once per workspace
+y# ADR 0007: Competitor discovery with OpenRouter web search, once per workspace
 
 Status: accepted, 2026-11-18.
 

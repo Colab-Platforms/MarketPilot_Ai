@@ -13,10 +13,10 @@ Version 0.1, a proposed direction to react to. Brand colours are not final; ever
 
 ## 2. Typography
 
-- UI and body: **Geist Sans**. Numbers and metrics use `font-variant-numeric: tabular-nums`.
+- UI and body: **Noto Sans**, with **Anek Latin** for headings and metrics (`font-display`), the same faces as sign-in and setup. Numbers and metrics use `font-variant-numeric: tabular-nums`.
 - Mono (IDs, code, API keys): **Geist Mono**.
 - Indic scripts: Noto Sans Devanagari, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Gurmukhi as fallbacks, loaded by script with `unicode-range`. Indic text gets +0.08 line-height automatically.
-- No decorative or display font in the product UI. The marketing site may add one later.
+- Source design for the app screens: `docs/design/`.
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
@@ -100,11 +100,11 @@ Platform brand colours appear only in small channel marks (16-20 px icon), never
 
 ## 5. Layout
 
-- App shell: left rail 248 px (collapses to 64 px icon rail below 1280 px, to a bottom tab bar below 768 px), top bar 56 px with brand switcher, credits meter, notifications, profile.
+- App shell: left rail 248 px (collapses to 64 px icon rail below 1280 px, to a floating bottom bar below 768 px), top bar 72 px with brand switcher, Create post, copilot, language, theme, notifications, profile. Credits sit at the bottom of the rail.
 - Content max width 1200 px for dashboards, full width for calendar and library. Settings pages 720 px.
 - Grid: 12 columns desktop, 8 tablet, 4 mobile.
 - Breakpoints: 360, 768, 1024, 1280, 1536.
-- Primary navigation: Home, Create, Calendar, Library, Analytics, Settings. The AI copilot opens as a right panel (desktop) or bottom sheet (mobile), reachable from every screen.
+- Primary navigation: Workspace (Home, My products, Create, Calendar, Library) and Grow (Analytics, Leads, Market research, Brand Brain), then Settings. Phones show Home, Calendar, Library, Analytics and More, with a round Create button. The AI copilot opens as a right panel (desktop) or bottom sheet (mobile), reachable from every screen.
 
 ## 6. Components
 

@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketPilot · AI social media for local businesses in India</title>
+<meta name="description" content="MarketPilot plans a week of Instagram and Facebook posts at a time for India's local businesses, writes them in your brand's voice, and publishes only after you say yes.">
+<meta name="theme-color" content="#F2F4F5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MarketPilot · AI social media for local businesses in India">
+<meta property="og:description" content="MarketPilot plans a week of Instagram and Facebook posts at a time for India's local businesses, writes them in your brand's voice, and publishes only after you say yes.">
+<meta property="og:image" content="/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Organization", "name": "MarketPilot", "description": "AI social media marketing for India's local businesses.", "areaServed": "IN"}, {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MarketPilot", "applicationCategory": "BusinessApplication", "operatingSystem": "Web, Android, iOS", "description": "Plans a week of Instagram and Facebook posts at a time for local businesses, makes them in your brand's voice in multiple languages, and publishes only after you approve.", "offers": {"@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "1499", "highPrice": "19999", "offerCount": "4"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will it post without asking me?", "acceptedAnswer": {"@type": "Answer", "text": "Not unless you choose that. Every account starts at Suggest, where each post waits for your approval. You can move to Autopilot later, inside limits you set."}}, {"@type": "Question", "name": "Do I need marketing or design skills?", "acceptedAnswer": {"@type": "Answer", "text": "No. If you can check a post on your phone and tap Approve, you can use MarketPilot. It learns your business from your website or Instagram."}}, {"@type": "Question", "name": "Which platforms does it support?", "acceptedAnswer": {"@type": "Answer", "text": "Instagram and Facebook from the start. WhatsApp, Google Business Profile, and Meta and Google ads are coming next."}}, {"@type": "Question", "name": "Does it write in Hindi?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Posts can be in Hindi, English or a mix of both, with more Indian languages on the way."}}, {"@type": "Question", "name": "How does pricing work?", "acceptedAnswer": {"@type": "Answer", "text": "Pay monthly in rupees with UPI or card, with a GST invoice. Each plan includes credits, and every action shows its credit cost before you confirm."}}]}]</script>
+<link rel="preload" href="/fonts/noto-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:'Anek Latin';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/anek-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Anek Latin';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/anek-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Noto Sans';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/noto-sans.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Noto Sans';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/noto-sans-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Anek Devanagari';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/anek-devanagari.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF}@font-face{font-family:'Noto Sans Devanagari';font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/noto-sans-devanagari.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF}</style>
+<style>
+html{scroll-behavior:smooth}
+.mp-emb *{scrollbar-width:none}.mp-emb *::-webkit-scrollbar{display:none}
+body{margin:0}
+a:hover{opacity:.85}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mp-path{stroke-dasharray:5 9;animation:mpdash 2.2s linear infinite}
+@keyframes mpdash{to{stroke-dashoffset:-56}}
+.mp-plane{offset-path:path('M 80 560 C 380 470, 640 60, 1010 120');offset-rotate:auto;animation:mpfly 7s cubic-bezier(.45,0,.2,1) infinite}
+.mp-plane2{offset-path:path('M 0 300 C 300 280, 500 40, 1200 20');offset-rotate:auto;animation:mpfly 9s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes mpfly{0%{offset-distance:0%;opacity:0}10%{opacity:1}90%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes mpshine{0%{background-position:-200px 0}100%{background-position:400px 0}}
+.mp-shine{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);background-size:200px 100%;background-repeat:no-repeat;animation:mpshine 1.6s linear infinite}
+@media (prefers-reduced-motion: reduce){.mp-path,.mp-plane,.mp-plane2,.mp-shine{animation:none}.mp-plane,.mp-plane2{opacity:0}}
+@media (max-width: 960px){.mp-stage{height:auto !important;display:flex !important;flex-direction:column;align-items:center;gap:16px}.mp-fc{position:static !important;width:100% !important;max-width:420px}.mp-deco{display:none !important}.mp-win{position:static !important;transform:none !important;width:100% !important;height:auto !important}.mp-win2{height:auto !important}.mp-side{display:none !important}.mp-hide-md{display:none !important}}
+@media (max-width: 760px){.mp-hero{padding-top:0 !important;padding-bottom:16px !important}.mp-hide-sm{display:none !important}.mp-only-sm{display:flex !important}/*mp-menu2*/@keyframes mpDrop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}@keyframes mpFade{from{opacity:0}to{opacity:1}}.mp-menu-pop{animation:mpDrop .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:top right}.mp-scrim{animation:mpFade .2s ease both}.mp-mrow{animation:mpDrop .3s cubic-bezier(.2,.8,.2,1) both;transition:background .15s ease}.mp-mrow:nth-child(2){animation-delay:.03s}.mp-mrow:nth-child(3){animation-delay:.06s}.mp-mrow:nth-child(4){animation-delay:.09s}.mp-mrow:hover,.mp-mrow:active{background:rgba(127,140,150,.14)}@media (prefers-reduced-motion:reduce){.mp-menu-pop,.mp-scrim,.mp-mrow{animation:none}}.mp-cta-row{flex-direction:column;width:100%}.mp-menu{position:fixed !important;left:16px;right:16px !important;top:76px !important;width:auto !important}.mp-sec{padding-top:48px !important;padding-bottom:48px !important}.mp-foot-in{padding-top:48px !important;gap:32px !important}.mp-foot-top{gap:32px !important}.mp-foot-cols{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.mp-foot-bar{flex-direction:column;align-items:flex-start !important}.mp-gst{flex-basis:100%;margin-left:0 !important}.mp-wordmark{font-size:18.2vw !important}.mp-billing{display:flex !important;width:100%;box-sizing:border-box}.mp-billing>button{flex:1 1 0;min-height:44px;padding-left:12px !important;padding-right:12px !important;gap:8px !important}.mp-band>div{flex-basis:100% !important}.mp-cta-row>a{justify-content:center;text-align:center}.mp-cta-row>button{align-self:stretch}.mp-levels{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:4px !important}.mp-levels>button{min-height:64px !important;padding:6px 2px !important;justify-content:center !important}.mp-levels>button[aria-checked="false"]{box-shadow:inset 0 0 0 1px rgba(127,127,127,0.28)}.mp-lvshort{display:block !important}.mp-lvcard{padding:20px !important;gap:20px !important}.mp-lvh{font-size:24px !important;line-height:30px}.mp-lvk{flex-basis:76px !important}.mp-posts{display:flex !important;gap:14px !important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -24px -28px;padding:4px 24px 40px}.mp-posts>article{flex:0 0 84%;scroll-snap-align:center}.mp-chips{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px !important}.mp-chips>button{padding:10px 6px !important;font-size:14px !important;white-space:nowrap}.mp-ans{padding-right:0 !important}.mp-week{display:flex !important;overflow-x:auto;scrollbar-width:none}.mp-week>div{flex:0 0 112px}.mp-panel{flex:1 1 100% !important}.mp-cell{min-height:40px !important}.mp-cta{padding:10px 14px !important;font-size:14px !important}.mp-qt{flex-basis:150px !important}}
+header > a, header nav a, header a.mp-hide-sm, header a.mp-cta{min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box}
+nav[aria-label=Footer] a{min-height:44px;display:flex;align-items:center}
+nav[aria-label=Footer] > div{gap:0 !important}
+nav[aria-label=Footer] > div > span{margin-bottom:4px}
+button[aria-pressed]{min-height:44px}
+a[href="#top"]{min-height:44px;display:inline-flex;align-items:center}
+
+</style>
+<style id="mp-gutter">html{scrollbar-gutter:stable}</style><style id="mp-sb">html{--mp-sb:#BAC3C9;--mp-sbh:#98A3AA;scrollbar-color:var(--mp-sb) transparent;scrollbar-width:thin}html[data-mpdark]{--mp-sb:#454E4A;--mp-sbh:#5E6864}*{scrollbar-width:thin}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{background:var(--mp-sb);border-radius:999px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:var(--mp-sbh)}::-webkit-scrollbar-button{display:none;height:0;width:0}</style><script id="mp-sbjs">(function(){function u(){var b=document.body;if(!b)return;var c=getComputedStyle(b).backgroundColor.match(/[\d.]+/g);if(!c||(c.length>3&&+c[3]===0)){var r=b.firstElementChild;while(r&&r.tagName==="SCRIPT")r=r.nextElementSibling;if(r)c=getComputedStyle(r).backgroundColor.match(/[\d.]+/g)}if(!c)return;var l=(+c[0]*299+ +c[1]*587+ +c[2]*114)/1000;document.documentElement.toggleAttribute("data-mpdark",l<128)}document.addEventListener("DOMContentLoaded",u);setInterval(u,600)})()</script><style id="mp-sel">select:not([multiple]):not([size]){-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808B95' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:16px 16px!important;padding-right:42px!important}html[data-mpdark] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA5AE' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important}</style><style id="mp-foc">html{--mp-focus:#2F5873}html[data-mpdark]{--mp-focus:#A8C3CE}input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus,select:focus,textarea:focus{outline:none!important}input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus,select:focus,textarea:focus{border-color:var(--mp-focus,#2F5873)!important}:has(> input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus),:has(> select:focus),:has(> textarea:focus){border-color:var(--mp-focus,#2F5873)!important}</style></head>
+<body style="background:#F2F4F5">
+<template id="mp-tpl"><div style="font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif; background: {{t.bg}}; color: {{t.text}}; min-width: 320px; min-height: 100vh; overflow: hidden; transition: background 300ms ease, color 300ms ease; {{t.vars}}">
+
+  <!-- NAV -->
+  <header style="position: relative; z-index: 20; max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+    <a href="#top" style="min-height: 44px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{t.text}}">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: var(--logo); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-logo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg></span>
+      <span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">MarketPilot</span>
+    </a>
+    <nav aria-label="Main" class="mp-hide-sm" style="display: flex; gap: 24px; font-size: 15px; font-weight: 500">
+      <a href="/about/" style="min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: {{t.body}}; text-decoration: none">About</a>
+      <a href="/pricing/" style="min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: {{t.body}}; text-decoration: none">Pricing</a>
+      <a href="/contact/" style="min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: {{t.body}}; text-decoration: none">Contact</a>
+      <a href="/help/" style="min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: {{t.body}}; text-decoration: none">Help</a>
+    </nav>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button type="button" data-mp-lang="1" aria-haspopup="menu" aria-expanded="false" aria-label="Language: English" class="mp-hide-sm" style="flex: 0 0 auto; min-height: 44px; padding: 0 10px 0 10px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-family: 'Noto Sans', sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"></path></svg><span data-mp-lang-label="full">English</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.7"><path d="m6 9 6 6 6-6"></path></svg></button>
+      <sc-if value="{{noPicker}}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{dark}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{light}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></sc-if>
+      </button>
+      </sc-if>
+      <sc-if value="{{picker}}" hint-placeholder-val="{{ false }}">
+        <div class="mp-settings" style="position: relative">
+          <button type="button" onClick="{{toggleMenu}}" aria-label="Appearance settings" aria-haspopup="true" aria-expanded="{{menuOpen}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{menuBtnBg}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.8C22 5.9 17.5 2 12 2z"></path><circle cx="7.5" cy="10.5" r="1.3" fill="currentColor"></circle><circle cx="11" cy="6.8" r="1.3" fill="currentColor"></circle><circle cx="16" cy="7.5" r="1.3" fill="currentColor"></circle></svg>
+          </button>
+          <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+            <div role="dialog" aria-label="Appearance" class="mp-menu" style="position: absolute; right: 0; top: 54px; z-index: 50; width: 300px; padding: 16px; box-sizing: border-box; border-radius: 18px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: 0 24px 60px -20px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 14px; text-align: left">
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Mode</span>
+              <div role="group" aria-label="Mode" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: {{t.surface2}}">
+                <button type="button" aria-pressed="{{light}}" onClick="{{setLightMode}}" style="min-height: 40px; border: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; {{lightBtn}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Light</button>
+                <button type="button" aria-pressed="{{dark}}" onClick="{{setDarkMode}}" style="min-height: 40px; border: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; {{darkBtn}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>Dark</button>
+              </div>
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Color theme</span>
+              <div role="radiogroup" aria-label="Color theme" style="display: flex; flex-direction: column; gap: 6px">
+                <sc-for list="{{paletteList}}" as="pp" hint-placeholder-count="4">
+                  <button type="button" role="radio" aria-checked="{{pp.on}}" onClick="{{pp.pick}}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: 12px; text-align: left; color: {{t.text}}; {{pp.style}}">
+                    <span aria-hidden="true" style="display: flex; flex: 0 0 auto"><span style="width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px {{t.surface}}; {{pp.s1}}"></span><span style="width: 18px; height: 18px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px {{t.surface}}; {{pp.s2}}"></span><span style="width: 18px; height: 18px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px {{t.surface}}; {{pp.s3}}"></span></span>
+                    <span style="flex: 1 1 auto; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">{{pp.name}}</span><span style="font-size: 12px; color: {{t.muted}}">{{pp.desc}}</span></span>
+                    <sc-if value="{{pp.on}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                  </button>
+                </sc-for>
+              </div>
+              <span style="font-size: 12px; line-height: 1.5; color: {{t.muted}}">Your choice is saved on this device.</span>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <a href="/login/" class="mp-hide-sm" style="padding: 10px 14px; font-size: 15px; font-weight: 600; color: {{t.text}}; text-decoration: none">Sign in</a>
+      <a href="/login/" class="mp-cta mp-hide-sm" style="padding: 12px 20px; border-radius: 12px; background: var(--cta); color: var(--on-cta); font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap">Get started</a>
+      <button type="button" class="mp-only-sm" onClick="{{toggleNav}}" aria-label="Menu" aria-expanded="{{navExp}}" aria-controls="mp-menu" style="display: none; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; align-items: center; justify-content: center">
+        <sc-if value="{{navOpen}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></sc-if>
+        <sc-if value="{{navShut}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></sc-if>
+      </button>
+    </div>
+  </header>
+  <sc-if value="{{navOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="mp-only-sm mp-scrim" onClick="{{toggleNav}}" aria-hidden="true" style="display: none; position: fixed; inset: 0; z-index: 18; background: rgba(12, 16, 20, 0.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px)"></div>
+    <nav id="mp-menu" aria-label="Menu" class="mp-only-sm mp-menu-pop" style="display: none; position: absolute; z-index: 19; top: 76px; left: 12px; right: 12px; padding: 8px; flex-direction: column; gap: 2px; border-radius: 22px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: 0 28px 56px -16px rgba(12, 16, 20, 0.45)">
+      <a href="/about/" class="mp-mrow" style="min-height: 60px; padding: 8px 10px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: {{t.text}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: {{t.surface2}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01"></path></svg></span><span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">About</span><span style="font-size: 13px; line-height: 18px; color: {{t.muted}}">Who we are and why we built it</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto; color: {{t.muted}}"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <a href="/pricing/" class="mp-mrow" style="min-height: 60px; padding: 8px 10px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: {{t.text}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: {{t.surface2}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01"></path></svg></span><span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Pricing</span><span style="font-size: 13px; line-height: 18px; color: {{t.muted}}">Plans in rupees, GST included</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto; color: {{t.muted}}"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <a href="/contact/" class="mp-mrow" style="min-height: 60px; padding: 8px 10px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: {{t.text}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: {{t.surface2}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"></path></svg></span><span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Contact</span><span style="font-size: 13px; line-height: 18px; color: {{t.muted}}">WhatsApp, email or call us</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto; color: {{t.muted}}"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <a href="/help/" class="mp-mrow" style="min-height: 60px; padding: 8px 10px; border-radius: 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: {{t.text}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: {{t.surface2}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></span><span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Help centre</span><span style="font-size: 13px; line-height: 18px; color: {{t.muted}}">Answers to common questions</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto; color: {{t.muted}}"><path d="m9 18 6-6-6-6"></path></svg></a>
+      <span style="height: 1px; margin: 6px 10px; background: {{t.border}}"></span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px">
+        <a href="/login/" style="min-height: 48px; border-radius: 14px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: {{t.text}}; text-decoration: none">Sign in</a>
+        <a href="/login/" style="min-height: 48px; border-radius: 14px; background: var(--cta); color: var(--on-cta); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; text-decoration: none">Get started</a>
+      </div>
+    </nav>
+  </sc-if>
+
+  <!-- HERO -->
+  <section id="top" style="position: relative; padding: 28px 24px 56px; background: {{t.heroBg}}">
+    <div class="mp-hero" style="max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; position: relative; z-index: 2">
+      <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; font-size: 14px; font-weight: 500; color: {{t.body}}"><span style="padding: 3px 10px; border-radius: 999px; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px">Early access</span>Made for India's local businesses</span>
+      <h1 style="margin: 0; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(40px, 5.6vw, 80px); line-height: 1; letter-spacing: -0.01em">Marketing that <span style="{{t.hl}}">takes off</span> while you run the shop.</h1>
+      <p style="margin: 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; color: {{t.body}}; max-width: 620px">MarketPilot plans your social media posts every week, makes them in your brand's voice, and publishes only after you say yes.</p>
+      <div class="mp-cta-row" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
+        <a href="/login/" style="display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 14px; background: var(--cta); color: var(--on-cta); font-size: 17px; font-weight: 700; text-decoration: none">Get started<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></a>
+        <a href="#how" style="padding: 16px 26px; border-radius: 14px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 17px; font-weight: 600; text-decoration: none">See how it works</a>
+      </div>
+    </div>
+
+    <!-- Stage: desktop workspace -->
+    <div class="mp-stage" style="position: relative; max-width: 1160px; height: 560px; margin: 40px auto 0">
+      <div class="mp-deco" aria-hidden="true" style="position: absolute; left: 50%; top: 0; width: 1100px; height: 680px; transform: translateX(-50%); pointer-events: none; z-index: 4">
+        <div class="mp-plane" style="position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--acc); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 18%, transparent)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(45deg)"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg></div>
+      </div>
+
+      <div class="mp-fc mp-hide-sm" style="position: absolute; right: 0; top: 0; width: 236px; padding: 16px; border-radius: 18px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: {{t.shadow}}; text-align: left; z-index: 3; transition: opacity 500ms ease, transform 500ms ease; {{cardBrand}}">
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{t.accentText}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"></path></svg>Learnt your shop</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px">
+          <span style="padding: 5px 9px; border-radius: 8px; background: {{t.surface2}}">Tone: warm</span>
+          <span style="padding: 5px 9px; border-radius: 8px; background: {{t.surface2}}">Hindi + English</span>
+          <span style="padding: 5px 9px; border-radius: 8px; background: {{t.surface2}}">Best at 6 pm</span>
+          <span style="padding: 5px 9px; border-radius: 8px; background: {{t.surface2}}">12 products</span>
+        </div>
+      </div>
+
+      <!-- App window -->
+      <div class="mp-win mp-hide-sm" style="position: absolute; left: 0; top: 0; width: 890px; height: 548px; z-index: 2; text-align: left">
+        <div style="height: 100%; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; border: 1px solid {{t.border}}; background: {{t.bg}}; box-shadow: 0 60px 100px -50px rgba(0,0,0,0.65)">
+          <div style="height: 40px; flex: 0 0 40px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: {{t.surface2}}">
+            <span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span>
+            <span style="margin: 0 auto; padding: 4px 40px; border-radius: 8px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">app.marketpilot.in</span>
+          </div>
+          <div aria-hidden="true" style="flex: 1 1 auto; position: relative; overflow: hidden; min-height: 0; pointer-events: none">
+            <div class="mp-apphome mp-emb" style="position: absolute; left: 0; top: 0; width: 1440px; height: 820px; --mpvh: 820px; transform: scale(0.6167); transform-origin: 0 0"><iframe src="/app/preview/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 820px"></iframe></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone app (phone layouts only) -->
+      <div class="mp-only-sm" style="display: none; justify-content: center; width: 100%">
+        <div style="width: 300px; height: 552px; border-radius: 46px; background: #0B0D0C; padding: 10px; box-sizing: border-box; box-shadow: 0 40px 80px -36px rgba(0,0,0,0.7), 0 0 0 1px #2A2F2D">
+          <div style="width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: {{t.bg}}; color: {{t.text}}; display: flex; flex-direction: column; text-align: left">
+            <div style="height: 30px; flex: 0 0 30px; display: flex; justify-content: center; align-items: center; background: {{appTop}}"><span style="width: 86px; height: 22px; border-radius: 999px; background: #0B0D0C"></span></div>
+            <div aria-hidden="true" style="flex: 1 1 auto; position: relative; overflow: hidden; pointer-events: none"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 699px; --mpvh: 699px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 699px"></iframe></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone: the result on Instagram -->
+      <div class="mp-hide-md" aria-hidden="true" style="position: absolute; right: 25px; top: 150px; width: 186px; height: 384px; z-index: 3">
+        <div style="width: 300px; height: 620px; transform: scale(0.62); transform-origin: top left; border-radius: 46px; background: #0B0D0C; padding: 10px; box-sizing: border-box; box-shadow: 0 40px 80px -30px rgba(0,0,0,0.75), 0 0 0 1px #2A2F2D">
+          <div style="width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: {{t.screen}}; color: {{t.screenText}}; display: flex; flex-direction: column">
+            <div style="height: 34px; display: flex; justify-content: center; align-items: center"><span style="width: 86px; height: 22px; border-radius: 999px; background: #0B0D0C"></span></div>
+            <div style="padding: 6px 16px 10px; font-size: 15px; font-weight: 700">{{handle}}</div>
+            <div style="padding: 0 16px 12px; display: flex; align-items: center; gap: 14px">
+              <span style="width: 62px; height: 62px; flex: 0 0 62px; border-radius: 50%; padding: 3px; box-sizing: border-box; background: conic-gradient(var(--acc), var(--tile3), var(--acc))"><span style="width: 100%; height: 100%; border-radius: 50%; background: #16222B; border: 3px solid {{t.screen}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: var(--ink-acc); font-weight: 800; font-size: 18px">{{initials}}</span></span>
+              <div style="flex: 1 1 auto; display: flex; justify-content: space-around; text-align: center; font-size: 11px; color: {{t.screenMuted}}">
+                <span style="display: flex; flex-direction: column"><b style="font-size: 15px; color: {{t.screenText}}">{{postCount}}</b>posts</span>
+                <span style="display: flex; flex-direction: column"><b style="font-size: 15px; color: {{t.screenText}}">1,284</b>followers</span>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px">
+              <sc-for list="{{grid}}" as="g" hint-placeholder-count="9">
+                <div style="aspect-ratio: 1 / 1; position: relative; overflow: hidden; transition: opacity 450ms ease, transform 450ms cubic-bezier(.2,.9,.3,1.3); {{g.style}}"><span style="position: absolute; left: 8px; right: 8px; bottom: 8px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 800; font-size: 12px; line-height: 1.05">{{g.text}}</span></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POSTS -->
+  <section style="background: {{t.bg2}}; border-top: 1px solid {{t.border}}">
+    <div class="mp-sec" style="max-width: 1240px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 36px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+        <h2 style="margin: 0; flex: 1 1 560px; max-width: 820px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(36px, 5vw, 68px); line-height: 0.98; letter-spacing: -0.01em; text-wrap: balance">Posts your customers will actually stop for.</h2>
+        <p style="margin: 0; flex: 0 1 340px; padding-bottom: 6px; font-size: 17px; line-height: 1.5; color: {{t.muted}}; text-wrap: pretty">Pick your business to see the kind of posts we make for it, from offers and new arrivals to tips and behind-the-scenes reels.</p>
+      </div>
+      <div role="group" aria-label="Business type" class="mp-chips" style="display: flex; flex-wrap: wrap; gap: 10px">
+        <sc-for list="{{bizList}}" as="b" hint-placeholder-count="6">
+          <button type="button" aria-pressed="{{b.on}}" aria-label="{{b.label}}" onClick="{{b.pick}}" style="min-height: 44px; padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; {{b.style}}"><span class="mp-hide-sm">{{b.label}}</span><span class="mp-only-sm" style="display: none; justify-content: center">{{b.short}}</span></button>
+        </sc-for>
+      </div>
+      <div class="mp-posts" ref="{{postsRef}}" onScroll="{{onPostsScroll}}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+        <sc-for list="{{posts}}" as="p" hint-placeholder-count="3">
+          <article style="border-radius: 22px; overflow: hidden; background: {{t.screen}}; color: {{t.screenText}}; border: 1px solid {{t.border}}; box-shadow: {{t.shadow}}">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px">
+              <span style="width: 32px; height: 32px; border-radius: 50%; background: #16222B; color: var(--ink-acc); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800">{{p.ini}}</span>
+              <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.handle}}</span><span style="font-size: 12px; line-height: 16px; color: {{t.screenMuted}}">{{p.city}}</span></span>
+              <span style="font-size: 12px; font-weight: 600; color: {{t.screenMuted}}">{{p.day}}</span>
+            </div>
+            <div style="aspect-ratio: 4 / 5; position: relative; overflow: hidden; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; {{p.art}}">
+              <sc-if value="{{p.hasImg}}" hint-placeholder-val="{{ false }}"><img src="{{p.img}}" alt="{{p.alt}}" loading="lazy" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"></sc-if>
+              <sc-if value="{{p.noImg}}" hint-placeholder-val="{{ true }}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; {{p.chip}}">{{p.kind}}</span>
+              <div style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -0.01em; {{p.textStyle}}">{{p.text}}</div>
+              <span style="align-self: flex-end; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 800; {{p.badge}}">{{p.tagline}}</span></sc-if>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px; padding: 12px 14px 6px">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.7A8.5 8.5 0 1 1 21 11.5z"></path></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg>
+              <span style="flex: 1 1 auto"></span>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <p style="margin: 0; padding: 4px 14px 16px; font-size: 13px; line-height: 1.5; color: {{t.screenMuted}}"><b style="color: {{t.screenText}}">{{p.handle}}</b> {{p.caption}}</p>
+          </article>
+        </sc-for>
+      </div>
+      <div class="mp-only-sm" aria-hidden="true" style="display: none; justify-content: center; gap: 8px; margin-top: -16px">
+        <sc-for list="{{postDots}}" as="d" hint-placeholder-count="3"><span style="height: 8px; border-radius: 999px; transition: width 250ms ease, background 250ms ease; {{d.style}}"></span></sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: {{t.muted}}">Note: These are sample posts. Yours are made from your own products, prices and tone, around the festivals and seasons that matter to your customers.</p>
+    </div>
+  </section>
+
+  <!-- HOW: the desktop workspace, step by step -->
+  <section id="how" style="background: {{t.bg}}">
+    <div class="mp-sec" style="max-width: 1240px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 32px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+        <h2 style="margin: 0; max-width: 720px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(36px, 5vw, 68px); line-height: 0.98; letter-spacing: -0.01em">Five steps a week. <span style="white-space: nowrap; {{t.hl}}">You do one.</span></h2>
+        <p style="margin: 0; max-width: 400px; font-size: 17px; line-height: 1.6; color: {{t.body}}">One workspace for your whole social media loop, on your computer or phone. Check in once a day, or once a week.</p>
+      </div>
+      <div class="mp-only-sm" style="display: none; flex-direction: column; gap: 16px; width: 100%">
+        <div role="tablist" aria-label="Steps" style="position: relative; display: flex; justify-content: space-between">
+          <div aria-hidden="true" style="position: absolute; left: 10%; right: 10%; top: 21px; height: 2px; background: {{t.border}}"></div>
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+            <button type="button" role="tab" aria-selected="{{s.on}}" onClick="{{s.pick}}" style="position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: {{t.text}}">
+              <span style="width: 42px; height: 42px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 800; font-size: 15px; transition: background 250ms ease; {{s.dotStyle}}">{{s.n}}</span>
+              <span style="font-size: 12px; {{s.labelStyle}}">{{s.name}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <p style="margin: 0; min-height: calc(1.55em * 4); font-size: 15px; line-height: 1.55; color: {{t.body}}">{{stepBody}}</p>
+      </div>
+      <div role="tablist" aria-label="Steps" class="mp-steps mp-hide-sm" style="display: flex; flex-wrap: nowrap; gap: 8px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+          <button type="button" role="tab" aria-selected="{{s.on}}" onClick="{{s.pick}}" style="flex: 1 1 auto; min-width: max-content; white-space: nowrap; display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; text-align: left; transition: background 300ms ease; {{s.style}}">
+            <span style="flex: 0 0 auto; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 15px; font-weight: 800; width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; {{s.numStyle}}">{{s.n}}</span>
+            <span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 20px; font-weight: 700">{{s.name}}</span><sc-if value="{{s.isYou}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: {{t.accentText}}">· you</span></sc-if></span>
+          </button>
+        </sc-for>
+      </div>
+
+      <!-- Phone app per step (phone layouts only) -->
+      <div class="mp-only-sm" style="display: none; justify-content: center; width: 100%">
+        <div style="width: 300px; height: 548px; border-radius: 46px; background: #0B0D0C; padding: 10px; box-sizing: border-box; box-shadow: {{t.shadow}}, 0 0 0 1px #2A2F2D">
+          <div style="width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: {{t.bg}}; color: {{t.text}}; display: flex; flex-direction: column">
+            <div style="height: 30px; flex: 0 0 30px; display: flex; justify-content: center; align-items: center; background: {{stepTop}}"><span style="width: 86px; height: 22px; border-radius: 999px; background: #0B0D0C"></span></div>
+            <div aria-hidden="true" style="flex: 1 1 auto; position: relative; overflow: hidden; pointer-events: none"><div style="display: {{scrD.plan}}"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 695px; --mpvh: 695px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview-plan/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 695px"></iframe></div></div><div style="display: {{scrD.create}}"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 695px; --mpvh: 695px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview-create/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 695px"></iframe></div></div><div style="display: {{scrD.approve}}"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 695px; --mpvh: 695px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview-approve/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 695px"></iframe></div></div><div style="display: {{scrD.publish}}"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 695px; --mpvh: 695px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview-publish/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 695px"></iframe></div></div><div style="display: {{scrD.learn}}"><div class="mp-emb" style="position: absolute; left: 0; top: 0; width: 390px; height: 695px; --mpvh: 695px; transform: scale(0.718); transform-origin: 0 0"><iframe src="/app/preview-learn/?theme={{appTheme}}" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 390px; height: 695px"></iframe></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mp-hide-sm" style="display: flex; align-items: flex-start; gap: 12px; margin: 0 0 4px; min-height: 50px"><span style="flex: 0 0 auto; margin-top: 1px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; {{stepWhoStyle}}">{{stepWho}}</span><span style="flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.55; color: {{t.body}}">{{stepBody}}</span></div>
+      <div role="tabpanel" class="mp-win2 mp-hide-sm" style="height: 730px; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; border: 1px solid {{t.border}}; background: {{t.bg}}; box-shadow: {{t.shadow}}">
+        <div style="height: 40px; flex: 0 0 40px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: {{t.surface2}}">
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: {{t.border}}"></span>
+          <span style="margin: 0 auto; padding: 4px 40px; border-radius: 8px; background: {{t.bg}}; font-size: 12px; color: {{t.muted}}">app.marketpilot.in/{{stepSlug}}</span>
+        </div>
+        <div aria-hidden="true" style="flex: 1 1 auto; min-height: 0; overflow: hidden; pointer-events: none">
+          <div style="display: {{scrD.plan}}"><div class="mp-emb" style="position: relative; width: 100%; height: 688px; overflow: hidden"><iframe src="/app/preview-plan/?theme={{appTheme}}" data-fit="1" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 800px; transform: scale(0.8597); transform-origin: 0 0"></iframe></div></div><div style="display: {{scrD.create}}"><div class="mp-emb" style="position: relative; width: 100%; height: 688px; overflow: hidden"><iframe src="/app/preview-create/?theme={{appTheme}}" data-fit="1" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 800px; transform: scale(0.8597); transform-origin: 0 0"></iframe></div></div><div style="display: {{scrD.approve}}"><div class="mp-emb" style="position: relative; width: 100%; height: 688px; overflow: hidden"><iframe src="/app/preview-approve/?theme={{appTheme}}" data-fit="1" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 800px; transform: scale(0.8597); transform-origin: 0 0"></iframe></div></div><div style="display: {{scrD.publish}}"><div class="mp-emb" style="position: relative; width: 100%; height: 688px; overflow: hidden"><iframe src="/app/preview-publish/?theme={{appTheme}}" data-fit="1" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 800px; transform: scale(0.8597); transform-origin: 0 0"></iframe></div></div><div style="display: {{scrD.learn}}"><div class="mp-emb" style="position: relative; width: 100%; height: 688px; overflow: hidden"><iframe src="/app/preview-learn/?theme={{appTheme}}" data-fit="1" title="MarketPilot app screen, preview" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" style="border: 0; display: block; width: 1440px; height: 800px; transform: scale(0.8597); transform-origin: 0 0"></iframe></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTROLS: autopilot lever -->
+  <section id="controls" style="background: {{t.bg2}}; border-top: 1px solid {{t.border}}; border-bottom: 1px solid {{t.border}}">
+    <div class="mp-sec" style="max-width: 1240px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+        <h2 style="margin: 0; max-width: 760px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(36px, 5vw, 68px); line-height: 0.98; letter-spacing: -0.01em">From co-pilot to autopilot. Your call.</h2>
+        <p style="margin: 0; max-width: 380px; font-size: 17px; line-height: 1.6; color: {{t.body}}">Every account starts at Suggest. Move up only when you trust it, channel by channel.</p>
+      </div>
+      <div class="mp-lvcard" style="padding: 28px; border-radius: 28px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 28px">
+        <div class="mp-hide-sm" style="position: relative; padding: 0 12.5%">
+          <div style="height: 10px; border-radius: 999px; background: {{t.surface2}}; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--acc); transition: width 500ms cubic-bezier(.2,.8,.2,1); width: {{leverPct}}"></div></div>
+          <div aria-hidden="true" style="position: absolute; top: -13px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 8px color-mix(in srgb, var(--acc) 22%, transparent); transition: left 500ms cubic-bezier(.2,.8,.2,1); left: {{knobLeft}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#121413" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(45deg)"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg></div>
+        </div>
+        <div role="radiogroup" aria-label="Autonomy level" class="mp-levels" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{levels}}" as="lv" hint-placeholder-count="4">
+            <button type="button" role="radio" aria-checked="{{lv.on}}" onClick="{{lv.pick}}" style="min-height: 64px; padding: 10px 6px; border-radius: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; {{lv.style}}"><span class="mp-hide-sm" style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: clamp(15px, 1.8vw, 22px); font-weight: 700">{{lv.name}}</span><span class="mp-lvshort" style="display: none; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 13px; line-height: 17px; font-weight: 700">{{lv.nameShort}}</span><span class="mp-hide-sm" style="font-size: 12px; opacity: 0.8">{{lv.tag}}</span><span class="mp-lvshort" style="display: none; font-size: 12px; line-height: 17px; opacity: 0.8">{{lv.short}}</span></button>
+          </sc-for>
+        </div>
+        <div style="display: grid; border-top: 1px solid {{t.border}}">
+          <sc-for list="{{levelViews}}" as="level" hint-placeholder-count="4">
+          <div aria-hidden="{{level.hidden}}" style="grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 24px; padding-top: 8px; visibility: {{level.vis}}">
+          <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px">
+            <span style="align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 22%, transparent); color: {{t.text}}; font-size: 12px; line-height: 17px; font-weight: 700">{{level.chip}}</span>
+            <h3 class="mp-lvh" style="margin: 0; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 32px; font-weight: 800; letter-spacing: -0.01em">{{level.line}}</h3>
+            <p style="margin: 0; font-size: 17px; line-height: 1.6; color: {{t.body}}">{{level.body}}</p>
+          </div>
+          <div style="flex: 1 1 400px; display: flex; flex-direction: column; padding-top: 12px">
+            <sc-for list="{{level.rows}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid {{t.border}}; font-size: 16px"><span class="mp-lvk" style="flex: 0 0 96px; color: {{t.muted}}">{{r.k}}</span><span style="flex: 1 1 auto; font-weight: 600">{{r.v}}</span></div>
+            </sc-for>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; font-size: 13px; font-weight: 600; color: {{t.body}}"><span style="padding: 6px 12px; border-radius: 999px; background: {{t.surface2}}">Spend caps</span><span style="padding: 6px 12px; border-radius: 999px; background: {{t.surface2}}">Quiet hours</span><span style="padding: 6px 12px; border-radius: 999px; background: {{t.surface2}}">Brand rules</span><span style="padding: 6px 12px; border-radius: 999px; background: {{t.surface2}}">Undo</span></div>
+          </div>
+        </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" style="background: {{t.bg}}">
+    <div class="mp-sec" style="max-width: 1240px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 36px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+        <h2 style="margin: 0; max-width: 720px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(36px, 5vw, 68px); line-height: 0.98; letter-spacing: -0.01em">In rupees, with UPI. <span style="white-space: nowrap">No surprises.</span></h2>
+        <div role="group" aria-label="Billing period" class="mp-billing" style="display: inline-flex; padding: 4px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+          <button type="button" aria-pressed="{{monthly}}" onClick="{{setMonthly}}" style="padding: 10px 18px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 600; {{mStyle}}">Monthly</button>
+          <button type="button" aria-pressed="{{annual}}" onClick="{{setAnnual}}" style="padding: 10px 18px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 600; {{aStyle}}; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap">Yearly<span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 17px; font-weight: 700; {{yrPill}}">2 months free</span></button>
+        </div>
+      </div>
+      <!-- Plans on phones: switch + one card -->
+      <div class="mp-only-sm" style="display: none; flex-direction: column; gap: 12px; width: 100%">
+        <div role="tablist" aria-label="Plans" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{planTabs}}" as="pt" hint-placeholder-count="4">
+            <button type="button" role="tab" aria-selected="{{pt.on}}" onClick="{{pt.pick}}" style="min-height: 60px; padding: 10px 14px; border-radius: 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; transition: background 200ms ease, border-color 200ms ease; {{pt.style}}"><span style="font-size: 15px; font-weight: 700">{{pt.name}}</span><span style="font-size: 13px; {{pt.priceStyle}}">{{pt.price}}</span></button>
+          </sc-for>
+        </div>
+        <div ref="{{planCardRef}}" style="display: grid">
+          <sc-for list="{{pmAll}}" as="pm" hint-placeholder-count="4">
+          <div aria-hidden="{{pm.hidden}}" style="grid-area: 1 / 1; padding: 22px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 14px; visibility: {{pm.vis}}; {{pm.card}}">
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 27px"><sc-if value="{{pm.rec}}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 17px; font-weight: 700; background: rgba(255,255,255,0.16); color: #FFFFFF">Most popular</span></sc-if><sc-if value="{{pm.fits}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 17px; font-weight: 700; border: 1px solid currentColor; color: inherit">Fits your shop</span></sc-if></span><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 24px; font-weight: 700">{{pm.name}}</span></div>
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 44px; font-weight: 800; letter-spacing: -0.01em">{{pm.price}}</span><span style="font-size: 14px; opacity: 0.75; {{pm.mo}}">/mo</span></div>
+          <span style="font-size: 14px; opacity: 0.8">{{pm.seats}}</span>
+          <sc-if value="{{pm.base}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; padding: 6px 10px; border-radius: 10px; background: rgba(127,140,150,0.2); font-size: 13px; font-weight: 700">{{pm.base}}</span></sc-if>
+          <div style="display: flex; flex-direction: column; gap: 9px; flex: 1 1 auto">
+            <sc-for list="{{pm.adds}}" as="f" hint-placeholder-count="4"><span style="display: flex; gap: 10px; font-size: 15px; line-height: 1.45"><span style="flex: 0 0 18px; font-weight: 800; color: inherit; opacity: 0.85">{{pm.mark}}</span>{{f}}</span></sc-for>
+          </div>
+          <a href="/login/" tabindex="{{pm.tab}}" style="text-align: center; padding: 14px 16px; border-radius: 14px; font-size: 15px; font-weight: 700; text-decoration: none; {{pm.btn}}">{{pm.cta}}</a>
+        </div>
+          </sc-for>
+        </div>
+      </div>
+      <div class="mp-plans mp-hide-sm" ref="{{plansGridRef}}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+        <sc-for list="{{plans}}" as="pl" hint-placeholder-count="4">
+          <div style="padding: 26px 22px; border-radius: 24px; display: flex; flex-direction: column; gap: 16px; {{pl.card}}">
+            <div style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 27px"><sc-if value="{{pl.rec}}" hint-placeholder-val="{{ false }}"><span style="padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 17px; font-weight: 700; background: rgba(255,255,255,0.16); color: #FFFFFF">Most popular</span></sc-if><sc-if value="{{pl.fits}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 17px; font-weight: 700; border: 1px solid currentColor; color: inherit">Fits your shop</span></sc-if></span><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 24px; font-weight: 700">{{pl.name}}</span></div>
+            <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 46px; font-weight: 800; letter-spacing: -0.01em">{{pl.price}}</span><span style="font-size: 14px; opacity: 0.75; {{pl.mo}}">/mo</span></div>
+            <span style="font-size: 14px; opacity: 0.8">{{pl.seats}}</span>
+            <div style="display: flex; flex-direction: column; gap: 9px; flex: 1 1 auto">
+              <sc-for list="{{pl.feats}}" as="f" hint-placeholder-count="4"><span style="display: flex; gap: 10px; font-size: 15px; line-height: 1.45"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 1px"><path d="M20 6 9 17l-5-5"></path></svg>{{f}}</span></sc-for>
+            </div>
+            <a href="/login/" style="text-align: center; padding: 14px 16px; border-radius: 14px; font-size: 15px; font-weight: 700; text-decoration: none; {{pl.btn}}">{{pl.cta}}</a>
+          </div>
+        </sc-for>
+      </div>
+      <div class="mp-hide-sm" style="display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding: 28px; border-radius: 24px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 26px; font-weight: 800">Which plan fits my shop?</h3>
+          <span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 40px; font-weight: 800; color: {{t.accentText}}">{{calc.total}}</span>
+          <div style="height: 10px; border-radius: 999px; background: {{t.surface2}}; overflow: hidden"><div style="height: 100%; border-radius: 999px; background: var(--acc); transition: width 300ms ease; width: {{calc.pct}}"></div></div>
+          <span style="font-size: 15px; font-weight: 600">{{calc.fit}}</span>
+          <button type="button" onClick="{{calc.show}}" style="display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 10px 10px 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--acc) 60%, transparent); background: color-mix(in srgb, var(--acc) 14%, transparent); color: {{t.text}}; text-align: left"><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 12px; line-height: 17px; font-weight: 600; color: {{t.muted}}">Your best fit</span><span style="font-size: 16px; line-height: 22px; font-weight: 700">See the {{calc.fitName}} plan</span></span><span aria-hidden="true" style="flex: 0 0 40px; height: 40px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="m6 11 6-6 6 6"></path></svg></span></button>
+        </div>
+        <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 8px">
+          <div role="group" aria-label="Change counts by" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px"><span aria-hidden="true" style="margin-right: 2px; font-size: 14px; font-weight: 600; color: {{t.muted}}">Count in</span><sc-for list="{{calc.stepOpts}}" as="so" hint-placeholder-count="2"><button type="button" aria-pressed="{{so.on}}" aria-label="{{so.aria}}" onClick="{{so.pick}}" style="min-height: 44px; min-width: 52px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 700; {{so.style}}">{{so.label}}s</button></sc-for></div>
+          <sc-for list="{{calc.rows}}" as="c" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 14px; background: {{t.surface2}}">
+              <span style="flex: 1 1 auto; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{c.label}}</span><span style="font-size: 12px; color: {{t.muted}}">{{c.cost}}</span></span>
+              <button type="button" aria-label="Fewer {{c.label}}" onClick="{{c.dec}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 20px">−</button>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="{{c.val}}" onInput="{{c.set}}" onFocus="{{c.pickAll}}" onBlur="{{c.fill}}" aria-label="{{c.label}} a month" style="font-family: inherit; width: 56px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 4px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; text-align: center; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums">
+              <button type="button" aria-label="More {{c.label}}" onClick="{{c.inc}}" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--cta); color: var(--on-cta); font-size: 20px; font-weight: 700">+</button>
+            </div>
+          </sc-for>
+          <span style="font-size: 12px; color: {{t.muted}}">Prices include GST. Every action shows its credit cost before you confirm.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" style="background: {{t.bg2}}; border-top: 1px solid {{t.border}}">
+    <div class="mp-sec" style="max-width: 1240px; margin: 0 auto; padding: 104px 24px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 64px">
+      <h2 style="flex: 1 1 280px; margin: 0; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(34px, 4.4vw, 56px); line-height: 1; letter-spacing: -0.01em">Questions, answered.</h2>
+      <div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; border-top: 1px solid {{t.border}}">
+        <sc-for list="{{faqs}}" as="q" hint-placeholder-count="5">
+          <div style="border-bottom: 1px solid {{t.border}}">
+            <button type="button" aria-expanded="{{q.open}}" onClick="{{q.toggle}}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 0; border: 0; background: transparent; text-align: left; color: {{t.text}}; font-size: 19px; font-weight: 600">{{q.q}}<span style="flex: 0 0 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; {{q.iconStyle}}">{{q.icon}}</span></button>
+            <sc-if value="{{q.open}}" hint-placeholder-val="{{ false }}"><p class="mp-ans" style="margin: 0; padding: 0 48px 24px 0; font-size: 17px; line-height: 1.65; color: {{t.body}}">{{q.a}}</p></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSING: the one loud moment -->
+  <section id="start" style="position: relative; overflow: hidden; background: var(--band); color: var(--on-band)">
+    <svg class="mp-hide-sm" aria-hidden="true" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMax slice" fill="none" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+      <path d="M -40 700 C 360 690, 760 600, 1150 420" style="stroke: var(--band-line)" stroke-width="2" stroke-dasharray="2 12" stroke-linecap="round"></path>
+      <g transform="translate(790 -150) scale(38)">
+        <path d="M22 2 15 22 11 13 2 9z" style="fill: var(--band-plane)"></path>
+        <path d="M22 2 11 13" style="stroke: var(--band-fold)" stroke-width="0.08"></path>
+      </g>
+    </svg>
+    <div class="mp-only-sm" aria-hidden="true" style="display: none; position: absolute; inset: 0; pointer-events: none">
+      <svg viewBox="0 0 390 520" preserveAspectRatio="xMidYMid slice" fill="none" style="width: 100%; height: 100%">
+        <path d="M -20 500 C 90 488, 190 420, 236 300" style="stroke: var(--band-line)" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"></path>
+        <g transform="translate(104 34) scale(12.5) rotate(-14 12 12)">
+          <path d="M22 2 15 22 11 13 2 9z" style="fill: var(--band-plane)"></path>
+          <path d="M22 2 11 13" style="stroke: var(--band-fold)" stroke-width="0.1"></path>
+        </g>
+      </svg>
+    </div>
+    <div class="mp-deco" aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+      <div class="mp-plane2" style="position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--on-band); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke: var(--band)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(45deg)"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg></div>
+    </div>
+    <div class="mp-band" style="position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(72px, 9vw, 120px) 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+    <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; align-items: flex-start">
+      <h2 style="margin: 0; max-width: 980px; font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: clamp(44px, 7.4vw, 112px); line-height: 0.92; letter-spacing: -0.01em">Your next post is already being planned.</h2>
+      <p style="margin: 0; font-size: 19px; line-height: 1.6; max-width: 560px; color: var(--on-band); opacity: 0.88">Share your website or Instagram, get a week of posts in under 30 minutes, and approve only what you like.</p>
+      <div class="mp-cta-row" style="display: flex; flex-wrap: wrap; gap: 12px">
+        <a href="/login/" style="display: inline-flex; align-items: center; gap: 10px; padding: 19px 32px; border-radius: 14px; background: var(--band-btn); color: var(--on-band-btn); font-size: 18px; font-weight: 700; text-decoration: none; box-shadow: 0 14px 28px -12px rgba(18,20,19,0.65)">Get started<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></a>
+        <a href="#how" style="padding: 19px 32px; border-radius: 14px; background: var(--band-btn2); color: var(--on-band-btn2); font-size: 18px; font-weight: 700; text-decoration: none; box-shadow: 0 14px 28px -14px rgba(18,20,19,0.45)">See how it works</a>
+      </div>
+    </div>
+    <div class="mp-hide-md" aria-hidden="true" style="flex: 0 0 420px; height: 380px; position: relative">
+      <div style="position: absolute; left: 0; top: 70px; width: 210px; height: 262px; border-radius: 22px; padding: 18px; box-sizing: border-box; transform: rotate(-9deg); background: radial-gradient(circle, color-mix(in srgb, var(--acc) 55%, transparent) 1.6px, transparent 2.2px) 0 0 / 14px 14px, #16222B; box-shadow: 0 30px 50px -24px rgba(18,20,19,0.6)"><span style="display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-size: 12px; font-weight: 700">Reel</span></div>
+      <div style="position: absolute; left: 110px; top: 10px; width: 210px; height: 262px; border-radius: 22px; padding: 18px; box-sizing: border-box; transform: rotate(3deg); background: radial-gradient(circle, rgba(255,255,255,0.2) 1.6px, transparent 2.2px) 0 0 / 16px 16px, var(--tile3); box-shadow: 0 30px 50px -24px rgba(18,20,19,0.6)"><span style="display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-size: 12px; font-weight: 700">Post</span></div>
+      <div style="position: absolute; left: 200px; top: 110px; width: 210px; height: 262px; border-radius: 22px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; transform: rotate(10deg); background: #FFFFFF; color: #121413; box-shadow: 0 30px 50px -24px rgba(18,20,19,0.6)"><span style="align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--acc); color: var(--on-acc); font-size: 12px; font-weight: 700">Needs you</span><span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-size: 24px; font-weight: 800; line-height: 1.05">Wedding boxes from ₹499</span><span style="padding: 10px; border-radius: 12px; background: var(--cta); color: var(--on-cta); text-align: center; font-size: 14px; font-weight: 700">Approve</span></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer style="background: {{t.bg}}; position: relative; overflow: hidden">
+    <div class="mp-foot-in" style="max-width: 1240px; margin: 0 auto; padding: 72px 24px 8px; display: flex; flex-direction: column; gap: 48px">
+      <div class="mp-foot-top" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 48px">
+        <div style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 18px">
+          <a href="#top" style="min-height: 44px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{t.text}}">
+            <span style="width: 36px; height: 36px; border-radius: 10px; background: var(--logo); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-logo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22 11 13 2 9z"></path></svg></span>
+            <span style="font-family: 'Anek Latin', 'Anek Devanagari', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">MarketPilot</span>
+          </a>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: {{t.body}}">Marketing that takes off while you run the shop. Made in India, for India's local businesses.</p>
+          <div style="display: flex; gap: 8px">
+            <a href="#instagram" aria-label="MarketPilot on Instagram" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"></circle></svg></a>
+            <a href="#facebook" aria-label="MarketPilot on Facebook" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z"></path></svg></a>
+            <a href="#linkedin" aria-label="MarketPilot on LinkedIn" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"></path></svg></a>
+            <a href="#youtube" aria-label="MarketPilot on YouTube" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; color: {{t.text}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"></rect><path d="m10 9 5 3-5 3z"></path></svg></a>
+          </div>
+        </div>
+        <nav aria-label="Footer" class="mp-foot-cols" style="flex: 1 1 560px; max-width: 720px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px">
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Product</span>
+            <a href="#how" style="color: {{t.body}}; text-decoration: none">How it works</a>
+            <a href="#controls" style="color: {{t.body}}; text-decoration: none">Your controls</a>
+            <a href="/pricing/" style="color: {{t.body}}; text-decoration: none">Pricing</a>
+            <a href="#faq" style="color: {{t.body}}; text-decoration: none">Questions</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Resources</span>
+            <a href="/help/" style="color: {{t.body}}; text-decoration: none">Help centre</a>
+            <a href="/help/#help-start" style="color: {{t.body}}; text-decoration: none">Getting started</a>
+            <a href="/help/#help-connect" style="color: {{t.body}}; text-decoration: none">Instagram and Facebook</a>
+            <a href="/help/#help-billing" style="color: {{t.body}}; text-decoration: none">Credits and billing</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Company</span>
+            <a href="/about/" style="color: {{t.body}}; text-decoration: none">About us</a>
+            <a href="/pricing/#plan-enterprise" style="color: {{t.body}}; text-decoration: none">Enterprise</a>
+            <a href="/contact/#whatsapp" style="color: {{t.body}}; text-decoration: none">WhatsApp us</a>
+            <a href="/contact/" style="color: {{t.body}}; text-decoration: none">Contact</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Legal</span>
+            <a href="/privacy-policy/" style="color: {{t.body}}; text-decoration: none">Privacy</a>
+            <a href="/terms/" style="color: {{t.body}}; text-decoration: none">Terms</a>
+            <a href="/refund-policy/" style="color: {{t.body}}; text-decoration: none">Refunds</a>
+            <a href="/data-security/" style="color: {{t.body}}; text-decoration: none">Data and security</a>
+            <a href="/privacy-policy/#grievance" style="color: {{t.body}}; text-decoration: none">Grievance officer</a>
+          </div>
+        </nav>
+      </div>
+      <div class="mp-foot-bar" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; border-top: 1px solid {{t.border}}; font-size: 13px; color: {{t.muted}}">
+        <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><button type="button" data-mp-lang="1" aria-haspopup="menu" aria-expanded="false" aria-label="Language: English" style="flex: 0 0 auto; min-height: 44px; padding: 0 10px 0 10px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-family: 'Noto Sans', sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"></path></svg><span data-mp-lang-label="full">English</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: 0.7"><path d="m6 9 6 6 6-6"></path></svg></button><span>© 2026 MarketPilot. Concept preview: every shop, post and number on this page is a sample.</span></span>
+        <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">Pay with<span style="padding: 4px 9px; border-radius: 8px; border: 1px solid {{t.border}}; color: {{t.body}}; font-weight: 600">UPI</span><span style="padding: 4px 9px; border-radius: 8px; border: 1px solid {{t.border}}; color: {{t.body}}; font-weight: 600">Cards</span><span style="padding: 4px 9px; border-radius: 8px; border: 1px solid {{t.border}}; color: {{t.body}}; font-weight: 600">Net banking</span><span class="mp-gst" style="margin-left: 4px">GST invoice on every bill</span></span>
+      </div>
+    </div>
+  </footer>
+</div><script>(function(){function fit(){var fs=document.querySelectorAll('iframe[data-fit]');for(var i=0;i<fs.length;i++){var f=fs[i],w=f.closest('.mp-win2');if(!w)continue;var W=w.clientWidth;if(!W)continue;var sc=W/1440;f.style.transform='scale('+sc+')';f.style.height='800px';f.parentElement.style.height=Math.round(800*sc)+'px';w.style.height=(42+Math.round(800*sc))+'px';}}window.addEventListener('resize',fit);window.addEventListener('load',fit);setTimeout(fit,300);setInterval(fit,1500);})();</script></template>
+<div id="mp-root"><!--PRERENDER--></div>
+<script>
+/* Tiny template runtime for the MarketPilot landing page.
+   Reads the page template, fills {{holes}}, repeats <sc-for>, branches <sc-if>,
+   wires events, and patches the live DOM in place on every state change. */
+(function () {
+  function look(scope, path) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return +path;
+    var parts = path.split('.'), v = scope[parts[0]];
+    for (var i = 1; i < parts.length; i++) { if (v == null) return undefined; v = v[parts[i]]; }
+    return v;
+  }
+  function interp(str, scope) {
+    return str.replace(/\{\{([^}]+)\}\}/g, function (m, p) {
+      var v = look(scope, p);
+      return v == null || typeof v === 'function' ? '' : String(v);
+    });
+  }
+  function hole(str) { var m = str.match(/^\s*\{\{([^}]+)\}\}\s*$/); return m ? m[1] : null; }
+
+  // Build a light virtual tree from the template node and the current values.
+  function build(node, scope, out) {
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var ch = kids[i];
+      if (ch.nodeType === 3) { out.push({ text: interp(ch.nodeValue, scope) }); continue; }
+      if (ch.nodeType !== 1) continue;
+      var tag = ch.localName;
+      if (tag === 'sc-for') {
+        var list = look(scope, hole(ch.getAttribute('list')) || '') || [];
+        var as = ch.getAttribute('as');
+        for (var j = 0; j < list.length; j++) {
+          var sub = Object.create(scope); sub[as] = list[j]; sub.$index = j;
+          build(ch, sub, out);
+        }
+        continue;
+      }
+      if (tag === 'sc-if') {
+        if (look(scope, hole(ch.getAttribute('value')) || '')) build(ch, scope, out);
+        continue;
+      }
+      var v = { tag: tag, ns: ch.namespaceURI, attrs: {}, events: {}, ref: null, children: [] };
+      for (var a = 0; a < ch.attributes.length; a++) {
+        var at = ch.attributes[a], name = at.name;
+        if (name.indexOf('hint-') === 0) continue;
+        var h = hole(at.value);
+        var val = h ? look(scope, h) : interp(at.value, scope);
+        if (/^on[a-z]/i.test(name)) { if (typeof val === 'function') { var evn = name.slice(2).toLowerCase(); if (evn === 'change' && (tag === 'input' || tag === 'textarea')) evn = 'input'; v.events[evn] = val; } continue; }
+        if (name === 'ref') { if (typeof val === 'function') v.ref = val; continue; }
+        if (typeof val === 'function') continue;
+        if (val === false || val == null) { if (name.indexOf('aria-') === 0) v.attrs[name] = 'false'; continue; }
+        v.attrs[name] = String(val);
+      }
+      build(ch, scope, v.children);
+      out.push(v);
+    }
+    return out;
+  }
+
+  function create(v) {
+    if (v.text != null) return document.createTextNode(v.text);
+    var el = v.ns && v.ns !== 'http://www.w3.org/1999/xhtml' ? document.createElementNS(v.ns, v.tag) : document.createElement(v.tag);
+    update(el, v);
+    return el;
+  }
+  function update(el, v) {
+    var old = el.__attrs || {};
+    for (var k in v.attrs) if (old[k] !== v.attrs[k]) el.setAttribute(k, v.attrs[k]);
+    for (var k2 in old) if (!(k2 in v.attrs)) el.removeAttribute(k2);
+    el.__attrs = v.attrs;
+    if ((v.tag === 'input' || v.tag === 'textarea') && 'value' in v.attrs && el.value !== v.attrs.value) el.value = v.attrs.value;
+    el.__h = el.__h || {};
+    for (var e in v.events) {
+      if (!el.__h[e]) (function (name) { el.addEventListener(name, function (ev) { if (el.__h[name]) el.__h[name](ev); }); })(e);
+      el.__h[e] = v.events[e];
+    }
+    for (var e2 in el.__h) if (!v.events[e2]) el.__h[e2] = null;
+    patch(el, v.children);
+    if (v.tag === 'select' && 'value' in v.attrs && el.value !== v.attrs.value) el.value = v.attrs.value;
+    if (v.ref) v.ref(el);
+  }
+  function same(dom, v) {
+    if (v.text != null) return dom.nodeType === 3;
+    return dom.nodeType === 1 && dom.localName === v.tag && dom.namespaceURI === (v.ns || dom.namespaceURI);
+  }
+  function patch(parent, vnodes) {
+    var doms = parent.childNodes;
+    for (var i = 0; i < vnodes.length; i++) {
+      var v = vnodes[i], d = doms[i];
+      if (d && same(d, v)) {
+        if (v.text != null) { if (d.nodeValue !== v.text) d.nodeValue = v.text; }
+        else update(d, v);
+      } else {
+        var n = create(v);
+        if (d) parent.replaceChild(n, d); else parent.appendChild(n);
+      }
+    }
+    while (doms.length > vnodes.length) parent.removeChild(parent.lastChild);
+  }
+
+  window.DCLogic = function (props) { this.props = props || {}; this.state = {}; };
+  window.DCLogic.prototype.setState = function (partial) {
+    var p = typeof partial === 'function' ? partial(this.state) : partial;
+    for (var k in p) this.state[k] = p[k];
+    this.__schedule && this.__schedule();
+  };
+  window.DCLogic.prototype.forceUpdate = function () { this.__schedule && this.__schedule(); };
+
+  window.mountPage = function (Component, props, tpl, root, onRender) {
+    var c = new Component(props), queued = false;
+    function render() {
+      queued = false;
+      var vals = c.renderVals();
+      patch(root, build(tpl.content, vals, []));
+      if (onRender) onRender(vals, c);
+    }
+    c.__schedule = function () { if (!queued) { queued = true; requestAnimationFrame(render); } };
+    render();
+    if (c.componentDidMount) c.componentDidMount();
+    return c;
+  };
+})();
+
+</script>
+<script>
+
+const THEMES = {
+  dark: { bg: '#121413', bg2: '#171A19', heroBg: 'radial-gradient(ellipse 60% 50% at 50% 62%, color-mix(in srgb, var(--acc) 10%, transparent), transparent 70%), radial-gradient(circle, rgba(239,241,239,0.06) 1px, transparent 1.6px) 0 0 / 22px 22px, #121413', surface: '#1A1D1C', surface2: '#232726', border: '#313635', text: '#EFF1EF', body: '#D3D8D6', muted: '#A2AAA7', accentText: 'var(--acc)', path: 'color-mix(in srgb, var(--acc) 45%, transparent)', screen: '#0E100F', screen2: '#1E2221', screenText: '#EFF1EF', screenMuted: '#A2AAA7', okFg: '#7EDBA6', mark: '#202423', hl: 'color: var(--acc)', shadow: '0 24px 50px -24px rgba(0,0,0,0.7)', segOn: 'background: var(--cta); color: var(--on-cta)', chipOn: 'background: #EFF1EF; color: #121413; border: 1px solid #EFF1EF', chipOff: 'background: transparent; color: #D3D8D6; border: 1px solid #313635', cellOff: 'background: #232726; color: #A2AAA7', cellOn: 'background: #3E4644; color: #EFF1EF' },
+  light: { bg: '#F2F4F5', bg2: '#FFFFFF', heroBg: 'radial-gradient(ellipse 60% 50% at 50% 62%, color-mix(in srgb, var(--acc) 16%, transparent), transparent 70%), radial-gradient(circle, rgba(22,34,43,0.07) 1px, transparent 1.6px) 0 0 / 22px 22px, #F2F4F5', surface: '#FFFFFF', surface2: '#E8ECEE', border: '#D9DFE2', text: '#16222B', body: '#36444E', muted: '#59666F', accentText: '#2F5873', path: 'rgba(47,88,115,0.4)', screen: '#FFFFFF', screen2: '#EEF1F2', screenText: '#16222B', screenMuted: '#59666F', okFg: '#05603A', mark: '#E1E6E9', hl: 'color: #16222B; background: linear-gradient(transparent 60%, var(--acc) 60%, var(--acc) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone', shadow: '0 24px 50px -28px rgba(22,34,43,0.35)', segOn: 'background: #16222B; color: #FFFFFF', chipOn: 'background: #16222B; color: #FFFFFF; border: 1px solid #16222B', chipOff: 'background: #FFFFFF; color: #16222B; border: 1px solid #D9DFE2', cellOff: 'background: #E8ECEE; color: #59666F', cellOn: 'background: #C9D6DD; color: #16222B' }
+};
+const PAL = {
+  original: {
+    light: { acc: '#F5C432', 'on-acc': '#121413', 'acc-soft': '#FFF4CC', 'acc-soft-text': '#6A4D00', 'ink-acc': '#F5C432', cta: '#F5C432', 'on-cta': '#121413', logo: '#F5C432', 'on-logo': '#121413', tile2: '#F2B705', 'on-tile2': '#16222B', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#F5C432', 'on-band': '#121413', 'band-line': '#E8B82D', 'band-plane': '#F8D25C', 'band-fold': '#EDBE36', 'band-btn': '#121413', 'on-band-btn': '#FFFFFF', 'band-btn2': '#FFFFFF', 'on-band-btn2': '#121413', hl: '#F5C432', accentText: '#2F5873', path: 'rgba(47,88,115,0.4)' },
+    dark: { acc: '#F5C432', 'on-acc': '#121413', 'acc-soft': 'rgba(245,196,50,0.16)', 'acc-soft-text': '#F5C432', 'ink-acc': '#F5C432', cta: '#F5C432', 'on-cta': '#121413', logo: '#F5C432', 'on-logo': '#121413', tile2: '#F2B705', 'on-tile2': '#16222B', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#F5C432', 'on-band': '#121413', 'band-line': '#E8B82D', 'band-plane': '#F8D25C', 'band-fold': '#EDBE36', 'band-btn': '#121413', 'on-band-btn': '#FFFFFF', 'band-btn2': '#FFFFFF', 'on-band-btn2': '#121413', hl: '#F5C432', accentText: '#F5C432', path: 'rgba(245,196,50,0.45)' }
+  },
+  calm: {
+    light: { acc: '#F5C432', 'on-acc': '#121413', 'acc-soft': '#FFF4CC', 'acc-soft-text': '#6A4D00', 'ink-acc': '#F5C432', cta: '#2F5873', 'on-cta': '#FFFFFF', logo: '#F5C432', 'on-logo': '#121413', tile2: '#C9DCE6', 'on-tile2': '#16222B', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#22445A', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#EFF1EF', 'on-band-btn': '#121413', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F8D86A', accentText: '#2F5873', path: 'rgba(47,88,115,0.4)' },
+    dark: { acc: '#F5C432', 'on-acc': '#121413', 'acc-soft': 'rgba(245,196,50,0.14)', 'acc-soft-text': '#F5C432', 'ink-acc': '#F5C432', cta: '#EFF1EF', 'on-cta': '#121413', logo: '#F5C432', 'on-logo': '#121413', tile2: '#C9DCE6', 'on-tile2': '#16222B', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#22445A', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#EFF1EF', 'on-band-btn': '#121413', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F5C432', accentText: '#F5C432', path: 'rgba(168,195,206,0.4)' }
+  },
+  neel: {
+    light: { acc: '#C8412B', 'on-acc': '#FFFFFF', 'acc-soft': '#FBE4DC', 'acc-soft-text': '#8A2C12', 'ink-acc': '#F29C88', cta: '#2D3A8C', 'on-cta': '#FFFFFF', logo: '#2D3A8C', 'on-logo': '#FFFFFF', tile2: '#C8412B', 'on-tile2': '#FFFFFF', tile3: '#2D3A8C', 'on-tile3': '#FFFFFF', band: '#26337F', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#26337F', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F5C9BD', accentText: '#2D3A8C', path: 'rgba(45,58,140,0.35)' },
+    dark: { acc: '#EE7A60', 'on-acc': '#121413', 'acc-soft': 'rgba(238,122,96,0.16)', 'acc-soft-text': '#F4A896', 'ink-acc': '#F29C88', cta: '#A7AEEA', 'on-cta': '#121413', logo: '#A7AEEA', 'on-logo': '#121413', tile2: '#C8412B', 'on-tile2': '#FFFFFF', tile3: '#2D3A8C', 'on-tile3': '#FFFFFF', band: '#26337F', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#26337F', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#EE7A60', accentText: '#A7AEEA', path: 'rgba(167,174,234,0.4)' }
+  },
+  terracotta: {
+    light: { acc: '#2F5873', 'on-acc': '#FFFFFF', 'acc-soft': '#E3ECF1', 'acc-soft-text': '#22445A', 'ink-acc': '#E8956F', cta: '#A3461F', 'on-cta': '#FFFFFF', logo: '#A3461F', 'on-logo': '#FFFFFF', tile2: '#B4522C', 'on-tile2': '#FFFFFF', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#8A3A18', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#8A3A18', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F2CDB4', accentText: '#A3461F', path: 'rgba(163,70,31,0.35)' },
+    dark: { acc: '#A8C3CE', 'on-acc': '#121413', 'acc-soft': 'rgba(168,195,206,0.16)', 'acc-soft-text': '#C6D8DF', 'ink-acc': '#E8956F', cta: '#E8956F', 'on-cta': '#121413', logo: '#E8956F', 'on-logo': '#121413', tile2: '#B4522C', 'on-tile2': '#FFFFFF', tile3: '#2F5873', 'on-tile3': '#FFFFFF', band: '#8A3A18', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#8A3A18', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#E8956F', accentText: '#E8956F', path: 'rgba(232,149,111,0.4)' }
+  },
+  bluecity: {
+    light: { acc: '#E0836F', 'on-acc': '#13233F', 'acc-soft': '#FBE8E3', 'acc-soft-text': '#9C3D2E', 'ink-acc': '#F29A86', cta: '#2A52B5', 'on-cta': '#FFFFFF', logo: '#2A52B5', 'on-logo': '#FFFFFF', tile2: '#E0836F', 'on-tile2': '#13233F', tile3: '#2A52B5', 'on-tile3': '#FFFFFF', band: '#23449A', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#23449A', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F7D2C8', accentText: '#2A52B5', path: 'rgba(42,82,181,0.35)' },
+    dark: { acc: '#F4A08E', 'on-acc': '#121413', 'acc-soft': 'rgba(244,160,142,0.16)', 'acc-soft-text': '#F4A797', 'ink-acc': '#F29A86', cta: '#93ADF2', 'on-cta': '#121413', logo: '#93ADF2', 'on-logo': '#121413', tile2: '#E0836F', 'on-tile2': '#13233F', tile3: '#2A52B5', 'on-tile3': '#FFFFFF', band: '#23449A', 'on-band': '#FFFFFF', 'band-line': 'rgba(255,255,255,0.24)', 'band-plane': 'rgba(255,255,255,0.07)', 'band-fold': 'rgba(255,255,255,0.14)', 'band-btn': '#FFFFFF', 'on-band-btn': '#23449A', 'band-btn2': 'rgba(255,255,255,0.12)', 'on-band-btn2': '#FFFFFF', hl: '#F4A08E', accentText: '#93ADF2', path: 'rgba(147,173,242,0.4)' }
+  }
+};
+const PALETTE_LIST = [['calm', 'Monsoon Calm', 'Rain slate with rickshaw yellow'], ['neel', 'Neel', 'Indigo with madder red'], ['terracotta', 'Terracotta', 'Fired clay with slate blue'], ['bluecity', 'Blue City', 'Jodhpur blue with Jaipur pink']];
+const withPalette = (base, mode, name) => {
+  const p = (PAL[name] || PAL.calm)[mode];
+  const vars = Object.keys(p).filter((k) => k !== 'accentText' && k !== 'path').map((k) => `--${k}: ${p[k]}`).join('; ');
+  const hl = mode === 'dark' ? `color: ${p.hl}` : `color: #16222B; background: linear-gradient(transparent 60%, ${p.hl} 60%, ${p.hl} 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone`;
+  return Object.assign({}, base, { vars, hl, accentText: p.accentText, path: p.path });
+};
+const segOff = (t) => `background: transparent; color: ${t.body}`;
+const ART = [
+  { art: 'background: radial-gradient(circle, color-mix(in srgb, var(--acc) 55%, transparent) 1.6px, transparent 2.2px) 0 0 / 14px 14px, #16222B; color: #FFFFFF', chip: 'background: rgba(255,255,255,0.14); color: #FFFFFF', badge: 'background: var(--acc); color: var(--on-acc)', textStyle: 'color: #FFFFFF' },
+  { art: 'background: repeating-linear-gradient(135deg, rgba(22,34,43,0.10) 0 12px, transparent 12px 24px), var(--tile2); color: var(--on-tile2)', chip: 'background: #16222B; color: var(--ink-acc)', badge: 'background: #16222B; color: #FFFFFF', textStyle: 'color: #16222B' },
+  { art: 'background: radial-gradient(circle, rgba(255,255,255,0.20) 1.6px, transparent 2.2px) 0 0 / 16px 16px, var(--tile3); color: var(--on-tile3)', chip: 'background: rgba(255,255,255,0.16); color: #FFFFFF', badge: 'background: #FFFFFF; color: #16222B', textStyle: 'color: #FFFFFF' }
+];
+const SAMPLE_IMG = {"bakery-1": ["/img/samples/bakery-1.jpg", "Kaju katli with silver varq on a brass plate, Sharma Sweets, Jaipur"], "bakery-2": ["/img/samples/bakery-2.jpg", "Pink wedding mithai boxes filled with assorted sweets, Mishra Mithai, Lucknow"], "bakery-3": ["/img/samples/bakery-3.jpg", "Rich fruit cake with dried fruit and orange slices on a wooden table, The Bake Room, Bengaluru"]};
+const BIZ = [
+  { id: 'bakery', label: 'Bakery and sweets', name: 'Gupta Bakery', posts: [
+    ['Reel', 'Mon', 'Kaju katli, made fresh at 6 am', 'काजू कतली, सुबह 6 बजे ताज़ा', 'Fresh today', 'Made every morning at 6. Order on WhatsApp before 11 for same-day pickup.', 'Sharma Sweets', 'Jaipur'],
+    ['Post', 'Wed', 'Wedding boxes for every guest list', 'हर मेहमान के लिए शादी के डिब्बे', 'From ₹499', 'Shaadi ki taiyari? Boxes of 12, 24 or 50, packed the way you want.', 'Mishra Mithai', 'Lucknow'],
+    ['Post', 'Sat', 'Rich fruit cake, back this weekend', 'रिच फ्रूट केक, इस वीकेंड फिर से', 'Pre-order', 'Slow-baked with dried fruit. Pre-order by Friday to get yours.', 'The Bake Room', 'Bengaluru']] },
+  { id: 'salon', label: 'Salon', name: 'Glow Studio', posts: [
+    ['Reel', 'Tue', 'A bridal trial in 60 seconds', '60 सेकंड में ब्राइडल ट्रायल', 'Book a trial', 'From first sketch to final look. Bridal trials open for December.', 'Glow Studio', 'Indore'],
+    ['Post', 'Thu', 'Midweek hair spa', 'हफ़्ते के बीच हेयर स्पा', '₹799', 'Tuesday to Thursday only. 45 minutes, walk in or book on WhatsApp.', 'Mane Street', 'Mumbai'],
+    ['Post', 'Sat', 'Meet Priya, our colour expert', 'मिलिए प्रिया से, हमारी कलर एक्सपर्ट', '12 years', 'Ask her anything about colour this Saturday, 11 am to 1 pm.', 'Naina Salon', 'Nagpur']] },
+  { id: 'clinic', label: 'Clinic', name: 'Smile Dental', posts: [
+    ['Post', 'Mon', '3 signs it is time for a check-up', 'चेक-अप का समय: 3 संकेत', 'Save this', 'Sensitive teeth, bleeding gums or a year since your last visit. Here is what to look for.', 'Smile Dental', 'Ahmedabad'],
+    ['Reel', 'Wed', 'What a cleaning really feels like', 'दांतों की सफ़ाई कैसी होती है', 'No drills', 'Nervous about the dentist? Watch a real cleaning, start to finish.', '32 Pearls Dental', 'Kochi'],
+    ['Post', 'Sat', 'Now open on Sundays', 'अब रविवार को भी खुला', '10 am – 2 pm', 'For everyone who cannot take a weekday off. Book on WhatsApp.', 'Care Point Clinic', 'Bhopal']] },
+  { id: 'jewel', label: 'Jewellery', name: 'Kanak Jewellers', posts: [
+    ['Reel', 'Tue', 'Light gold for every day', 'रोज़ पहनने का हल्का सोना', 'New in', 'Under 5 grams, made to be worn daily. See the full range in store.', 'Kanak Jewellers', 'Surat'],
+    ['Post', 'Thu', 'Your bridal set, in private', 'आपका ब्राइडल सेट, निजी विज़िट में', 'Book a slot', 'A private hour with the family, chai included. Weekends fill fast.', 'Shree Laxmi Jewellers', 'Hyderabad'],
+    ['Post', 'Sun', 'How we check purity', 'हम शुद्धता कैसे जांचते हैं', '3 steps', 'Hallmark, karat test and weight on a sealed scale, in front of you.', 'Swarnam Jewels', 'Chennai']] },
+  { id: 'coach', label: 'Coaching', name: 'Bright Minds', posts: [
+    ['Post', 'Mon', 'Boards in 90 days: the plan', 'बोर्ड परीक्षा: 90 दिन का प्लान', 'Free PDF', 'A week-by-week revision plan for Class 10 and 12. Comment PLAN to get it.', 'Bright Minds', 'Kota'],
+    ['Reel', 'Wed', 'One maths trick, 30 seconds', '30 सेकंड, एक गणित ट्रिक', 'Try it', 'Square any number ending in 5, in your head.', 'Ganit Guru', 'Patna'],
+    ['Post', 'Fri', 'Free demo class this Saturday', 'इस शनिवार मुफ़्त डेमो क्लास', '10 seats', 'Class 9 to 12, maths and science. Bring a friend.', 'Pathshala Tutorials', 'Chandigarh']] },
+  { id: 'shop', label: 'Local store', name: 'Gupta Store', posts: [
+    ['Post', 'Mon', 'Winter dry fruits are in', 'सर्दियों के ड्राई फ्रूट्स आ गए', 'Fresh stock', 'Almonds, walnuts, dates and anjeer. Gift packs ready for the season.', 'Gupta Store', 'Delhi'],
+    ['Reel', 'Thu', 'Order on WhatsApp, home in 30 min', 'व्हाट्सऐप पर ऑर्डर, 30 मिनट में घर', 'Within 3 km', 'Send your list, we pack it, you pay on delivery.', 'Daily Needs Mart', 'Noida'],
+    ['Post', 'Sun', 'Sunday saver', 'रविवार की बचत', '10% off ₹999+', 'This Sunday only, on everything in store.', 'Patel Provision', 'Vadodara']] }
+];
+const STEPS = [
+  ['Plan', 'MarketPilot', 'It reads your website and Instagram, learns your products, prices and tone, and plans each week around festivals and your busy days.'],
+  ['Create', 'MarketPilot', 'Fresh post ideas every morning, turned into multilanguage images, captions and short reels in your voice, made from your own products.'],
+  ['Approve', 'You', 'Each post waits for you, with a note on why it was made. Approve, edit or skip it from your computer or phone.'],
+  ['Publish', 'MarketPilot', 'Approved posts go live on Instagram and Facebook when your customers are most likely to be online. You can change the day or time until then.'],
+  ['Learn', 'MarketPilot', 'See how every post did in plain numbers, from people reached to saves. Tap "Make more like this" and your next plan builds on what worked.']
+];
+const LEVELS = [
+  ['Assist', 'You ask, it helps.', 'MarketPilot writes, rewrites or explains only when you ask. Nothing is planned, scheduled or spent on its own. Handy when you want help with one caption, not a whole plan.', [['Plan', 'Only when you ask'], ['Posting', 'You post it yourself'], ['Spending', 'Never on its own']], 'Most hands-on'],
+  ['Suggest', 'It suggests. You decide.', 'MarketPilot plans your week and drafts every post. You approve, edit or skip each one before it goes live, and nothing is spent without your OK.', [['Plan', 'Drafted for you weekly'], ['Posting', 'Once you approve it'], ['Spending', 'Never without you']], 'Where every account starts'],
+  ['Approve once', 'One tap for the whole week.', 'Your week of posts is prepared and queued. Look it over, then confirm once in the app, by email or on WhatsApp, and MarketPilot handles the rest.', [['Plan', 'Prepared and queued'], ['Posting', 'After one weekly approval'], ['Spending', 'Within the budget you approve']], 'One check-in a week'],
+  ['Autopilot', 'Flies itself, within limits.', 'It plans, posts and adjusts on its own, within your spend caps, brand rules and quiet hours. Every action is logged and can be undone where the platform allows.', [['Plan', 'Plans and adjusts itself'], ['Posting', 'Automatic for routine posts'], ['Spending', 'Never above your cap']], 'When you choose it']
+];
+const PLANS = [
+  ['Free', 0, '5 images · no videos', 20, ['Social media audit', '1 competitor tracked', '2 scheduled posts', 'Chat with Co-pilot, 20 times'], false, 5, 0],
+  ['Starter', 1499, '146 images · 2 videos', 150, ['Everything in Free', 'Up to 5 competitors tracked', 'Captions and hashtags with AI', 'Auto-schedule and publish', 'Advanced analytics'], false, 146, 2],
+  ['Growth', 2499, '246 images · 4 videos', 250, ['Everything in Starter', 'In-depth competitor and trend analysis', 'Unlimited Co-pilot chat', 'Lead generation bot'], true, 246, 4],
+  ['Enterprise', null, 'Managed by our team', null, ['Everything in Growth', 'We plan, make and publish for you', 'A manager who knows your brand', 'Reports in your name'], false, null, null]
+];
+const CALC = [['posts', 'Images', 'a month', 5], ['reels', 'Videos', 'a month', 1]];
+const FAQS = [
+  ['Will it post without asking me?', 'Not unless you choose that. Every account starts at Suggest, where each post waits for your approval. You can move to Autopilot later, inside limits you set.'],
+  ['Do I need marketing or design skills?', 'No. If you can check a post on your phone and tap Approve, you can use MarketPilot. It learns your business from your website or Instagram.'],
+  ['Which platforms does it support?', 'Instagram and Facebook from the start. WhatsApp, Google Business Profile, and Meta and Google ads are coming next.'],
+  ['Does it write in Hindi?', 'Yes. Posts can be in Hindi, English or a mix of both, with more Indian languages on the way.'],
+  ['How does pricing work?', 'Pay monthly in rupees with UPI or card, with a GST invoice. Each plan includes credits, and every action shows its credit cost before you confirm.']
+];
+const GRID_TEXT = ['Fresh today', 'Wedding boxes', 'Fruit cake', 'Meet the team', 'Sunday saver', 'New in', 'Open late', 'Gift packs', 'Thank you!', 'Weekend recap', 'Our kitchen', 'Kaju katli'];
+const DEMO = 'Gupta Bakery';
+const SHORT = { bakery: 'Sweets', salon: 'Salon', clinic: 'Clinic', jewel: 'Jewellery', coach: 'Coaching', shop: 'Store' };
+const WEEK_DAYS = ['Mon 30', 'Tue 1', 'Wed 2', 'Thu 3', 'Fri 4', 'Sat 5', 'Sun 6'];
+const WEEK = [[0, 'Fresh today', 'Post · 6 pm'], [1, 'Meet the team', 'Reel'], [2, 'Wedding boxes', 'Post'], [2, 'Offer story', 'Story'], [3, 'Fruit cake', 'Reel'], [4, 'Gift packs', 'Post'], [5, 'Saturday reel', 'SAT'], [6, 'Sunday saver', 'Post']];
+const SIDE = [['Home', 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'WORKSPACE'], ['Create', 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8'], ['Calendar', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18M8 2v4M16 2v4'], ['Library', 'M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z'], ['Analytics', 'M3 3v18h18M8 17v-5M13 17V8M18 17v-9', 'GROW'], ['Brand Brain', 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM6 10h4M6 14h4M14 9h4v6h-4z']];
+const STEP_SIDE = ['Calendar', 'Create', 'Home', 'Calendar', 'Analytics'];
+const STEP_SLUG = ['calendar', 'create', '', 'calendar', 'library'];
+const STEP_PAGE = ['Calendar', 'Create', 'Needs your approval', 'Calendar', 'Analytics'];
+const CHIPS = { 2: 'Post', 4: 'Reel', 6: 'Offer', 9: 'Post', 11: 'Reel', 13: 'Post', 16: 'Post', 18: 'Pre-order', 19: 'Reel', 23: 'Post', 25: 'Busy day', 27: 'Reel', 30: 'Post', 31: 'Offer' };
+const QUEUE = [['Wedding boxes from ₹499', 'Post · Instagram, Facebook · Wed 6:30 pm', 'Price matches your menu'], ['Rich fruit cake, back this weekend', 'Reel · Instagram · Sat 6:30 pm', 'Pre-order date checked'], ['Kaju katli, made fresh at 6 am', 'Reel · Instagram · Mon 7:00 am', 'Brand words only'], ['Sunday saver: 10% off ₹999+', 'Post · Facebook · Sun 11:00 am', 'Offer end date added']];
+const PUB = [['6:30 pm', 'Wedding boxes from ₹499', 'Instagram', 'Live'], ['6:31 pm', 'Wedding boxes from ₹499', 'Facebook', 'Live'], ['8:00 pm', 'Story reminder', 'Instagram', 'Scheduled'], ['Sat 6:30 pm', 'Rich fruit cake', 'Instagram', 'Scheduled'], ['Sun 11 am', 'Sunday saver', 'Facebook', 'Scheduled']];
+const fmt = (n) => n.toLocaleString('en-IN');
+const initialsOf = (s) => (s.trim().split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2) || 'MP').toUpperCase();
+const handleOf = (s) => '@' + (s.toLowerCase().replace(/[^a-z0-9]/g, '') || 'yourshop');
+
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { theme: null, palette: null, menu: false, tick: 0, custom: null, approved: false, biz: 'bakery', hi: false, step: 2, auto: true, level: 1, annual: false, posts: 40, reels: 2, faq: 0 }; }
+  componentDidMount() {
+    if (this.props.picker) {
+      this.onDoc = (e) => { if (this.state.menu && !(e.target.closest && e.target.closest('.mp-settings'))) this.setState({ menu: false }); };
+      this.onKey = (e) => { if (e.key === 'Escape' && this.state.menu) this.setState({ menu: false }); };
+      document.addEventListener('click', this.onDoc); document.addEventListener('keydown', this.onKey);
+    }
+    this.t1 = setInterval(() => { if (this.state.tick < 10) this.setState({ tick: this.state.tick + 1 }); }, 300);
+    this.t2 = setInterval(() => { if (!this.state.auto) return; const el = document.getElementById('how'); if (!el) return; const r = el.getBoundingClientRect(); const vh = window.innerHeight || 800; if (!(r.top < vh * 0.6 && r.bottom > vh * 0.4)) { this._howN = 0; return; } this._howN = (this._howN || 0) + 1; if (this._howN >= 9) { this._howN = 0; this.setState({ step: (this.state.step + 1) % 5 }); } }, 500);
+  }
+  componentWillUnmount() { clearInterval(this.t1); clearInterval(this.t2); if (this.onDoc) { document.removeEventListener('click', this.onDoc); document.removeEventListener('keydown', this.onKey); } }
+  renderVals() {
+    const s = this.state;
+    const mode = s.theme || this.props.theme || 'light';
+    const appTheme = mode === 'light' ? 'light' : 'dark';
+    const appTop = mode === 'light' ? '#FFFFFF' : '#1A1D1C';
+    const appSel = mode === 'light' ? '#EAF1F5' : '#1E2A31';
+    const appLink = mode === 'light' ? '#2F5873' : '#A8C3CE';
+    const palName = s.palette || this.props.palette || 'calm';
+    const t = withPalette(THEMES[mode] || THEMES.dark, mode === 'light' ? 'light' : 'dark', palName);
+    const pm = mode === 'light' ? 'light' : 'dark';
+    const k = s.tick;
+    const name = DEMO;
+    const show = (on, dx) => on ? 'opacity: 1; transform: none' : `opacity: 0; transform: translateY(14px) translateX(${dx}px)`;
+    const planCount = Math.max(0, Math.min(30, (k - 2) * 8));
+    const postsShown = Math.max(0, Math.min(12, (k - 2) * 3));
+    const statuses = ['Reading your shop', 'Learning your brand', 'Planning your week', 'Creating your posts', 'Ready for your yes'];
+    const phase = k < 1 ? 0 : k < 2 ? 1 : k < 4 ? 2 : k < 6 ? 3 : 4;
+    const b = BIZ.find((x) => x.id === s.biz);
+    const lvPct = s.level / 3 * 100;
+    const priceL = (x) => x[1] == null ? 'Custom' : (x[1] === 0 ? '₹0' : '₹' + fmt(s.annual ? Math.round(x[1] * 10 / 12) : x[1]));
+    const nImg = Number(s.posts) || 0, nVid = Number(s.reels) || 0;
+    const fit = PLANS.find((x) => x[6] != null && nImg <= x[6] && nVid <= x[7]) || PLANS[3];
+    const fitIdx = PLANS.indexOf(fit);
+    const sel = s.planSel == null ? 1 : s.planSel;
+    const P = PLANS[sel]; const hasBase = P[4][0].startsWith('Everything in');
+    const tones = ['background: #16222B; color: #FFFFFF', 'background: var(--acc); color: var(--on-acc)', 'background: var(--tile3); color: var(--on-tile3)'];
+    const texture = ['radial-gradient(circle, color-mix(in srgb, var(--acc) 50%, transparent) 1.2px, transparent 1.8px) 0 0 / 10px 10px, ', 'repeating-linear-gradient(135deg, rgba(22,34,43,0.12) 0 6px, transparent 6px 12px), ', 'radial-gradient(circle, rgba(255,255,255,0.22) 1.2px, transparent 1.8px) 0 0 / 10px 10px, '];
+    const bg = ['#16222B', 'var(--tile2)', 'var(--tile3)'];
+    const fg = ['#FFFFFF', 'var(--on-tile2)', 'var(--on-tile3)'];
+    const festive = { 24: true };
+    const scr = { plan: s.step === 0, create: s.step === 1, approve: s.step === 2, publish: s.step === 3, learn: s.step === 4 };
+const stepTop = s.step === 2 ? (mode === 'light' ? '#84888C' : '#13191C') : s.step === 3 ? (mode === 'light' ? '#828486' : '#111516') : appTop;
+    const scrD = { plan: s.step === 0 ? 'block' : 'none', create: s.step === 1 ? 'block' : 'none', approve: s.step === 2 ? 'block' : 'none', publish: s.step === 3 ? 'block' : 'none', learn: s.step === 4 ? 'block' : 'none' };
+    const weekShown = Math.max(0, Math.min(8, (k - 2) * 2));
+    const tex = (i) => `background: ${texture[i % 3]}${bg[i % 3]}`;
+    const heroDays = WEEK_DAYS.map((label, di) => { const [d, n] = label.split(' '); const its = WEEK.map((w, i) => ({ w, i })).filter((x) => x.w[0] === di && x.i < weekShown); const wt = its.filter((x) => x.w[2] === 'SAT' && !s.approved).length; const sc = its.length - wt; return { d: di === 0 ? 'Today' : d, n, s: sc, w: wt, showS: sc > 0, showW: wt > 0, none: its.length === 0, bg: di === 0 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)', bd: di === 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.14)' }; });
+    const nShown = Math.min(weekShown, WEEK.length); const nWait = (!s.approved && weekShown > 6) ? 1 : 0;
+    const heroSub = nShown === 0 ? 'Planning your week around festivals and your busy days.' : (nWait ? `1 draft needs your OK before it goes out. ${nShown - 1} posts are scheduled and will go out on their own.` : `${nShown} posts are scheduled and will go out on their own.`);
+    const heroCta = nWait ? 'Review 1 draft' : 'See this week';
+    const approvalPill = s.approved ? 'All done' : '1 waiting';
+    const week = WEEK_DAYS.map((label, di) => ({ label, line: di === 5 ? 'var(--acc)' : t.border,
+      items: WEEK.map((w, i) => ({ w, i })).filter((x) => x.w[0] === di).map(({ w, i }) => {
+        const sat = w[2] === 'SAT';
+        return { t: w[1], k: sat ? (s.approved ? 'Scheduled' : 'Needs you') : w[2], art: tex(i),
+          kStyle: sat && !s.approved ? `color: ${t.accentText}` : `color: ${t.muted}`,
+          style: (i < weekShown ? 'opacity: 1; transform: none; ' : 'opacity: 0; transform: translateY(8px) scale(0.92); ') + (sat && !s.approved ? 'box-shadow: 0 0 0 2px var(--acc)' : `box-shadow: 0 0 0 1px ${t.border}`) };
+      }) }));
+    const blank = 'background: transparent';
+    const cellN = `background: ${t.surface}; border: 1px solid ${t.border}`;
+    const month = Array.from({ length: 35 }, (_, i) => {
+      const d = i; const valid = d >= 1 && d <= 31; const chip = valid ? CHIPS[d] : null; const fest = chip === 'Busy day';
+      return { d: valid ? d : '', chip: chip || '', style: !valid ? blank : fest ? 'background: var(--acc); color: var(--on-acc)' : cellN,
+        chipStyle: !chip ? 'display: none' : fest ? 'background: #121413; color: var(--ink-acc)' : chip === 'Reel' ? 'background: var(--tile3); color: var(--on-tile3)' : (chip === 'Offer' || chip === 'Pre-order') ? 'background: var(--acc-soft); color: var(--acc-soft-text)' : `background: ${t.surface2}; color: ${t.text}` };
+    });
+    const st = STEPS[s.step];
+    return {
+      picker: !!this.props.picker, noPicker: !this.props.picker, menuOpen: !!s.menu, paletteName: PAL[palName] ? palName : 'calm',
+      menuBtnBg: s.menu ? t.surface2 : t.surface,
+      toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      navOpen: !!s.nav, navShut: !s.nav, navExp: s.nav ? 'true' : 'false',
+      toggleNav: () => this.setState({ nav: !this.state.nav }),
+      setLightMode: () => this.setState({ theme: 'light' }), setDarkMode: () => this.setState({ theme: 'dark' }),
+      lightBtn: pm === 'light' ? `background: ${t.surface}; color: ${t.text}; box-shadow: 0 1px 3px rgba(0,0,0,0.12)` : `background: transparent; color: ${t.body}`,
+      darkBtn: pm === 'dark' ? `background: ${t.surface}; color: ${t.text}; box-shadow: 0 1px 3px rgba(0,0,0,0.3)` : `background: transparent; color: ${t.body}`,
+      paletteList: PALETTE_LIST.map(([id, name, desc]) => { const q = PAL[id][pm]; const on = id === (PAL[palName] ? palName : 'calm');
+        return { name, desc, on, s1: `background: ${q.cta}`, s2: `background: ${q.acc}`, s3: `background: ${q.tile2}`,
+          style: on ? `background: ${t.surface2}; border: 1px solid ${t.border}` : 'background: transparent; border: 1px solid transparent',
+          pick: () => this.setState({ palette: id }) }; }),
+      upNext: WEEK.slice(0, 4).map((w, i) => ({ t: w[1], d: WEEK_DAYS[w[0]], art: tex(i), style: i < weekShown ? 'opacity: 1; transform: none' : 'opacity: 0; transform: translateY(8px)' })),
+      monthMini: month.map((m) => ({ d: m.d, style: !m.d ? 'background: transparent' : (m.chip === 'Busy day') ? 'background: var(--acc); color: var(--on-acc)' : m.chip === 'Reel' ? 'background: var(--tile3); color: var(--on-tile3)' : m.chip ? `background: ${t.surface2}; color: ${t.text}; box-shadow: inset 0 -3px 0 var(--acc)` : t.cellOff })),
+      queueMini: QUEUE.slice(0, 4).map((q, i) => ({ t: q[0], check: q[2], art: tex(i), border: i === 0 ? 'var(--acc)' : t.border })),
+      appTheme, appTop, stepTop, scrD, heroDays, heroSub, heroCta, approvalPill, week, month, approvalsLeft: s.approved ? 2 : 3,
+      stepSlug: STEP_SLUG[s.step], stepWho: st[1] === 'You' ? 'You do this' : 'MarketPilot does this', stepBody: st[2],
+      stepWhoStyle: st[1] === 'You' ? 'background: var(--acc); color: var(--on-acc)' : `background: ${t.surface2}; color: ${t.body}`,
+      sideGroups: [['WORKSPACE', SIDE.slice(0, 4)], ['GROW', SIDE.slice(4)]].map(([label, xs]) => ({ label, items: xs.map(([x, ic]) => ({ label: x, ic, hasPill: x === 'Brand Brain', style: x === STEP_SIDE[s.step] ? `background: ${appSel}; color: ${appLink}; font-weight: 600` : `color: ${t.body}; font-weight: 500` })) })), appLink,
+      queue: QUEUE.map((q, i) => ({ t: q[0], meta: q[1], check: q[2], art: tex(i), border: i === 0 ? 'var(--acc)' : t.border })),
+      stats: [{ k: 'Profile visits', v: '312', d: '+18% on last week' }, { k: 'Saves', v: '86', d: '+9% on last week' }, { k: 'WhatsApp chats', v: '24', d: '6 more than last week' }],
+      t, dark: mode === 'dark', light: mode !== 'dark',
+      themeLabel: mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: () => this.setState({ theme: mode === 'dark' ? 'light' : 'dark' }),
+      nameShown: name, handle: handleOf(name), initials: initialsOf(name),
+      status: statuses[phase], statusDot: phase === 4 ? 'var(--acc)' : t.muted,
+      postCount: postsShown, planCount,
+      grid: GRID_TEXT.map((x, i) => ({ text: x, style: `background: ${texture[i % 3]}${bg[i % 3]}; color: ${fg[i % 3]}; ` + (i < postsShown ? 'opacity: 1; transform: scale(1)' : 'opacity: 0; transform: scale(0.6)') })),
+      cal: Array.from({ length: 30 }, (_, i) => ({ d: i + 1, style: i < planCount ? (festive[i] ? 'background: var(--acc); color: var(--on-acc)' : (i % 3 === 0 ? 'background: var(--tile3); color: var(--on-tile3)' : t.cellOn)) : t.cellOff })),
+      cardPlan: show(k >= 3, -16), cardBrand: show(k >= 1, -16), cardApprove: show(k >= 6, 0), cardSafe: show(k >= 7, 0), bannerStyle: k >= 7 ? 'opacity: 1' : 'opacity: 0',
+      waiting: !s.approved, done: s.approved, approve: () => this.setState({ approved: true }), undo: () => this.setState({ approved: false }),
+      pill: s.approved ? 'Scheduled' : 'Needs you', pillStyle: s.approved ? `background: ${t.surface2}; color: ${t.text}` : 'background: var(--acc); color: var(--on-acc)',
+      bizList: BIZ.map((x) => ({ label: x.label, short: SHORT[x.id], on: x.id === s.biz, style: x.id === s.biz ? t.chipOn : t.chipOff, pick: () => { this.setState({ biz: x.id, postIdx: 0 }); if (this.postsEl) this.postsEl.scrollLeft = 0; } })),
+      postsRef: (el) => { this.postsEl = el; },
+      onPostsScroll: (e) => { const el = e.currentTarget; this.postsEl = el; const card = el.firstElementChild; if (!card) return; const i = Math.round(el.scrollLeft / (card.getBoundingClientRect().width + 14)); if (i !== this.state.postIdx) this.setState({ postIdx: i }); },
+      postDots: [0, 1, 2].map((i) => ({ style: i === (s.postIdx || 0) ? 'width: 22px; background: var(--acc)' : `width: 8px; background: ${t.border}` })),
+      bizHandle: handleOf(b.name), bizInitials: initialsOf(b.name),
+      posts: b.posts.map((p, i) => { const im = SAMPLE_IMG[b.id + '-' + (i + 1)]; return { kind: p[0], day: p[1], text: p[2], tagline: p[4], caption: p[5], handle: handleOf(p[6] || b.name), ini: initialsOf(p[6] || b.name), city: p[7] || p[1], ...ART[i], hasImg: !!im, noImg: !im, img: im ? im[0] : '', alt: im ? im[1] : '' }; }),
+      langEn: !s.hi, langHi: s.hi, enStyle: s.hi ? segOff(t) : t.segOn, hiStyle: s.hi ? t.segOn : segOff(t),
+      setEn: () => this.setState({ hi: false }), setHi: () => this.setState({ hi: true }),
+      steps: STEPS.map((x, i) => ({ n: i + 1, name: x[0], who: x[1], body: x[2], on: i === s.step,
+        style: i === s.step ? `background: ${t.surface}; color: ${t.text}; border: 1px solid ${t.border}` : `background: transparent; color: ${t.body}; border: 1px solid transparent`,
+        isYou: x[1] === 'You',
+        numStyle: i === s.step ? 'background: var(--acc); color: var(--on-acc)' : (x[1] === 'You' ? `background: transparent; color: ${t.text}; box-shadow: inset 0 0 0 2px var(--acc)` : `background: ${t.surface2}; color: ${t.body}`),
+        whoStyle: x[1] === 'You' ? 'background: var(--acc); color: var(--on-acc)' : 'display: none',
+        dotStyle: i === s.step ? 'background: var(--acc); color: var(--on-acc); border: 0' : (x[1] === 'You' ? `background: ${t.surface}; color: ${t.text}; border: 2px solid var(--acc)` : `background: ${t.surface}; color: ${t.body}; border: 1px solid ${t.border}`),
+        labelStyle: i === s.step ? `font-weight: 700; color: ${t.text}` : `font-weight: 600; color: ${t.muted}`,
+        pick: () => this.setState({ step: i, auto: false }) })),
+      stepName: STEP_PAGE[s.step], scr,
+      monthCells: Array.from({ length: 31 }, (_, i) => ({ d: i + 1, style: i === 24 ? 'background: var(--acc); color: var(--on-acc)' : ([1, 3, 5, 8, 10, 12, 15, 17, 18, 19, 22, 23, 26, 29].includes(i) ? 'background: var(--tile3); color: var(--on-tile3)' : t.cellOff) })),
+      pubLog: PUB.map((p) => ({ time: p[0], t: p[1], ch: p[2], s: p[3], chip: p[3] === 'Live' ? 'background: var(--acc); color: var(--on-acc)' : `background: ${t.surface2}; color: ${t.body}` })),
+      bars: [60, 84, 70, 98, 92, 140, 118].map((h, i) => ({ d: 'MTWTFSS'[i], mini: `height: ${Math.round(h * 0.75)}px; background: ${i === 5 ? 'var(--acc)' : (mode === 'dark' ? '#3A403E' : '#C9D3D8')}`, style: `height: ${h}px; background: ${i === 5 ? 'var(--acc)' : (mode === 'dark' ? '#3A403E' : '#C9D3D8')}` })),
+      levels: LEVELS.map((x, i) => ({ name: x[0], nameShort: i === 2 ? 'Approve' : x[0], tag: i === 1 ? 'Level 1 · Default' : 'Level ' + i, short: 'Level ' + i, on: i === s.level,
+        style: i === s.level ? `background: ${t.surface2}; color: ${t.text}; border: 2px solid var(--acc)` : `background: transparent; color: ${t.body}; border: 2px solid transparent`,
+        pick: () => this.setState({ level: i }) })),
+      leverPct: lvPct + '%', knobLeft: (12.5 + lvPct * 0.75) + '%',
+      level: { plan: s.level === 3, line: LEVELS[s.level][1], body: LEVELS[s.level][2], rows: LEVELS[s.level][3].map(([kk, v]) => ({ k: kk, v })) },
+      levelViews: LEVELS.map((x, i) => ({ vis: i === s.level ? 'visible' : 'hidden', hidden: i !== s.level, chip: x[4], line: x[1], body: x[2], rows: x[3].map(([kk, v]) => ({ k: kk, v })) })),
+      monthly: !s.annual, annual: s.annual, yrPill: s.annual ? 'background: var(--acc); color: var(--on-acc)' : `background: ${mode === 'dark' ? 'color-mix(in srgb, var(--acc) 16%, transparent)' : 'var(--acc-soft)'}; color: ${mode === 'dark' ? 'var(--acc)' : 'var(--acc-soft-text)'}`, mStyle: s.annual ? segOff(t) : t.segOn, aStyle: s.annual ? t.segOn : segOff(t),
+      setMonthly: () => this.setState({ annual: false }), setAnnual: () => this.setState({ annual: true }),
+      plans: PLANS.map((x, pi) => ({ name: x[0], rec: !!x[5], fits: pi === fitIdx, price: priceL(x), mo: x[1] ? '' : 'display: none', seats: x[2] + (x[3] ? ' · ' + fmt(x[3]) + ' credits' : ''), feats: x[4],
+        card: (x[5] ? `background: var(--band); color: #FFFFFF; border: 2px solid transparent; box-shadow: ${t.shadow}` : `background: ${t.surface}; color: ${t.text}; border: 1px solid ${t.border}`) + (s.fitPulse && pi === fitIdx ? '; box-shadow: 0 0 0 6px color-mix(in srgb, var(--cta) 35%, transparent); transition: box-shadow 300ms ease' : '; transition: box-shadow 600ms ease'),
+        btn: x[5] ? 'background: #EFF1EF; color: #16222B' : `background: transparent; color: ${t.text}; border: 1px solid ${t.border}`,
+        cta: x[1] == null ? 'Talk to us' : (x[1] === 0 ? 'Start free' : 'Get started') })),
+      planTabs: PLANS.map((x, i) => ({ name: x[0], on: i === sel, price: priceL(x) + (x[1] ? '/mo' : ''),
+        style: i === sel ? `background: ${t.surface}; color: ${t.text}; border: 2px solid var(--cta)` : `background: ${t.surface}; color: ${t.body}; border: 1px solid ${t.border}`,
+        priceStyle: i === sel ? `color: ${t.text}; font-weight: 600` : `color: ${t.muted}`,
+        pick: () => this.setState({ planSel: i }) })),
+      planCardRef: (el) => { this.planCardEl = el; }, plansGridRef: (el) => { this.plansGridEl = el; },
+      pm: { name: P[0], rec: !!P[5], fits: sel === fitIdx, price: priceL(P), mo: P[1] ? '' : 'display: none', seats: P[2] + (P[3] ? ' · ' + fmt(P[3]) + ' credits' : ''),
+        base: hasBase ? P[4][0] + ', plus:' : '', adds: hasBase ? P[4].slice(1) : P[4], mark: hasBase ? '+' : '✓',
+        card: P[5] ? `background: var(--band); color: #FFFFFF; border: 2px solid transparent` : `background: ${t.surface}; color: ${t.text}; border: 1px solid ${t.border}`,
+        btn: P[5] ? 'background: #EFF1EF; color: #16222B' : 'background: var(--cta); color: var(--on-cta)',
+        cta: P[1] == null ? 'Talk to us' : (P[1] === 0 ? 'Start free' : `Get started with ${P[0]}`) },
+      pmAll: PLANS.map((P, si) => { const hasBase = P[4][0].startsWith('Everything in'); return { vis: si === sel ? 'visible' : 'hidden', hidden: si !== sel, tab: si === sel ? '0' : '-1', name: P[0], rec: !!P[5], fits: si === fitIdx, price: priceL(P), mo: P[1] ? '' : 'display: none', seats: P[2] + (P[3] ? ' · ' + fmt(P[3]) + ' credits' : ''),
+        base: hasBase ? P[4][0] + ', plus:' : 'Everything you need to start:', adds: hasBase ? P[4].slice(1) : P[4], mark: hasBase ? '+' : '✓',
+        card: P[5] ? `background: var(--band); color: #FFFFFF; border: 2px solid transparent` : `background: ${t.surface}; color: ${t.text}; border: 1px solid ${t.border}`,
+        btn: P[5] ? 'background: #EFF1EF; color: #16222B' : 'background: var(--cta); color: var(--on-cta)',
+        cta: P[1] == null ? 'Talk to us' : (P[1] === 0 ? 'Start free' : `Get started with ${P[0]}`) }; }),
+      calc: { stepOpts: [1, 10].map((v) => ({ label: String(v), aria: `Change counts by ${v}`, on: (s.by10 ? 10 : 1) === v ? 'true' : 'false', style: (s.by10 ? 10 : 1) === v ? t.chipOn : t.chipOff, pick: () => this.setState({ by10: v === 10 }) })), total: priceL(fit) + (fit[1] ? ' a month' : ''), fitName: fit[0], show: () => { this.setState({ planSel: fitIdx, fitPulse: true }); clearTimeout(this._fitT); this._fitT = setTimeout(() => this.setState({ fitPulse: false }), 1600); const el = this.planCardEl && this.planCardEl.offsetParent ? this.planCardEl : this.plansGridEl; if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, pct: (fit[6] == null ? 100 : Math.min(100, Math.round(Math.max(nImg / fit[6], fit[7] ? nVid / fit[7] : 0) * 100))) + '%',
+        fit: fit[6] != null ? `Fits ${fit[0]}: ${fmt(nImg)} of ${fmt(fit[6])} images and ${fmt(nVid)} of ${fmt(fit[7])} videos` : 'That is more than Growth makes. Talk to us about Enterprise.',
+        rows: CALC.map(([key, label, cost, stepBy]) => ({ label, cost, n: s[key],
+          val: s[key] === '' ? '' : String(s[key]),
+          set: (e) => { const d = String(e.target.value).replace(/\D/g, '').slice(0, 3); this.setState({ [key]: d === '' ? '' : Math.min(200, Number(d)) }); },
+          pickAll: (e) => { if (e && e.target && e.target.select) e.target.select(); },
+          fill: () => { if (this.state[key] === '') this.setState({ [key]: 0 }); },
+          inc: () => this.setState({ [key]: Math.min(200, (Number(this.state[key]) || 0) + (this.state.by10 ? 10 : stepBy)) }),
+          dec: () => this.setState({ [key]: Math.max(0, (Number(this.state[key]) || 0) - (this.state.by10 ? 10 : stepBy)) }) })) },
+      faqs: FAQS.map((x, i) => ({ q: x[0], a: x[1], open: s.faq === i, icon: s.faq === i ? '−' : '+',
+        iconStyle: s.faq === i ? 'background: var(--acc); color: var(--on-acc)' : `background: ${t.surface2}; color: ${t.text}`,
+        toggle: () => this.setState({ faq: s.faq === i ? -1 : i }) }))
+    };
+  }
+}
+
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('mp-theme'); } catch (e) {}
+  var theme = saved === 'dark' ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  mountPage(Component, { theme: theme, palette: 'calm' }, document.getElementById('mp-tpl'), document.getElementById('mp-root'), function (v) {
+    document.body.style.background = v.t.bg;
+    if (meta) meta.setAttribute('content', v.t.bg);
+    var mode = v.dark ? 'dark' : 'light';
+    if (mode !== theme) { theme = mode; try { localStorage.setItem('mp-theme', mode); } catch (e) {} }
+  });
+})();
+</script>
+</body>
+</html>

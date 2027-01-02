@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BrandModule } from '@/modules/brand';
-import { MetaConnectionController, MetaConnectionService, MetaDataDeletionService, MetaFlowSigner, MetaGraphClient, TokenCipher } from './meta';
+import { MetaConnectionController, MetaConnectionService, MetaDataDeletionService, MetaFlowSigner, MetaGraphClient, TokenCipher, InstagramDiscoveryService } from './meta';
 import { FacebookInsights, InstagramInsights, MetricsScanner, MetricsService } from './insights';
 import { FacebookPublisher, InstagramPublisher, MetaPublishApi, PublishScanner, PublishService } from './publish';
 
@@ -13,6 +13,7 @@ import { FacebookPublisher, InstagramPublisher, MetaPublishApi, PublishScanner, 
     MetaFlowSigner,
     MetaGraphClient,
     TokenCipher,
+    InstagramDiscoveryService,
     MetaPublishApi,
     FacebookPublisher,
     InstagramPublisher,
@@ -23,6 +24,6 @@ import { FacebookPublisher, InstagramPublisher, MetaPublishApi, PublishScanner, 
     MetricsService,
     MetricsScanner,
   ],
-  exports: [MetaConnectionService],
+  exports: [MetaConnectionService, InstagramDiscoveryService],
 })
 export class PublishingModule {}

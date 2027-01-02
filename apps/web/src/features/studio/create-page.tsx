@@ -11,6 +11,7 @@ import type {
 import { Alert, Skeleton } from '@marketpilot/ui';
 import { ApiError } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/auth-store';
+import type { CreatePrefill } from './create-prefill';
 import { CreateHeader } from './create-tabs';
 import type { IdeaSeed } from './idea-seed';
 import { IdeasRow } from './ideas-row';
@@ -56,12 +57,12 @@ function PanelSkeleton() {
   );
 }
 
-export function CreatePage() {
+export function CreatePage({ prefill = null }: { prefill?: CreatePrefill | null }) {
   const t = useTranslations('create');
   const role = useAuthStore((state) => state.context?.role);
   const canGenerate = role ? GENERATE_ROLES.has(role) : false;
   const generations = useImageGenerations();
-  const { offerings } = useOfferings(canGenerate);
+  const { offerings, isPending: offeringsPending } = useOfferings(canGenerate);
   const create = useCreateImageGeneration();
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -98,7 +99,8 @@ export function CreatePage() {
       );
     if (!available)
       return <Alert tone="info">{t('page.notSetUp')}</Alert>;
-    if (!defaults) return <PanelSkeleton />;
+    // The form reads its starting values once, so a prefill waits for the catalogue.
+    if (!defaults || (prefill && offeringsPending)) return <PanelSkeleton />;
     return (
       <ImageForm
         defaults={defaults}
@@ -111,6 +113,7 @@ export function CreatePage() {
         }
         fieldErrors={error?.fields ?? {}}
         onSubmit={(body) => submit(body)}
+        prefill={prefill}
         seed={seed}
         onClearSeed={() => setSeed(null)}
       />

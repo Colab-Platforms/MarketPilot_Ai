@@ -194,13 +194,28 @@
       "unstar": "{name} is a best seller. Remove the star",
       "star": "Star {name} as a best seller",
       "edit": "Edit",
-      "editAria": "Edit {name}"
+      "editAria": "Edit {name}",
+      "openAria": "View {name}"
     },
     "remove": {
       "ask": "Remove {name}?",
       "confirm": "Remove",
       "keep": "Keep",
       "button": "Remove {name}"
+    },
+    "page": {
+      "count": "{count, plural, one {# product} other {# products}}",
+      "noDescription": "No description yet",
+      "empty": "No products yet. Add the things you sell, so posts can feature them.",
+      "clearSearch": "Clear search"
+    },
+    "detail": {
+      "page": "Product page:",
+      "makeTitle": "Make a post for this product",
+      "makeHelp": "Opens Create with this picked.",
+      "offer": "Running an offer?",
+      "offerPlaceholder": "For example: 40% off this weekend",
+      "create": "Create a post"
     }
   },
   "productForm": {

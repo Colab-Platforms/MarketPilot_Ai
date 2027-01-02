@@ -85,6 +85,8 @@ export class MetaDataDeletionService {
     for (const { brandId, platform } of brandPlatforms.values()) {
       const stillConnected = await tx.socialConnection.count({ where: { workspaceId, brandId, platform } });
       if (stillConnected > 0) continue;
+      // Everything Meta told us about watched accounts was read with this brand's Instagram access.
+      if (platform === 'instagram') await tx.trackedAccount.deleteMany({ where: { workspaceId, brandId } });
       const result = await tx.postMetric.deleteMany({ where: { workspaceId, target: { platform, post: { brandId } } } });
       metricsRemoved += result.count;
     }

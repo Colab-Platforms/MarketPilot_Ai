@@ -33,7 +33,7 @@ export function LoginForm({ googleError }: { googleError?: string }) {
       ),
     onSuccess: (session) => {
       setSession(session);
-      router.replace(session.user.emailVerified ? '/onboarding' : '/verify-email');
+      router.replace(session.user.emailVerified ? '/home' : '/verify-email');
     },
     onError: (error) =>
       setFormError(error instanceof ApiError ? error.message : text.generic()),

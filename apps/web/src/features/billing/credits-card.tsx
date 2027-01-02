@@ -34,11 +34,18 @@ function Balance() {
 // In the sidebar on wide screens.
 export function CreditsCard({ className }: { className?: string }) {
   const t = useTranslations('shell.credits');
+  const balance = useBalanceText();
   return (
-    <div className={cn('flex-col gap-3 rounded-xl border border-line bg-subtle p-4', className)}>
-      <Balance />
+    <div className={cn('items-center gap-2 rounded-xl bg-subtle p-2', className)}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink-secondary">
+        <Coins className="size-4" strokeWidth={2} aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-caption text-ink-secondary">{t('label')}</span>
+        <span className="font-display text-heading font-bold tabular-nums text-ink">{balance}</span>
+      </span>
       <Link href="/settings#billing" className={topUpClass}>
-        {t('topUpCredits')}
+        {t('topUp')}
       </Link>
     </div>
   );

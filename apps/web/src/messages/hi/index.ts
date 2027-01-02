@@ -13,11 +13,12 @@ import leads from './leads.json';
 import library from './library.json';
 import onboarding from './onboarding.json';
 import reels from './reels.json';
+import research from './research.json';
 import settings from './settings.json';
 import shell from './shell.json';
 import strategy from './strategy.json';
 import support from './support.json';
 
 // Typed as English: a missing or extra key is a compile error.
-const messages: typeof en = { analytics, auth, billing, brand, calendar, canva, common, copilot, create, dashboard, leads, library, onboarding, reels, settings, shell, strategy, support };
+const messages: typeof en = { analytics, auth, billing, brand, calendar, canva, common, copilot, create, dashboard, leads, library, onboarding, reels, research, settings, shell, strategy, support };
 export default messages;

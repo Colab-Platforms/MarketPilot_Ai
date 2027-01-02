@@ -194,13 +194,28 @@
       "unstar": "{name} बेस्ट सेलर है। स्टार हटाएँ",
       "star": "{name} को बेस्ट सेलर का स्टार दें",
       "edit": "बदलें",
-      "editAria": "{name} बदलें"
+      "editAria": "{name} बदलें",
+      "openAria": "{name} देखें"
     },
     "remove": {
       "ask": "{name} हटाएँ?",
       "confirm": "हटाएँ",
       "keep": "रहने दें",
       "button": "{name} हटाएँ"
+    },
+    "page": {
+      "count": "{count, plural, one {# प्रोडक्ट} other {# प्रोडक्ट}}",
+      "noDescription": "अभी कोई विवरण नहीं",
+      "empty": "अभी कोई प्रोडक्ट नहीं है। जो आप बेचते हैं उसे जोड़ें, ताकि पोस्ट में दिखा सकें।",
+      "clearSearch": "खोज हटाएँ"
+    },
+    "detail": {
+      "page": "प्रोडक्ट पेज:",
+      "makeTitle": "इसके लिए पोस्ट बनाएँ",
+      "makeHelp": "यह चुनकर बनाएँ पेज खुलेगा।",
+      "offer": "कोई ऑफ़र चल रहा है?",
+      "offerPlaceholder": "जैसे: इस वीकेंड 40% की छूट",
+      "create": "पोस्ट बनाएँ"
     }
   },
   "productForm": {

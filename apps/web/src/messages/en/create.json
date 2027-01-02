@@ -75,6 +75,8 @@
     "other": { "label": "Other", "hint": "Type a font name" }
   },
   "form": {
+    "productBrief": "A post featuring {name}.",
+    "offerBrief": "A post featuring {name} with this offer: {offer}",
     "postType": "Post type",
     "postTypeSingle": "Single image",
     "postTypeCarousel": "Carousel",

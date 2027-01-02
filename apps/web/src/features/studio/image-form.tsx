@@ -43,6 +43,7 @@ import {
   SettingsGroup,
   SettingsPanel,
 } from './settings-panel';
+import type { CreatePrefill } from './create-prefill';
 import { IdeaSeedNote, type IdeaSeed } from './idea-seed';
 import type { OfferingChoice } from './use-offerings';
 
@@ -85,6 +86,8 @@ interface ImageFormProps {
   error: string | null;
   fieldErrors: Record<string, string>;
   onSubmit: (body: CreateImageGenerationInput) => void;
+  // Starting values when the owner came from a product.
+  prefill?: CreatePrefill | null;
   // A daily idea the owner chose; its settings replace the current ones.
   seed?: IdeaSeed<PostPrefill> | null;
   onClearSeed?: () => void;
@@ -97,16 +100,24 @@ export function ImageForm({
   error,
   fieldErrors,
   onSubmit,
+  prefill = null,
   seed = null,
   onClearSeed,
 }: ImageFormProps) {
   const t = useTranslations('create.form');
   const tc = useTranslations('create');
   const [open, setOpen] = useState<RowId | null>('brief');
-  const [brief, setBrief] = useState('');
+  const [brief, setBrief] = useState(() => {
+    const name = offerings.find((o) => o.id === prefill?.productId)?.name;
+    if (!prefill || !name) return '';
+    const text = prefill.offer
+      ? t('offerBrief', { name, offer: prefill.offer })
+      : t('productBrief', { name });
+    return text.slice(0, BRIEF_MAX_CHARS);
+  });
   const [format, setFormat] = useState<ImageFormat>('square');
   const [design, setDesign] = useState<ImageDesign>(defaults.design);
-  const [productId, setProductId] = useState(NO_PRODUCT);
+  const [productId, setProductId] = useState(prefill?.productId ?? NO_PRODUCT);
   const [headline, setHeadline] = useState('');
   const [subheading, setSubheading] = useState('');
   const [buttonText, setButtonText] = useState('');

@@ -13,3 +13,4 @@ export * from './leads';
 export * from './support';
 export * from './canva';
 export * from './strategy';
+export * from './research';

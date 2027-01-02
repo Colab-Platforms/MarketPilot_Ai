@@ -75,6 +75,8 @@
     "other": { "label": "दूसरा", "hint": "फ़ॉन्ट का नाम लिखें" }
   },
   "form": {
+    "productBrief": "{name} को दिखाती एक पोस्ट।",
+    "offerBrief": "{name} को इस ऑफ़र के साथ दिखाती एक पोस्ट: {offer}",
     "postType": "पोस्ट का प्रकार",
     "postTypeSingle": "एक तस्वीर",
     "postTypeCarousel": "कैरोसेल",

@@ -30,6 +30,7 @@ import { AdminModule } from '@/modules/admin';
 import { AccountModule } from '@/modules/account';
 import { SupportModule } from '@/modules/support';
 import { StrategyModule } from '@/modules/strategy';
+import { ResearchModule } from '@/modules/research';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { StrategyModule } from '@/modules/strategy';
     AccountModule,
     SupportModule,
     StrategyModule,
+    ResearchModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

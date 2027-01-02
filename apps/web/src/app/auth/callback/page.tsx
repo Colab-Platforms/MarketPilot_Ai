@@ -14,7 +14,7 @@ export default function GoogleCallbackPage() {
 
   useEffect(() => {
     void refreshSession().then((session) => {
-      router.replace(session ? '/onboarding' : '/login?google=failed');
+      router.replace(session ? '/home' : '/login?google=failed');
     });
   }, [router]);
 

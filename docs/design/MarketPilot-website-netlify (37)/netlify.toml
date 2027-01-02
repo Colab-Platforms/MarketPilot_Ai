@@ -1,0 +1,77 @@
+# MarketPilot demo: landing page, login and business setup. Static site, no build step.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[redirects]]
+  from = "/login"
+  to = "/login/"
+  status = 301
+
+[[redirects]]
+  from = "/signup"
+  to = "/login/"
+  status = 301
+
+[[redirects]]
+  from = "/setup"
+  to = "/setup/"
+  status = 301
+
+[[headers]]
+  for = "/setup/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/login/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/*.svg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[redirects]]
+  from = "/app"
+  to = "/app/"
+  status = 301
+
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Robots-Tag = "noindex"
+
+[[redirects]]
+  from = "/app/a/*"
+  to = "/app/bento/"
+  status = 301
+
+[[redirects]]
+  from = "/app/b/*"
+  to = "/app/bento/"
+  status = 301
+
+[[redirects]]
+  from = "/app/c/*"
+  to = "/app/bento/"
+  status = 301

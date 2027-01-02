@@ -12,7 +12,15 @@
     "settings": "Settings",
     "secondary": "Secondary",
     "main": "Main",
-    "leads": "Leads"
+    "leads": "Leads",
+    "products": "My products",
+    "research": "Market research",
+    "trends": "Trend analysis",
+    "insights": "Market insights",
+    "competitors": "Competitor research",
+    "more": "More",
+    "account": "Account",
+    "locked": "Not available yet"
   },
   "comingSoon": {
     "title": "Coming soon",
@@ -23,7 +31,8 @@
     "brandWorkspace": "Brand workspace",
     "yourWorkspace": "Your workspace",
     "switchThemeAria": "Switch between light and dark theme",
-    "switchTheme": "Switch theme"
+    "switchTheme": "Switch theme",
+    "language": "Change language"
   },
   "copilot": {
     "ask": "Ask copilot",
@@ -33,7 +42,8 @@
     "left": "Credits left",
     "topUpCredits": "Top up credits",
     "topUp": "Top up",
-    "count": "{count} credits"
+    "count": "{count} credits",
+    "label": "Credits"
   },
   "notifications": {
     "title": "Notifications",
@@ -52,5 +62,21 @@
     "leads": "Leads",
     "helpDesk": "Help desk",
     "supportInbox": "Support inbox"
+  },
+  "pages": {
+    "products": {
+      "title": "My products",
+      "description": "Everything you sell. We use these for post ideas, images and captions."
+    },
+    "competitors": {
+      "title": "Competitor research",
+      "description": "The businesses you compete with, and what we know about them."
+    },
+    "trends": {
+      "title": "Trend analysis",
+      "description": "What people are talking about, and what fits your business.",
+      "soonTitle": "Coming soon",
+      "soonBody": "We are still building this. Trends will show here once we can read them from a real source."
+    }
   }
 }

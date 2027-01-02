@@ -45,6 +45,7 @@ model Brand {
   connections        SocialConnection[]
   competitors        BrandCompetitor[]
   competitorRuns     CompetitorDiscovery[]
+  trackedAccounts    TrackedAccount[]
   facts              MemoryFact[]
   preferences        MemoryPreference[]
   memoryEvents       MemoryEvent[]

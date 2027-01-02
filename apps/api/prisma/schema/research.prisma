@@ -1,0 +1,64 @@
+// Instagram accounts a brand watches through Meta's Business Discovery (docs/MARKET_RESEARCH.md).
+// Meta's terms keep each client's data separate, so nothing here is shared between workspaces.
+
+model TrackedAccount {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  brandId     String    @map("brand_id") @db.Uuid
+  username    String
+  name        String?
+  pictureUrl  String?   @map("picture_url")
+  // The brand's own account, tracked the same way so the comparison is like for like.
+  isOwn       Boolean   @default(false) @map("is_own")
+  checkedAt   DateTime? @map("checked_at")
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  brand     Brand             @relation(fields: [brandId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  snapshots AccountSnapshot[]
+  posts     AccountPost[]
+
+  @@unique([brandId, username])
+  @@index([workspaceId])
+  @@index([checkedAt])
+  @@map("tracked_account")
+}
+
+// One reading a day. Meta gives no history, so growth starts from the first one.
+model AccountSnapshot {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  day         DateTime @db.Date
+  followers   Int
+  mediaCount  Int      @map("media_count")
+
+  account TrackedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, day])
+  @@index([workspaceId])
+  @@map("account_snapshot")
+}
+
+model AccountPost {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  externalId  String   @map("external_id")
+  caption     String?
+  // reel, carousel or photo
+  format      String
+  permalink   String
+  postedAt    DateTime @map("posted_at")
+  likes       Int?
+  comments    Int?
+  views       Int?
+
+  account TrackedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, externalId])
+  @@index([accountId, postedAt])
+  @@index([workspaceId])
+  @@map("account_post")
+}

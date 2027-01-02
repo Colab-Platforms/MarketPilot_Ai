@@ -37,7 +37,7 @@ export function AuthGate({ mode, allowUnverified = false, children }: AuthGatePr
 
   useEffect(() => {
     if (mode === 'protected' && status === 'anonymous') router.replace('/login');
-    if (mode === 'guest' && status === 'authenticated') router.replace('/onboarding');
+    if (mode === 'guest' && status === 'authenticated') router.replace('/home');
     if (mustVerify) router.replace('/verify-email');
   }, [mode, status, mustVerify, router]);
 
